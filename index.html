@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sepúlveda 3D · modelo volumétrico de edificios</title>
+<title>Sepúlveda 3D · Catastro de edificios</title>
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
 <link rel="stylesheet" href="style.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/jsm/"}}</script>
@@ -11,37 +11,72 @@
 <body>
 <div id="map"></div>
 
-<header id="top">
-  <div class="brand"><b>Sepúlveda 3D</b><span>Segovia · modelo volumétrico</span></div>
-  <div id="searchwrap">
-    <input id="q" type="search" placeholder="Buscar calle, referencia catastral o núcleo…" autocomplete="off">
-    <ul id="results" hidden></ul>
-  </div>
-</header>
+<div id="searchbox">
+  <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+  <input id="q" type="search" placeholder="Buscar edificio, referencia, calle o pedanía" autocomplete="off">
+  <ul id="results" hidden></ul>
+</div>
+<div id="badge">Modelo construido con <b>Catastro INSPIRE + software libre</b></div>
 
-<aside id="left">
-  <h3>Colorear por</h3>
+<section id="coverage" class="card">
+  <h4>COBERTURA</h4>
+  <div id="covsum"></div>
+  <ul id="nuclei"></ul>
+  <p class="hint">Desplaza el mapa para explorar. Al alejar, cada edificio se muestra como un punto.</p>
+</section>
+
+<button id="layersbtn" class="card" aria-label="Capas">
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></svg><span>Capas</span>
+</button>
+<section id="layers" class="card" hidden>
+  <label class="chk"><input type="checkbox" id="ortho"> Ortofoto PNOA</label>
+  <div class="lbl">Colorear edificios por</div>
   <div id="modes"></div>
   <div id="legend"></div>
-  <h3>Núcleos</h3>
-  <ul id="nuclei"></ul>
-  <p class="note">Altura aproximada: plantas del Catastro × 3 m. Sin fachadas ni interiores.</p>
-</aside>
+</section>
 
-<aside id="panel" hidden>
-  <button id="close" aria-label="Cerrar">×</button>
-  <div id="fichahead"><div id="rc"></div><h2 id="dir"></h2><div id="nuc"></div></div>
-  <div id="three"></div>
-  <dl id="ficha"></dl>
-  <div id="dls">
-    <a id="dl-ifc" class="btn" download>IFC</a>
-    <a id="dl-glb" class="btn" download>GLB</a>
-    <a id="dl-json" class="btn" download>JSON</a>
+<div id="mapbtns">
+  <button id="orient" class="pill">Orientar</button>
+  <button id="flat" class="pill">2D</button>
+</div>
+
+<aside id="ficha" class="drawer">
+  <header><span>Ficha de edificio</span><button id="fclose" aria-label="Cerrar">×</button></header>
+  <div class="fbody">
+    <div id="fcrumb"></div>
+    <h2 id="ftitle"></h2>
+    <div id="frc"></div>
+    <button id="fcenter" class="outline">Centrar en el mapa</button>
+    <div id="fpreview"></div>
+    <div class="cap">Volumen catastral · vista 3D</div>
+    <h5>Geometría</h5>
+    <dl id="fgeo"></dl>
+    <p class="note">Altura estimada a partir de las plantas catastrales, a razón de 3 m por planta. Las alturas de la parte seleccionada se expresan respecto al origen local del modelo.</p>
+    <h5>Datos catastrales</h5>
+    <dl id="fdata"></dl>
+    <h5>Procedencia</h5>
+    <p class="prov">Dirección General del Catastro – INSPIRE Buildings y Addresses (municipio 40227)</p>
+    <button id="fmodel" class="dark">Ver modelo y descargar <span>→</span></button>
+    <a id="fsede" target="_blank" rel="noopener">Ver en la Sede Electrónica del Catastro ↗</a>
   </div>
-  <a id="sede" target="_blank" rel="noopener">Ver en la Sede del Catastro ↗</a>
 </aside>
 
-<footer id="attr">Datos: Dirección General del Catastro (INSPIRE, CC BY 4.0) · © OpenStreetMap contributors (ODbL) · <a href="data/sepulveda_completo.glb" download>Descargar todo el pueblo (GLB)</a></footer>
+<div id="modal" hidden>
+  <div class="mwin">
+    <header><b id="mtitle"></b><button id="mback" class="outline">Volver al mapa</button></header>
+    <div id="mview"></div>
+    <div id="mcard">
+      <h3 id="maddr"></h3><div id="msub"></div>
+      <div id="mstats"></div>
+      <p class="note">Modelo volumétrico de referencia generado a partir del Catastro: una planta cada 3 m, sin fachadas ni interiores. El IFC organiza el edificio en plantas (IfcBuildingStorey) y está georreferenciado en ETRS89 / UTM 30N.</p>
+      <details><summary>Datos catastrales y localización</summary><dl id="mdata"></dl></details>
+      <details><summary>Sobre este modelo</summary><p class="note2">Huellas y plantas: Catastro INSPIRE Buildings. Direcciones: Catastro INSPIRE Addresses. Coordenadas locales en metros con origen en el centro del edificio; el origen real figura en la georreferenciación.</p></details>
+      <div id="dls"><a id="dl-ifc" class="dark" href="#">IFC</a><a id="dl-glb" class="dark" href="#">GLB</a><a id="dl-json" class="dark" href="#">JSON</a></div>
+    </div>
+    <div id="mtools"><span class="pill ghost">Arrastra para orbitar · rueda para acercar</span>
+      <button class="pill" data-v="center">Centrar</button><button class="pill" data-v="top">Planta</button><button class="pill on" data-v="persp">Perspectiva</button><button class="pill" data-v="env">Entorno</button></div>
+  </div>
+</div>
 
 <script src="vendor/maplibre-gl.js"></script>
 <script type="module" src="app.js"></script>
