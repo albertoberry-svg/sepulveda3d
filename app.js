@@ -257,6 +257,7 @@ async function select(rc, fly_, pid) {
     (info.singular ? row('Edificio destacado', `${SINGLAB[info.singular]}${info.singular_nombre && !/Catastro/.test(info.singular_nombre) ? ' · ' + esc(info.singular_nombre) : ''}`) : '');
   const fp = $('#fphoto'), fi = fp.querySelector('img'); fp.hidden = true; fi.onload = () => (fp.hidden = false); fi.onerror = () => (fp.hidden = true); fi.src = FOTO(rc);
   renderComercios(rc, info);
+  renderRehab(info);
   $('#fsede').href = info.sede;
   $('#fstreet').href = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${info.lat},${info.lon}`;
   $('#ficha').classList.add('open'); document.body.classList.add('fopen');
@@ -668,7 +669,7 @@ async function initAds() {
   map.on('mouseenter', 'ads', () => (map.getCanvas().style.cursor = 'pointer'));
   map.on('mouseleave', 'ads', () => (map.getCanvas().style.cursor = ''));
 }
-$('#ads').onchange = async (e) => {
+if ($('#ads')) $('#ads').onchange = async (e) => {
   if (!map.getLayer('bld')) { e.target.checked = false; return; } // mapa aún cargando
   await initAds();
   ['ads', 'ads-halo'].forEach((id) => map.setLayoutProperty(id, 'visibility', e.target.checked ? 'visible' : 'none'));
@@ -734,7 +735,7 @@ $('#info').addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && 
 
 // ---------------------------------------------------------------- compartir en redes
 const SHARE_URL = 'https://albertoberry-svg.github.io/sepulveda3d/';
-const SHARE_TXT = 'Sepúlveda 3D: mapa 3D de los edificios de Sepúlveda y sus pedanías, con datos abiertos del Catastro';
+const SHARE_TXT = 'Sepúlveda 3D: mapa 3D de los edificios de Sepúlveda y sus pedanías, con datos abiertos del Catastro. Un proyecto de Sebastián Gil Arquitectos';
 const NETS = {
   whatsapp: `https://wa.me/?text=${encodeURIComponent(SHARE_TXT + ' ' + SHARE_URL)}`,
   x: `https://twitter.com/intent/tweet?text=${encodeURIComponent(SHARE_TXT)}&url=${encodeURIComponent(SHARE_URL)}`,
@@ -905,3 +906,54 @@ $('#elec').onchange = async (ev) => {
     cerrarElec();
   }
 };
+
+// ---------------------------------------------------------------- publicidad del estudio (Sebastián Gil Arquitectos): ficha y capa de rehabilitación
+const ESTUDIO = 'https://sebastiangilarquitectos.com/contacto.html';
+const utm = (medio, camp, extra = '') => `?utm_source=sepulveda3d&utm_medium=${medio}&utm_campaign=${camp}${extra}`;
+function renderRehab(inf) {
+  const b = $('#freh'); if (!b) return;
+  if (inf.estado !== 'Deteriorado' && inf.estado !== 'Ruina') { b.hidden = true; b.innerHTML = ''; return; }
+  const t = inf.estado === 'Ruina' ? 'El Catastro lo recoge como «Ruina». Antes de decidir nada, un estudio de viabilidad dice qué se puede recuperar.' : 'El Catastro lo recoge como «Deteriorado». Una rehabilitación bien pensada puede devolverle el uso.';
+  b.innerHTML = `<small class="pub">Publicidad</small><h4>¿Rehabilitar este edificio?</h4><p>${t}</p><p>Sebastián Gil Arquitectos hace reformas y rehabilitación de edificios, con respeto por lo que ya existe.</p><a class="rehbtn" href="${ESTUDIO}${utm('ficha', 'rehabilitacion', '&ref=' + encodeURIComponent(inf.rc))}" target="_blank" rel="noopener sponsored">Consultar al estudio →</a>`;
+  b.hidden = false;
+}
+function pintarReh() {
+  const c = {}; let d = 0, r = 0;
+  index.forEach((i) => { if (i.e) { c[i.n] = c[i.n] || { d: 0, r: 0 }; if (i.e === 1) { c[i.n].d++; d++; } else { c[i.n].r++; r++; } } });
+  const rows = Object.entries(c).sort((a, b) => b[1].d + b[1].r - (a[1].d + a[1].r));
+  $('#rehcard').innerHTML = `<button class="eclose" aria-label="Cerrar">×</button><small class="pub">Publicidad · Sebastián Gil Arquitectos</small><h3>Potencial de rehabilitación</h3>
+    <p class="sub">${d + r} edificios que el Catastro recoge como deteriorados o en ruina.</p>
+    <div class="rleg"><span><i style="background:#A98A5B"></i>Deteriorado · ${d}</span><span><i style="background:#14130F"></i>Ruina · ${r}</span></div>
+    <ul class="rlist">${rows.map(([n, v]) => `<li data-n="${esc(n)}"><span>${esc(n)}</span><em>${v.d + v.r}</em><button>Ir</button></li>`).join('')}</ul>
+    <a class="rehbtn" href="${ESTUDIO}${utm('capa', 'rehabilitacion')}" target="_blank" rel="noopener sponsored">Cuéntanos tu proyecto →</a>
+    <p class="enota">El estado es el que figura en el Catastro: no es un informe técnico ni una valoración del edificio. Pincha en un edificio para ver su ficha.</p>`;
+  $('#rehcard .eclose').onclick = () => { $('#rehcard').hidden = true; };
+  $('#rehcard').querySelectorAll('li').forEach((li) => (li.querySelector('button').onclick = () => { fly((i) => i.n === li.dataset.n && i.e, 17); if (innerWidth < 761) $('#rehcard').hidden = true; }));
+}
+$('#reh').onchange = (e) => {
+  if (!map.getLayer('bld')) { e.target.checked = false; return; }
+  if (!map.getLayer('bld-reh')) map.addLayer({ id: 'bld-reh', type: 'fill-extrusion', source: 'parts', minzoom: 14, filter: ['in', ['get', 'estado'], ['literal', ['Deteriorado', 'Ruina']]],
+    paint: { 'fill-extrusion-color': ['match', ['get', 'estado'], 'Ruina', '#14130F', '#A98A5B'], 'fill-extrusion-height': ['+', ['get', 'hp'], 0.3], 'fill-extrusion-base': 0, 'fill-extrusion-opacity': 1 } });
+  map.setLayoutProperty('bld-reh', 'visibility', e.target.checked ? 'visible' : 'none');
+  $('#rehcard').hidden = !e.target.checked; if (e.target.checked) { pintarReh(); $('#layers').hidden = innerWidth < 761 ? true : $('#layers').hidden; }
+};
+
+// ---------------------------------------------------------------- cookies / analítica (Microsoft Clarity, solo con consentimiento)
+const CLARITY_ID = 'zmf06o5hpz';
+function cargarClarity() {
+  if (window.clarity) return;
+  (function (c, l, a, r, i, t, y) { c[a] = c[a] || function () { (c[a].q = c[a].q || []).push(arguments); }; t = l.createElement(r); t.async = 1; t.src = 'https://www.clarity.ms/tag/' + i; y = l.getElementsByTagName(r)[0]; y.parentNode.insertBefore(t, y); })(window, document, 'clarity', 'script', CLARITY_ID);
+}
+function elegirCookies(v) {
+  try { localStorage.setItem('cookies3d', v); } catch (e) {}
+  $('#cookies').hidden = true;
+  if (v === 'si') cargarClarity();
+  else if (window.clarity) { window.clarity('consent', false); document.cookie.split(';').forEach((c) => { const n = c.split('=')[0].trim(); if (/^(_clck|_clsk|CLID|MUID|ANONCHK|SM|SRM_B)$/.test(n)) document.cookie = n + '=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/'; }); }
+}
+(function () {
+  let v = null; try { v = localStorage.getItem('cookies3d'); } catch (e) {}
+  if (v === 'si') cargarClarity(); else if (v !== 'no') $('#cookies').hidden = false;
+  $('#cook-si').onclick = () => elegirCookies('si');
+  $('#cook-no').onclick = () => elegirCookies('no');
+  document.addEventListener('click', (e) => { if (e.target.id === 'cookreset') { e.preventDefault(); try { localStorage.removeItem('cookies3d'); } catch (x) {} if (window.clarity) window.clarity('consent', false); $('#cookies').hidden = false; } });
+})();

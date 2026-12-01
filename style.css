@@ -1,3 +1,6 @@
+@font-face{font-family:'Cormorant Garamond';src:url('fonts/cormorant.woff2') format('woff2');font-weight:300 700;font-style:normal;font-display:swap}
+@font-face{font-family:'Cormorant Garamond';src:url('fonts/cormorant-italic.woff2') format('woff2');font-weight:300 700;font-style:italic;font-display:swap}
+@font-face{font-family:'Inter';src:url('fonts/inter.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:swap}
 :root{--acc:#8a2f1d;--acc2:#6e2315;--bld:#c98a5e;--ink:#1f1b18;--mut:#7b7068;--line:#ece6df;--bg:#fff;--sh:0 4px 20px rgba(30,20,10,.16)}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;font:14px/1.4 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--ink);overflow:hidden}
@@ -71,7 +74,7 @@ details{font-size:12.5px;margin:8px 0} summary{cursor:pointer;font-weight:600}
 .note2{color:var(--mut);margin:6px 0}
 #dls{display:flex;gap:6px;margin-top:12px} #dls .dark{justify-content:center;padding:9px 0;font-size:13px}
 #mtools{position:absolute;right:12px;bottom:12px;display:flex;gap:7px;z-index:2;flex-wrap:wrap;justify-content:flex-end}
-body.fopen #badge{right:402px} body.fopen #mapbtns{right:442px} body.fopen .maplibregl-ctrl-bottom-right{right:390px}
+body.fopen #badge,body.fopen #firma{right:402px} body.fopen #mapbtns{right:442px} body.fopen .maplibregl-ctrl-bottom-right{right:390px}
 @media(max-width:760px){#badge{display:none}.drawer{width:100%}#modal{padding:0}#mcard{width:auto;right:12px;bottom:auto;max-height:42%}body.fopen #mapbtns{right:52px}}
 
 #fstreet{color:var(--acc);font-size:12.5px}
@@ -182,3 +185,20 @@ body.fopen #singleg{right:402px}
 .ewin .egrid{margin:10px 0 4px;grid-template-columns:1fr 1fr 1fr}.ewin .egrid div{padding:6px 8px}.ewin .egrid b{font-size:13px}.ewin .enota{margin-top:6px}
 @media(max-width:760px){.ewin .egrid{grid-template-columns:1fr 1fr}}
 @media(prefers-reduced-motion:reduce){.seat,.ebar i,.epart,.emay{animation-duration:.01s!important;animation-delay:0s!important}}
+/* --- publicidad del estudio (marca: marfil #EFEAE2 · grafito #14130F · bronce #A98A5B; Cormorant Garamond + Inter) --- */
+#firma{position:absolute;top:12px;right:12px;z-index:4;display:block;background:#EFEAE2;border:1px solid #D3C8B6;border-radius:4px;padding:10px 18px 11px;text-decoration:none;box-shadow:0 2px 12px rgba(20,19,15,.12);transition:right .25s}
+#firma small{display:block;font:600 10.5px/1 Inter,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:#6B645A;margin-bottom:7px}#firma img{display:block;width:200px;height:auto}#firma:hover{background:#E4DCCF}
+.pub{display:inline-block;font:600 8.5px/1 Inter,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#6B645A;border:1px solid #B9AF9F;border-radius:2px;padding:3px 5px;vertical-align:middle;margin-left:4px}
+#freh{background:#14130F;color:#EFEAE2;border-radius:4px;padding:15px 16px 16px;margin:16px 0 4px}#freh .pub{color:#B9AF9F;border-color:#6B645A;margin:0 0 8px}
+#freh h4{margin:0 0 6px;font:italic 500 25px/1.05 'Cormorant Garamond',Garamond,serif;color:#C4A877;letter-spacing:0;text-transform:none}#freh p{margin:0 0 8px;font-size:12.5px;line-height:1.45;color:#D9D2C6}
+.rehbtn{display:block;text-align:center;background:#A98A5B;color:#14130F!important;font:600 12.5px Inter,sans-serif;letter-spacing:.04em;text-decoration:none;padding:11px 14px;border-radius:2px;margin-top:10px}.rehbtn:hover{background:#C4A877}
+#rehcard{position:absolute;right:12px;bottom:84px;width:310px;max-height:calc(100% - 210px);overflow:auto;z-index:6;padding:16px 16px 14px;background:#EFEAE2;border:1px solid #D3C8B6;border-radius:4px}#rehcard[hidden]{display:none}body.fopen #rehcard{right:402px}
+#rehcard .eclose{position:absolute;right:8px;top:4px;border:0;background:none;font-size:22px;color:#6B645A;cursor:pointer}#rehcard .pub{margin:0 0 6px;display:block;width:max-content}
+#rehcard h3{margin:0 0 4px;font:500 26px/1.05 'Cormorant Garamond',Garamond,serif;color:#14130F}#rehcard .sub{font-size:12px;color:#6B645A;margin:0 0 9px}
+.rleg{display:flex;gap:14px;font-size:11.5px;margin-bottom:8px;color:#14130F}.rleg i{display:inline-block;width:11px;height:11px;margin-right:6px;vertical-align:-1px}
+.rlist{list-style:none;margin:0 0 10px;padding:0;max-height:200px;overflow:auto;border-top:1px solid #D3C8B6}.rlist li{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #D3C8B6;font-size:12.5px}.rlist li span{flex:1}.rlist li em{font-style:normal;color:#6B645A;font-variant-numeric:tabular-nums}
+.rlist button{border:0;background:#14130F;color:#EFEAE2;border-radius:2px;padding:3px 9px;font:600 11px Inter,sans-serif;cursor:pointer}.rlist button:hover{background:#A98A5B;color:#14130F}
+#rehcard .enota{color:#6B645A}
+@media(max-width:760px){#firma small{display:none}#firma img{width:140px}#firma{padding:7px 10px}#rehcard{left:8px;right:8px;width:auto;bottom:80px;max-height:56vh;z-index:7}body.fopen #rehcard{right:8px}}
+#cookies{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);z-index:9;width:min(460px,calc(100% - 24px));background:#14130F;color:#EFEAE2;border-radius:4px;padding:12px 14px;box-shadow:0 4px 20px rgba(20,19,15,.35);font:12.5px/1.45 Inter,sans-serif}#cookies[hidden]{display:none}
+#cookies p{margin:0 0 10px}#cookies div{display:flex;gap:8px;justify-content:flex-end}#cookies button{border:1px solid #6B645A;background:none;color:#EFEAE2;font:600 12px Inter,sans-serif;padding:7px 14px;border-radius:2px;cursor:pointer}#cookies #cook-si{background:#A98A5B;border-color:#A98A5B;color:#14130F}

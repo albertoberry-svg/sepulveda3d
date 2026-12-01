@@ -9,7 +9,7 @@
 <meta property="og:type" content="website">
 <meta property="og:locale" content="es_ES">
 <meta property="og:title" content="Sepúlveda 3D · mapa 3D de edificios">
-<meta property="og:description" content="Los edificios de Sepúlveda y sus pedanías en 3D, con datos abiertos del Catastro, relieve, patrimonio, urbanismo y comercios.">
+<meta property="og:description" content="Los edificios de Sepúlveda y sus pedanías en 3D, con datos abiertos del Catastro, relieve, patrimonio, urbanismo y comercios. Un proyecto de Sebastián Gil Arquitectos.">
 <meta property="og:url" content="https://albertoberry-svg.github.io/sepulveda3d/">
 <meta property="og:image" content="https://albertoberry-svg.github.io/sepulveda3d/img/og.jpg">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
@@ -18,9 +18,12 @@
 <meta name="twitter:image" content="https://albertoberry-svg.github.io/sepulveda3d/img/og.jpg">
 
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
+<link rel="icon" type="image/png" sizes="48x48" href="img/favicon-48.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <title>Sepúlveda 3D · Catastro de edificios</title>
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=20261202n">
+<link rel="stylesheet" href="style.css?v=20261202u">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/jsm/"}}</script>
 </head>
 <body>
@@ -32,7 +35,7 @@
   <input id="q" type="search" placeholder="Buscar edificio, referencia, calle o pedanía" autocomplete="off">
   <ul id="results" hidden></ul>
 </div>
-<div id="badge">Modelo construido con <b>Catastro INSPIRE + software libre</b></div>
+<a id="firma" href="https://sebastiangilarquitectos.com/?utm_source=sepulveda3d&amp;utm_medium=mapa&amp;utm_campaign=firma" target="_blank" rel="noopener sponsored" aria-label="Sebastián Gil Arquitectos"><small>Un proyecto de</small><img src="img/marca/logo-horizontal-oscuro.svg" alt="Sebastián Gil Arquitectos" width="200"></a>
 
 <section id="singleg" class="card"></section>
 <section id="coverage" class="card" hidden>
@@ -45,6 +48,11 @@
 
 
 <div id="elecmodal" hidden><div class="ewin"><button class="eclose2" aria-label="Cerrar">×</button><div id="elecbody"></div></div></div>
+<section id="rehcard" class="card" hidden></section>
+<div id="cookies" role="dialog" aria-label="Cookies" hidden>
+  <p><b>Cookies.</b> Usamos Microsoft Clarity (analítica con cookies) para ver cómo se usa el mapa y mejorarlo. Solo se activa si aceptas. Más información en el botón (i).</p>
+  <div><button id="cook-no">Rechazar</button><button id="cook-si">Aceptar</button></div>
+</div>
 <div id="actions">
   <button id="sharebtn" class="abtn" aria-label="Compartir la página"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="m8.3 10.8 7.4-4.3M8.3 13.2l7.4 4.3"/></svg><span>Compartir</span></button>
   <button id="mailbtn" class="abtn" aria-label="Enviar una sugerencia"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/></svg><span>Sugerencias</span></button>
@@ -87,9 +95,11 @@
   <div id="poblegend" hidden></div>
   <div class="grp">Política</div>
   <label class="chk"><input type="checkbox" id="elec"> Elecciones municipales 2023</label>
-  <div class="grp">Viviendas en venta y alquiler</div>
+    <div class="grp">Viviendas en venta y alquiler</div>
   <label class="chk"><input type="checkbox" id="ads"> Anuncios (Idealista) <small id="adsdate0" style="color:var(--mut)"></small></label>
   <div id="adslegend" hidden><span><i style="background:#d9382a"></i>En venta</span><span><i style="background:#2f5fb8"></i>En alquiler</span><span><i class="ring"></i>Ubicación aproximada</span><b id="adsdate" style="flex-basis:100%"></b></div>
+  <div class="grp">Rehabilitación</div>
+  <label class="chk"><input type="checkbox" id="reh"> Potencial de rehabilitación <small class="pub">Publicidad</small></label>
   <div class="grp">Fotos</div>
   <label class="chk"><input type="checkbox" id="photos"> Fotos (Wikimedia Commons)</label>
   <div class="grp">Colorear edificios por</div>
@@ -118,6 +128,7 @@
     <p class="note">Altura estimada a partir de las plantas catastrales, a razón de 3 m por planta. Las alturas de la parte seleccionada se expresan respecto al origen local del modelo.</p>
     <h5>Datos catastrales</h5>
     <dl id="fdata"></dl>
+    <div id="freh" hidden></div>
     <h5>Procedencia</h5>
     <p class="prov">Dirección General del Catastro – INSPIRE Buildings y Addresses (municipio 40227)</p>
     <button id="fmodel" class="dark">Ver modelo y descargar <span>→</span></button>
@@ -132,6 +143,8 @@
     <div class="ibody">
       <h4>¿Qué es?</h4>
       <p>Un modelo 3D <b>volumétrico</b> de los edificios del municipio de Sepúlveda (Segovia): la <b>villa</b> y sus <b>pedanías</b> (Villar de Sobrepeña, Duratón, Villaseca, Castrillo de Sepúlveda, Consuegra de Murera, Perorrubio, Vellosillo, Aldehuelas, Tanarro, Hinojosas del Cerro, Corral de Duratón y La Serna de Duratón), hecho con datos abiertos y software libre.</p>
+      <h4>Quién lo ha hecho · publicidad</h4>
+      <p><b>Sepúlveda 3D</b> es un proyecto de <b>Sebastián Gil Arquitectos</b>, estudio de arquitectura dedicado a la vivienda: casas a medida, reformas, rehabilitación de edificios, licencias y dirección de obra. Lo dirige la arquitecta Eva Sebastián Gil (COAM n.º 22248). Esta sección y los avisos marcados como «Publicidad» promocionan al estudio. Web: <a href="https://sebastiangilarquitectos.com/?utm_source=sepulveda3d&amp;utm_medium=aviso&amp;utm_campaign=info" target="_blank" rel="noopener sponsored">sebastiangilarquitectos.com</a> · <a href="https://sebastiangilarquitectos.com/legal/aviso-legal.html" target="_blank" rel="noopener">Aviso legal del estudio</a>.</p>
       <h4>Qué puedes hacer</h4>
       <ul>
         <li><b>Moverte por el mapa en 3D:</b> arrastrar, girar e inclinar. Los botones «Orientar» (norte arriba) y «2D/3D» (vista plana), el zoom y <b>«Centrar»</b> (abajo a la izquierda, vuelve a la vista inicial). Al alejar, cada edificio se ve como un punto.</li>
@@ -143,6 +156,7 @@
         <li><b>Activar capas</b> en «Capas»: relieve 3D, sombreado, ortofoto, árboles (más o menos según el zoom), nombres de los pueblos, patrimonio, urbanismo, ocupación del suelo, parcelas agrícolas, población, anuncios de vivienda y fotos. <b>Pincha sobre el mapa</b> con una capa activa para ampliar su información oficial; al marcarla aparece su leyenda y, si procede, un aviso.</li>
         <li><b>Ver los resultados de las elecciones municipales</b> (2023 y 2019) con una animación del pleno: escaños, votos, abstención y la evolución respecto a 2019.</li>
         <li><b>Ver viviendas en venta y alquiler</b> (capa de anuncios de Idealista): un punto por vivienda, rojo en venta y azul en alquiler, con precio, resumen, foto del Catastro si la ubicación es exacta y enlace al anuncio en una pestaña nueva. Se indica la fecha de la última actualización.</li>
+        <li><b>Ver el potencial de rehabilitación</b> (capa «Rehabilitación», publicidad del estudio): los edificios que el Catastro recoge como deteriorados o en ruina, por pedanía.</li>
         <li><b>Ver fotos de Wikimedia Commons</b> por la zona (capa «Fotos») con su autor y licencia.</li>
         <li><b>Compartir la página</b> en WhatsApp, X, Facebook, Telegram y LinkedIn, copiar el enlace (para Instagram y TikTok) o usar el menú de compartir del móvil, con el botón «Compartir» de abajo.</li>
         <li><b>Enviar una sugerencia</b>: una idea, un error o lo que quieras, con el botón «Sugerencias», que abre tu aplicación de correo (Gmail) con un mensaje preparado para el autor.</li>
@@ -161,19 +175,20 @@
         <li><b>Ocupación del suelo</b>: SIOSE, © Instituto Geográfico Nacional, CC BY 4.0.</li>
         <li><b>Parcelas agrícolas</b>: SIGPAC, © Ministerio de Agricultura, Pesca y Alimentación / FEGA. Se ven al acercar el zoom y el servicio puede fallar a ratos.</li>
         <li><b>Población</b>: Censo de Población y Viviendas 2021, malla de 1 km², © Instituto Nacional de Estadística. Las celdas son cuadrículas de 1 km² que pueden incluir terreno de municipios vecinos, y las cifras están redondeadas por secreto estadístico; no son la población exacta de cada pedanía.</li>
+        <li><b>Escudo (icono de la pestaña)</b>: «Coat of Arms of Sepúlveda (Segovia)», de Heralder, Wikimedia Commons, licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>; adaptado a formato cuadrado y reducido. Es el escudo del municipio, usado solo como imagen; esta web no es oficial.</li>
+        <li><b>Viviendas en venta y alquiler</b>: lista <b>manual</b> de anuncios de Idealista consultados el 1 de diciembre de 2026. Solo se recogen datos objetivos (tipo, precio, zona, metros y habitaciones) y el enlace; el texto del resumen es propio y no se copian fotos ni descripciones. La mayoría de anuncios no dan ubicación exacta, por eso se marcan como «aproximada» (calle o zona). Si una misma vivienda tiene varios anuncios se muestra uno. No hay vinculación con Idealista ni con las inmobiliarias; los anuncios pueden haber cambiado o caducado.</li>
         <li><b>Clasificación de edificios y comercios</b> (opción en «Colorear edificios por»): los edificios públicos salen de OpenStreetMap y del uso «servicios públicos» del Catastro; los comercios (alojamientos, restaurantes, bares, tiendas y servicios) de OpenStreetMap. Es una <b>lista orientativa, no exhaustiva</b>: pueden faltar comercios o haber cerrado. Los teléfonos, webs y direcciones de la ficha del comercio proceden de OpenStreetMap y de directorios públicos (sobre todo el de Turismo de Castilla y León) consultados el 1 de diciembre de 2026; donde no se han encontrado figura «Sin datos». Conviene confirmarlos antes de llamar o visitar.</li>
         <li><b>Elecciones municipales</b> (capa «Política»): resultados de Sepúlveda en 2023 (Ministerio del Interior, Infoelectoral) y 2019 (El País, con datos del Ministerio), con el pleno de 9 concejales en forma de hemiciclo animado. Son datos del municipio completo, no por pedanía. Consultados el 2 de diciembre de 2026; las próximas municipales son en mayo de 2027.</li>
-        <li><b>Viviendas en venta y alquiler</b>: lista <b>manual</b> de anuncios de Idealista consultados el 1 de diciembre de 2026. Solo se recogen datos objetivos (tipo, precio, zona, metros y habitaciones) y el enlace; el texto del resumen es propio y no se copian fotos ni descripciones. La mayoría de anuncios no dan ubicación exacta, por eso se marcan como «aproximada» (calle o zona). Si una misma vivienda tiene varios anuncios se muestra uno. No hay vinculación con Idealista ni con las inmobiliarias; los anuncios pueden haber cambiado o caducado.</li>
         <li><b>Fotos</b>: Wikimedia Commons; cada foto conserva su licencia y autoría, que se indican al abrirla. El enlace a <b>Google Street View</b> solo abre Google en esas coordenadas; no se copia ni se muestra nada de Google.</li>
       </ul>
       <h4>Aviso legal</h4>
       <ul>
-        <li>Es un <b>proyecto particular, sin ánimo de lucro y sin uso comercial</b>, hecho con fines informativos y de consulta. No es una página oficial ni está vinculada al Ayuntamiento de Sepúlveda ni al Catastro.</li>
+        <li>Es un proyecto <b>informativo y de consulta</b>, promovido por Sebastián Gil Arquitectos, que lo usa también para darse a conocer; las referencias al estudio están identificadas como publicidad. Los anuncios de vivienda son de terceros: el estudio no los gestiona ni los avala. No es una página oficial ni está vinculada al Ayuntamiento de Sepúlveda ni al Catastro.</li>
         <li>Los datos son <b>públicos y abiertos</b>. La página no contiene datos de titulares, propietarios ni residentes: solo referencia catastral, uso, plantas, año, superficie y dirección postal del inmueble.</li>
         <li>Se ofrece <b>«tal cual», sin garantía</b> de exactitud, integridad ni actualización. Puede haber errores (alturas, años, usos o direcciones). <b>No sustituye</b> a una certificación catastral, a un levantamiento topográfico ni a un proyecto técnico, y no debe usarse para decisiones legales, urbanísticas, de compraventa o de seguros.</li>
         <li>El autor <b>no se hace responsable</b> de los daños o perjuicios derivados de su uso ni del contenido de servicios de terceros enlazados o cargados en directo (Catastro, OpenStreetMap, IGN, Wikimedia, Google).</li>
         <li>Los modelos descargables se ceden con la misma atribución: «Fuente: Dirección General del Catastro, CC BY 4.0; OpenStreetMap, ODbL». Cualquier uso comercial debe revisar las licencias de cada fuente.</li>
-        <li><b>Privacidad:</b> esta página no usa cookies propias ni analíticas. Al cargar el mapa y las capas, tu navegador se conecta directamente a servicios externos (OpenStreetMap, IGN, Junta de Castilla y León, FEGA, Wikimedia, Catastro…), que pueden registrar tu dirección IP según sus propias políticas. El botón «Sugerencias» es opcional: abre tu aplicación de correo con un mensaje preparado; si lo envías, el autor recibirá tu dirección de correo y el texto que escribas, solo para atender tu comentario. No incluyas datos sensibles; puedes pedir que se borre tu mensaje.</li>
+        <li><b>Privacidad y cookies:</b> el mapa funciona sin cookies. <b>Solo si lo aceptas</b> en el aviso inicial, se activa <b>Microsoft Clarity</b>, una herramienta de analítica que usa cookies propias (<code>_clck</code>, <code>_clsk</code>, <code>CLID</code>, <code>MUID</code>) y registra de forma anónima cómo se usa la página (clics, desplazamientos, movimientos del ratón y capturas de pantalla de la sesión; los textos que escribes, como el buscador, se enmascaran) para mejorarla. Clarity es de Microsoft, que actúa como encargado del tratamiento y puede tratar los datos en EE. UU. Si lo rechazas, no se carga nada de Clarity. Puedes cambiar de opinión cuando quieras: <a href="#" id="cookreset">cambiar mi elección de cookies</a>. Los enlaces al estudio llevan una marca de origen para saber que vienes de este mapa. Al cargar el mapa y las capas, tu navegador se conecta directamente a servicios externos (OpenStreetMap, IGN, Junta de Castilla y León, FEGA, Wikimedia, Catastro…), que pueden registrar tu dirección IP según sus propias políticas. El botón «Sugerencias» es opcional: abre tu aplicación de correo con un mensaje preparado; si lo envías, el autor recibirá tu dirección de correo y el texto que escribas, solo para atender tu comentario. No incluyas datos sensibles; puedes pedir que se borre tu mensaje.</li>
         <li><b>Derechos reservados:</b> el diseño, los textos y el código de esta página están protegidos. No se autoriza copiarlos ni usarlos para entrenar, alimentar o instruir sistemas de inteligencia artificial (reserva expresa de los derechos de minería de textos y datos, art. 4.3 de la Directiva (UE) 2019/790). Los datos de las fuentes públicas citadas conservan sus propias licencias.</li>
       </ul>
       <p class="muted">Datos del Catastro actualizados a agosto de 2026. Las capas de servicios externos (Junta, IGN, FEGA, Wikimedia, OpenStreetMap) se cargan en directo y dependen de que esos servidores estén disponibles.</p>
@@ -199,6 +214,6 @@
 </div>
 
 <script src="vendor/maplibre-gl.js"></script>
-<script type="module" src="app.js?v=20261202n"></script>
+<script type="module" src="app.js?v=20261202u"></script>
 </body>
 </html>
