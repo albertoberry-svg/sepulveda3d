@@ -1,0 +1,36 @@
+{
+ "municipio": "Sepúlveda (Segovia)",
+ "ayuntamiento_rc": "7322702VL3772S",
+ "concejales_total": 9,
+ "orden": ["2023", "2019"],
+ "partidos": {
+  "PSOE": {"nombre": "Partido Socialista Obrero Español", "color": "#e30613"},
+  "PP": {"nombre": "Partido Popular", "color": "#0072ce"},
+  "VOX": {"nombre": "Vox", "color": "#63be21"}
+ },
+ "ediciones": {
+  "2023": {
+   "titulo": "Elecciones municipales · 28 de mayo de 2023",
+   "fuente": "Ministerio del Interior · Infoelectoral (y El País)",
+   "url": "https://infoelectoral.interior.gob.es/es/elecciones-celebradas/resultados-electorales/",
+   "consulta": "2026-12-02",
+   "participacion": {"poblacion": 1001, "censo": 813, "votantes": {"n": 580, "pct": 71.34}, "abstencion": {"n": 233, "pct": 28.66}, "votos_validos": {"n": 557, "pct": 96.03}, "votos_nulos": {"n": 23, "pct": 3.97}, "votos_blanco": {"n": 16, "pct": 2.87}},
+   "resultados": [
+    {"p": "PSOE", "votos": 244, "pct": 43.81, "concejales": 4},
+    {"p": "PP", "votos": 242, "pct": 43.45, "concejales": 4},
+    {"p": "VOX", "votos": 55, "pct": 9.87, "concejales": 1}
+   ]
+  },
+  "2019": {
+   "titulo": "Elecciones municipales · 26 de mayo de 2019",
+   "fuente": "El País (datos del Ministerio del Interior)",
+   "url": "https://elpais.com/espana/elecciones/municipales/08/40/195/",
+   "consulta": "2026-12-02",
+   "participacion": {"censo": 813, "votantes": {"n": 620, "pct": 76.26}, "abstencion": {"n": 193, "pct": 23.74}, "votos_nulos": {"n": 37, "pct": 5.97}, "votos_blanco": {"n": 20, "pct": 3.43}},
+   "resultados": [
+    {"p": "PSOE", "votos": 337, "pct": 57.80, "concejales": 5},
+    {"p": "PP", "votos": 226, "pct": 38.77, "concejales": 4}
+   ]
+  }
+ }
+}
