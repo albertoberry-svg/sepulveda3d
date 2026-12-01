@@ -5,6 +5,18 @@ import { unzipSync } from './vendor/fflate.js';
 
 const $ = (s) => document.querySelector(s);
 const norm = (s) => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const FOTO = (rc) => 'https://ovc.catastro.meh.es/OVCServWeb/OVCWcfLibres/OVCFotoFachada.svc/RecuperarFotoFachadaGet?ReferenciaCatastral=' + rc;
+const COPYSVG = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>';
+const OKSVG = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+const COPY = (rc) => `<button class="cp" data-rc="${rc}" title="Copiar referencia catastral" aria-label="Copiar referencia catastral">${COPYSVG}</button>`;
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('.cp'); if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  const rc = b.dataset.rc;
+  try { await navigator.clipboard.writeText(rc); } catch (err) { const t = document.createElement('textarea'); t.value = rc; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
+  b.innerHTML = OKSVG; b.classList.add('ok'); b.title = '¡Copiada!';
+  setTimeout(() => { b.innerHTML = COPYSVG; b.classList.remove('ok'); b.title = 'Copiar referencia catastral'; }, 1600);
+}, true);
 const fmt = (n) => n.toLocaleString('es-ES');
 
 // ---------------------------------------------------------------- descargas empaquetadas (ZIP por formato)
@@ -22,8 +34,13 @@ async function download(rc, ext) {
 
 // ---------------------------------------------------------------- colores
 const BASE = '#c98a5e';
+const SINGCAT = [['ayuntamiento', '#d62828', 'Ayuntamiento'], ['iglesia', '#7b2cbf', 'Iglesias y ermitas'], ['colegio', '#facc15', 'Colegios'], ['seguridad', '#1d4ed8', 'Guardia Civil, policía y bomberos'], ['servicio', '#16a34a', 'Otros servicios públicos'],
+  ['alojamiento', '#06b6d4', 'Alojamientos'], ['restaurante', '#ec4899', 'Restaurantes'], ['bar', '#92400e', 'Bares y cafeterías'], ['tienda', '#f97316', 'Tiendas y servicios'], ['', '#dccab8', 'Resto de edificios']];
+const SINGLAB = { ayuntamiento: 'Ayuntamiento', iglesia: 'Iglesia o ermita', colegio: 'Colegio', seguridad: 'Guardia Civil, policía o bomberos', servicio: 'Servicio público', alojamiento: 'Alojamiento', restaurante: 'Restaurante', bar: 'Bar o cafetería', tienda: 'Tienda o servicio' };
+const SINGCOL = Object.fromEntries(SINGCAT.map(([k, c]) => [k, c]));
 const MODES = {
   uniforme: { label: 'Uniforme' },
+  singulares: { label: 'Clasificación edificios', prop: 'sing', cats: SINGCAT },
   uso: { label: 'Uso', prop: 'uso', cats: [['Residencial', '#d9915f'], ['Agrícola / ganadero', '#8fb86a'], ['Industrial', '#8a8aa8'],
     ['Oficinas', '#5f9bd1'], ['Comercial', '#e8c040'], ['Servicios públicos', '#b8689a'], ['Sin dato', '#bbbbbb']] },
   plantas: { label: 'Plantas', steps: [['1 planta', '#ffe3a8'], ['2 plantas', '#f5b366'], ['3 plantas', '#e0743c'], ['4 plantas', '#b8421f'], ['5 o más', '#6e1f12']] },
@@ -41,6 +58,9 @@ function colorExpr(k) {
 }
 
 // ---------------------------------------------------------------- mapa
+// Vista «de casa» (la que tenía Alberto en pantalla grande de 2007 px de ancho). En pantallas más pequeñas se aleja el zoom para ver la misma zona.
+const HOME = { center: [-3.74947, 41.29806], zoom: 15.137, pitch: 58, bearing: -38.9 };
+const homeZoom = () => Math.max(13.1, HOME.zoom + Math.log2(Math.min(innerWidth, 2007) / 2007));
 const map = new maplibregl.Map({
   container: 'map',
   style: { version: 8, sources: {
@@ -49,9 +69,13 @@ const map = new maplibregl.Map({
       pnoa: { type: 'raster', tileSize: 256, maxzoom: 19, attribution: 'Ortofoto PNOA © IGN',
               tiles: ['https://www.ign.es/wmts/pnoa-ma?service=WMTS&request=GetTile&version=1.0.0&layer=OI.OrthoimageCoverage&style=default&tilematrixset=GoogleMapsCompatible&TileMatrix={z}&TileRow={y}&TileCol={x}&format=image/jpeg'] } },
     layers: [{ id: 'base', type: 'raster', source: 'base', paint: { 'raster-saturation': -0.55, 'raster-contrast': -0.15, 'raster-brightness-min': 0.12, 'raster-brightness-max': 1 } }, { id: 'pnoa', type: 'raster', source: 'pnoa', layout: { visibility: 'none' } }] },
-  center: [-3.7487, 41.2973], zoom: 15.4, pitch: 58, bearing: -20, maxPitch: 80,
+  center: HOME.center, zoom: homeZoom(), pitch: HOME.pitch, bearing: HOME.bearing, maxPitch: 80, attributionControl: false,
 });
+map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
 map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
+// el (i) de las atribuciones arranca cerrado (y se vuelve a cerrar tras cargar)
+const cerrarAtrib = () => document.querySelectorAll('.maplibregl-ctrl-attrib').forEach((a) => { a.classList.remove('maplibregl-compact-show'); a.removeAttribute('open'); });
+map.on('load', () => { cerrarAtrib(); setTimeout(cerrarAtrib, 400); });
 window.map = map;
 let mode = 'uniforme', selectedRc = null, selectedPid = null, index = [];
 
@@ -67,7 +91,7 @@ map.on('load', async () => {
     map.addLayer({ id, type: 'fill-extrusion', source: 'parts', minzoom: 14, filter: ['==', ['get', 'rc'], ''],
       paint: { 'fill-extrusion-color': col, 'fill-extrusion-height': ['+', ['get', 'hp'], dz], 'fill-extrusion-base': 0, 'fill-extrusion-opacity': 1 } });
   }
-  map.on('click', 'bld', (e) => { const p = e.features[0].properties; select(p.rc, false, p.pid); });
+  map.on('click', 'bld', (e) => { if (map.getLayer('ads') && map.queryRenderedFeatures(e.point, { layers: ['ads'] }).length) return; const p = e.features[0].properties; select(p.rc, false, p.pid); });
   map.on('click', 'pts', (e) => select(e.features[0].properties.rc, true));
   map.on('mousemove', 'bld', (e) => { map.getCanvas().style.cursor = 'pointer'; map.setFilter('bld-hover', ['==', ['get', 'rc'], e.features[0].properties.rc]); });
   map.on('mouseleave', 'bld', () => { map.getCanvas().style.cursor = ''; map.setFilter('bld-hover', ['==', ['get', 'rc'], '']); });
@@ -75,7 +99,11 @@ map.on('load', async () => {
   map.on('mouseleave', 'pts', () => (map.getCanvas().style.cursor = ''));
   buildCoverage();
   setMode(mode);
-  const h = location.hash.slice(1); if (h) select(h, true);
+  initDataLayers();
+  const recarga = (performance.getEntriesByType('navigation')[0] || {}).type === 'reload';
+  const h = location.hash.slice(1);
+  if (recarga && h) history.replaceState(null, '', location.pathname); // refrescar = vista centrada, sin ficha
+  else if (h) select(h, true);
 });
 
 // ---------------------------------------------------------------- cobertura
@@ -87,7 +115,7 @@ function buildCoverage() {
   names.forEach((n) => {
     const li = document.createElement('li');
     li.innerHTML = `<span>${n === 'Sepúlveda' ? 'Sepúlveda (villa)' : n}</span><em>${fmt(counts[n])}</em><button>Ir</button>`;
-    li.querySelector('button').onclick = () => fly((i) => i.n === n);
+    li.querySelector('button').onclick = () => { fly((i) => i.n === n); if (innerWidth < 761) togglePanel('cov'); };
     $('#nuclei').appendChild(li);
   });
 }
@@ -98,8 +126,17 @@ function fly(pred, maxZoom = 17) {
 }
 
 // ---------------------------------------------------------------- capas
-$('#layersbtn').onclick = () => ($('#layers').hidden = !$('#layers').hidden);
+// paneles desplegables abajo a la izquierda: Cobertura y Capas (se abre uno u otro)
+function togglePanel(which) {
+  const p = { cov: $('#coverage'), lay: $('#layers') }, b = { cov: $('#covbtn'), lay: $('#layersbtn') };
+  const open = p[which].hidden;
+  Object.keys(p).forEach((k) => { p[k].hidden = k === which ? !open : true; b[k].classList.toggle('on', !p[k].hidden); });
+}
+$('#layersbtn').onclick = () => togglePanel('lay');
+$('#covbtn').onclick = () => togglePanel('cov');
+map.on('click', () => { if (innerWidth < 761) { $('#coverage').hidden = true; $('#layers').hidden = true; $('#covbtn').classList.remove('on'); $('#layersbtn').classList.remove('on'); } });
 $('#ortho').onchange = (e) => map.setLayoutProperty('pnoa', 'visibility', e.target.checked ? 'visible' : 'none');
+// (resto de capas de datos: ver bloque «capas de datos» al final)
 Object.entries(MODES).forEach(([k, m]) => {
   const b = document.createElement('button'); b.textContent = m.label; b.dataset.k = k; b.onclick = () => setMode(k); $('#modes').appendChild(b);
 });
@@ -108,7 +145,8 @@ function setMode(k) {
   document.querySelectorAll('#modes button').forEach((b) => b.classList.toggle('on', b.dataset.k === k));
   const m = MODES[k];
   const items = k === 'uniforme' ? [['Edificio catastral', BASE]] : m.cats || m.steps;
-  const all = [...items.map((x) => [x[0], x[1]]), ['Seleccionado', SEL], ['Bajo el cursor', HOVER]];
+  const all = [...items.map((x) => [x[2] || x[0], x[1]]), ['Seleccionado', SEL], ['Bajo el cursor', HOVER]];
+  const sl = $('#singleg'); if (sl) { sl.hidden = k !== 'singulares'; sl.innerHTML = '<b>Clasificación edificios</b><h6>Edificios públicos</h6>' + SINGCAT.slice(0, 5).map(([, c, n]) => `<div><i style="background:${c}"></i>${n}</div>`).join('') + '<h6>Comercios</h6>' + SINGCAT.slice(5, 9).map(([, c, n]) => `<div><i style="background:${c}"></i>${n}</div>`).join(''); }
   $('#legend').innerHTML = all.map(([n, c]) => `<div><i style="background:${c}"></i>${n}</div>`).join('');
   if (map.getLayer('bld')) map.setPaintProperty('bld', 'fill-extrusion-color', colorExpr(k));
   if (map.getLayer('pts')) map.setPaintProperty('pts', 'circle-color', colorExpr(k));
@@ -210,13 +248,17 @@ async function select(rc, fly_, pid) {
   else map.easeTo({ padding: { right: 390 }, duration: 250 });
   $('#fcrumb').textContent = [info.barrio, info.diseminado ? 'Diseminado' : null, info.nucleo].filter(Boolean).join(' · ');
   $('#ftitle').textContent = info.direccion || 'Edificio sin dirección';
-  $('#frc').innerHTML = `Referencia catastral <code>${rc}</code>`;
+  $('#frc').innerHTML = `Referencia catastral <code>${rc}</code>${COPY(rc)}`;
   const row = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
   $('#fgeo').innerHTML = row('Representación', 'Volumen catastral') + row('Altura superior estimada', `${info.altura} m`) + row('Base de la parte', '0 m') +
     row('Plantas de la parte', part.plantas ?? info.plantas) + row('Volúmenes (partes)', info.partes_detalle.length);
   $('#fdata').innerHTML = row('Uso principal', info.uso) + row('Año de construcción', info.anyo || 'Sin dato') + row('Viviendas', info.viviendas) +
-    row('Superficie construida', info.superficie ? `${fmt(info.superficie)} m²` : 'Sin dato') + row('Estado', info.estado);
+    row('Superficie construida', info.superficie ? `${fmt(info.superficie)} m²` : 'Sin dato') + row('Estado', info.estado) +
+    (info.singular ? row('Edificio destacado', `${SINGLAB[info.singular]}${info.singular_nombre && !/Catastro/.test(info.singular_nombre) ? ' · ' + esc(info.singular_nombre) : ''}`) : '');
+  const fp = $('#fphoto'), fi = fp.querySelector('img'); fp.hidden = true; fi.onload = () => (fp.hidden = false); fi.onerror = () => (fp.hidden = true); fi.src = FOTO(rc);
+  renderComercios(rc, info);
   $('#fsede').href = info.sede;
+  $('#fstreet').href = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${info.lat},${info.lon}`;
   $('#ficha').classList.add('open'); document.body.classList.add('fopen');
   if (!preview) preview = makeViewer($('#fpreview'), { rotate: true });
   preview.resize();
@@ -243,13 +285,13 @@ $('#fmodel').onclick = async () => {
     st('Altura de referencia', `≈ ${info.altura} m`, 1) + st('Plantas', info.plantas, 1);
   const [ox, oy] = info.origen_local_epsg25830;
   const dr = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
-  $('#mdata').innerHTML = dr('Referencia catastral', info.rc) + dr('Uso', info.uso) + dr('Viviendas', info.viviendas) + dr('Estado', info.estado) +
+  $('#mdata').innerHTML = dr('Referencia catastral', `${info.rc}${COPY(info.rc)}`) + dr('Uso', info.uso) + dr('Viviendas', info.viviendas) + dr('Estado', info.estado) +
     dr('X (ETRS89 UTM 30N)', ox.toFixed(2)) + dr('Y (ETRS89 UTM 30N)', oy.toFixed(2)) + dr('Latitud', info.lat) + dr('Longitud', info.lon);
   for (const f of ['ifc', 'glb', 'json']) { $('#dl-' + f).onclick = (e) => { e.preventDefault(); download(cur.rc, f); }; }
   if (!mv) mv = makeViewer($('#mview'), { rotate: false });
   mv.resize();
   setView('persp'); envOn = false; if (envGroup) { mv.scene.remove(envGroup); envGroup = null; }
-  document.querySelector('[data-v=env]').classList.remove('on');
+  document.querySelector('[data-v=env]').classList.remove('on'); document.querySelector('[data-v=photo]').classList.remove('on'); wallOn = false; wall = null;
   const g = await loadGlb(cur.rc); mv.setModel(g, 0x2f5fb8);
 };
 $('#mback').onclick = () => ($('#modal').hidden = true);
@@ -259,6 +301,7 @@ $('#mtools').addEventListener('click', async (e) => {
   const b = e.target.closest('button[data-v]'); if (!b || !mv) return; const v = b.dataset.v;
   if (v === 'center') mv.fit('persp'); else if (v === 'top') { mv.fit('top'); setView('top'); } else if (v === 'persp') { mv.fit('persp'); setView('persp'); }
   else if (v === 'env') { envOn = !envOn; b.classList.toggle('on', envOn); await toggleEnv(); }
+  else if (v === 'photo') { wallOn = !wallOn; b.classList.toggle('on', wallOn); await toggleWall(b); }
 });
 async function toggleEnv() {
   if (envGroup) { mv.scene.remove(envGroup); envGroup = null; }
@@ -280,3 +323,585 @@ async function toggleEnv() {
   const p = mv.group.position; grp.position.set(p.x, p.y, p.z); // mismo desplazamiento que el modelo
   envGroup = grp; mv.scene.add(grp);
 }
+
+// ---------------------------------------------------------------- capa de fotos (Wikimedia Commons, licencias libres)
+const photoFeats = new Map();
+let photosOn = false, photoTimer = null, photoBusy = false;
+const WIKI = 'https://commons.wikimedia.org/w/api.php?format=json&origin=*&action=query';
+async function loadPhotos() {
+  if (!photosOn || photoBusy || map.getZoom() < 11) return;
+  photoBusy = true;
+  try {
+    const c = map.getCenter(), ne = map.getBounds().getNorthEast();
+    const dx = (ne.lng - c.lng) * 111320 * Math.cos(c.lat * Math.PI / 180), dy = (ne.lat - c.lat) * 110574;
+    const r = Math.min(10000, Math.max(1000, Math.round(Math.hypot(dx, dy))));
+    const d = await (await fetch(`${WIKI}&list=geosearch&gscoord=${c.lat}|${c.lng}&gsradius=${r}&gslimit=500&gsnamespace=6`)).json();
+    (d.query?.geosearch || []).forEach((g) => {
+      if (photoFeats.has(g.pageid)) return;
+      photoFeats.set(g.pageid, { type: 'Feature', geometry: { type: 'Point', coordinates: [g.lon, g.lat] }, properties: { pid: g.pageid, t: g.title.replace(/^File:/, '').replace(/\.[a-z]+$/i, '') } });
+    });
+  } catch (e) { console.warn('fotos', e); }
+  photoBusy = false;
+  map.getSource('photos')?.setData({ type: 'FeatureCollection', features: [...photoFeats.values()] });
+}
+function ensurePhotoLayer() {
+  if (map.getSource('photos')) return;
+  map.addSource('photos', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+  map.addLayer({ id: 'photos', type: 'circle', source: 'photos', paint: { 'circle-radius': 7, 'circle-color': '#2f5fb8', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } });
+  map.on('click', 'photos', async (e) => {
+    const p = e.features[0].properties, at = e.features[0].geometry.coordinates.slice();
+    const pop = new maplibregl.Popup({ offset: 10, maxWidth: '260px' }).setLngLat(at).setHTML(`<div class="pc"><b>${p.t}</b><small>Cargando foto…</small></div>`).addTo(map);
+    try {
+      const d = await (await fetch(`${WIKI}&pageids=${p.pid}&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=420`)).json();
+      const ii = Object.values(d.query.pages)[0].imageinfo[0], em = ii.extmetadata || {}, strip = (x) => (x || '').replace(/<[^>]*>/g, '').trim();
+      pop.setHTML(`<a href="${ii.descriptionurl}" target="_blank" rel="noopener"><img src="${ii.thumburl}" alt=""></a><div class="pc"><b>${p.t}</b><small>${strip(em.Artist?.value).slice(0, 60)} · ${strip(em.LicenseShortName?.value)} · Wikimedia Commons</small></div>`);
+    } catch (err) { pop.setHTML(`<div class="pc"><b>${p.t}</b><small>No se pudo cargar la foto</small></div>`); }
+  });
+  map.on('mouseenter', 'photos', () => (map.getCanvas().style.cursor = 'pointer'));
+  map.on('mouseleave', 'photos', () => (map.getCanvas().style.cursor = ''));
+}
+$('#photos').onchange = (e) => {
+  if (!map.getLayer('bld')) { e.target.checked = false; return; } // mapa aún cargando
+  photosOn = e.target.checked; ensurePhotoLayer();
+  map.setLayoutProperty('photos', 'visibility', photosOn ? 'visible' : 'none');
+  if (photosOn) loadPhotos();
+};
+map.on('moveend', () => { clearTimeout(photoTimer); photoTimer = setTimeout(loadPhotos, 600); });
+
+// ---------------------------------------------------------------- foto del Catastro pegada en la fachada
+let wallOn = false, wall = null;
+async function toggleWall(btn) {
+  if (wall) { wall.parent?.remove(wall); wall = null; }
+  if (!wallOn) return;
+  if (!parts) parts = (await (await fetch('data/parts.geojson')).json()).features;
+  const lat0 = info.lat * Math.PI / 180, kx = 111320 * Math.cos(lat0), ky = 110574;
+  const proj = ([lo, la]) => [(lo - info.lon) * kx, (la - info.lat) * ky];
+  const mine = parts.filter((f) => f.properties.rc === info.rc && f.geometry.type === 'Polygon');
+  if (!mine.length) return;
+  const top = mine.reduce((a, b) => (b.properties.hp > a.properties.hp ? b : a));
+  const ring = top.geometry.coordinates[0].map(proj), h = top.properties.hp;
+  const cx = ring.reduce((s, p) => s + p[0], 0) / ring.length, cy = ring.reduce((s, p) => s + p[1], 0) / ring.length;
+  const ent = info.entrada; let best = null;
+  for (let i = 0; i < ring.length - 1; i++) {
+    const [ax, ay] = ring[i], [bx, by] = ring[i + 1], len = Math.hypot(bx - ax, by - ay); if (len < 2) continue;
+    const mx = (ax + bx) / 2, my = (ay + by) / 2;
+    const score = ent ? Math.hypot(mx - ent[0], my - ent[1]) - 0.15 * len : -len;
+    if (!best || score < best.score) best = { score, ax, ay, bx, by, len, mx, my };
+  }
+  if (!best) return;
+  let nx = (best.by - best.ay) / best.len, ny = -(best.bx - best.ax) / best.len;
+  if (nx * (best.mx - cx) + ny * (best.my - cy) < 0) { nx = -nx; ny = -ny; }
+  const o = 0.08, A = [best.ax + nx * o, best.ay + ny * o], B = [best.bx + nx * o, best.by + ny * o];
+  // coordenadas three: (E, arriba, -N)
+  const pos = new Float32Array([A[0], 0, -A[1], B[0], 0, -B[1], B[0], h, -B[1], A[0], h, -A[1]]);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]), 2));
+  geo.setIndex([0, 1, 2, 0, 2, 3]);
+  const tex = await new Promise((res, rej) => new THREE.TextureLoader().setCrossOrigin('anonymous').load(FOTO(info.rc), res, undefined, rej)).catch(() => null);
+  if (!tex) { btn.classList.remove('on'); btn.textContent = 'Sin foto en el Catastro'; setTimeout(() => (btn.textContent = 'Foto en fachada'), 2500); wallOn = false; return; }
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const ia = tex.image.width / tex.image.height, wa = best.len / h; // recorte tipo "cover"
+  if (wa > ia) { tex.repeat.set(1, ia / wa); tex.offset.set(0, (1 - ia / wa) / 2); } else { tex.repeat.set(wa / ia, 1); tex.offset.set((1 - wa / ia) / 2, 0); }
+  wall = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
+  mv.group.add(wall);
+}
+
+// ---------------------------------------------------------------- información
+$('#infobtn').onclick = () => ($('#info').hidden = false);
+$('#iclose').onclick = () => ($('#info').hidden = true);
+$('#info').addEventListener('click', (e) => { if (e.target.id === 'info') $('#info').hidden = true; });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('#info').hidden = true; });
+
+// ---------------------------------------------------------------- capas de datos
+const WMS = (base, layers, v = '1.1.1') => `${base}?service=WMS&version=${v}&request=GetMap&layers=${layers}&styles=&format=image/png&transparent=true&${v === '1.3.0' ? 'crs' : 'srs'}=EPSG:3857&width=256&height=256&bbox={bbox-epsg-3857}`;
+const IDECYL = 'https://idecyl.jcyl.es/geoserver';
+const WMSLAYERS = {
+  bic: { url: WMS(`${IDECYL}/patrimoniocultural/wms`, 'pacu_cyl_bic_inmu_vw'), op: 0.9, attr: 'BIC © Junta de Castilla y León' },
+  bicp: { url: WMS(`${IDECYL}/patrimoniocultural/wms`, 'pacu_cyl_bic_prot_vw'), op: 0.75, attr: 'Áreas de protección BIC © Junta de Castilla y León' },
+  yac: { url: WMS(`${IDECYL}/patrimoniocultural/wms`, 'pacu_cyl_yac_arqu_vw'), op: 0.8, attr: 'Yacimientos © Junta de Castilla y León' },
+  clas: { url: WMS(`${IDECYL}/wms`, 'urbanismo:plau_cyl_clasificacion'), op: 0.45, attr: 'Planeamiento urbanístico © Junta de Castilla y León' },
+  desc: { url: WMS(`${IDECYL}/urbanismo/wms`, 'plau_cyl_sectores_desclasif'), op: 0.95, attr: 'Sectores desclasificados © Junta de Castilla y León' },
+  siose: { url: WMS('https://servicios.idee.es/wms-inspire/ocupacion-suelo', 'LC.LandCoverSurfaces'), op: 0.55, attr: 'SIOSE © IGN' },
+  sigpac: { url: WMS('https://wms.mapa.gob.es/sigpac/ows', 'AU.Sigpac:recinto', '1.3.0'), op: 0.8, attr: 'SIGPAC © FEGA/MAPA', minzoom: 13 },
+};
+document.querySelectorAll('[data-wms]').forEach((cb) => (cb.onchange = () => {
+  const id = 'wms-' + cb.dataset.wms, cfg = WMSLAYERS[cb.dataset.wms];
+  if (!map.getSource(id)) {
+    map.addSource(id, { type: 'raster', tiles: [cfg.url], tileSize: 256, maxzoom: 19, attribution: cfg.attr });
+    map.addLayer({ id, type: 'raster', source: id, minzoom: cfg.minzoom || 0, paint: { 'raster-opacity': cfg.op, 'raster-fade-duration': 150 } }, map.getLayer('pts') ? 'pts' : undefined);
+  }
+  map.setLayoutProperty(id, 'visibility', cb.checked ? 'visible' : 'none');
+}));
+
+// --- relieve 3D: MDT 5 m del CNIG empaquetado en dem.zip (teselas Terrarium) servido por un protocolo propio
+let demZip = null;
+maplibregl.addProtocol('dem', async (p) => {
+  if (!demZip) demZip = fetch('data/dem.zip').then(async (r) => unzipSync(new Uint8Array(await r.arrayBuffer())));
+  const m = p.url.match(/dem:\/\/(\d+)\/(\d+)\/(\d+)/), f = (await demZip)[`${m[1]}/${m[2]}/${m[3]}.png`];
+  if (!f) throw new Error('sin tesela');
+  return { data: f.buffer.slice(f.byteOffset, f.byteOffset + f.byteLength) };
+});
+
+// --- población (INE, censo 2021, malla de 1 km)
+const POBCOL = [[0, '#fff3d6'], [20, '#fbd78b'], [100, '#f4a259'], [300, '#e0603c'], [1000, '#a3261e']];
+function popColor() { const e = ['step', ['get', 'total'], POBCOL[0][1]]; POBCOL.slice(1).forEach(([v, c]) => e.push(v, c)); return e; }
+
+// --- árboles: puntos pregenerados (rank 0-99); según el zoom se muestra un % cada vez mayor
+let treeData = null, treeTimer = null;
+const treeShare = (z) => (z < 13.5 ? 0 : z < 14.5 ? 3 : z < 15.5 ? 10 : z < 16.5 ? 28 : z < 17.5 ? 60 : 100);
+async function updateTrees() {
+  if (!$('#trees').checked) return;
+  if (!treeData) { const d = await (await fetch('data/trees.json')).json(); treeData = { o: d.o, p: d.p }; }
+  const z = map.getZoom(), share = treeShare(z), b = map.getBounds(), pad = 0.004;
+  const [lo0, la0] = treeData.o, p = treeData.p, pts = [], crowns = [];
+  const w = b.getWest() - pad, e = b.getEast() + pad, s = b.getSouth() - pad, n = b.getNorth() + pad;
+  for (let i = 0; i < p.length && pts.length < 16000; i += 3) {
+    if (p[i + 2] >= share) continue;
+    const lon = lo0 + p[i] / 1e5, lat = la0 + p[i + 1] / 1e5;
+    if (lon < w || lon > e || lat < s || lat > n) continue;
+    pts.push([lon, lat, p[i + 2]]);
+  }
+  map.getSource('trees')?.setData({ type: 'FeatureCollection', features: pts.map(([lon, lat]) => ({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [lon, lat] } })) });
+  if (z >= 16.2) { // copas en 3D sólo cerca (pocas miles de figuras)
+    const kx = 111320 * Math.cos(la0 * Math.PI / 180), ky = 110574, c = map.getCenter();
+    pts.filter(([lon, lat]) => Math.abs(lon - c.lng) < 0.0035 && Math.abs(lat - c.lat) < 0.0025).slice(0, 3500).forEach(([lon, lat, r]) => {
+      const rad = 2.4 + (r % 7) * 0.35, h = 5 + (r % 5) * 1.3, ring = [];
+      for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; ring.push([lon + Math.cos(a) * rad / kx, lat + Math.sin(a) * rad / ky]); }
+      ring.push(ring[0]); crowns.push({ type: 'Feature', properties: { h }, geometry: { type: 'Polygon', coordinates: [ring] } });
+    });
+  }
+  map.getSource('trees3d')?.setData({ type: 'FeatureCollection', features: crowns });
+}
+
+function initDataLayers() {
+  // relieve
+  map.addSource('dem', { type: 'raster-dem', tiles: ['dem://{z}/{x}/{y}'], tileSize: 256, minzoom: 8, maxzoom: 13, encoding: 'terrarium', attribution: 'MDT05 © IGN/CNIG (PNOA-LiDAR)' });
+  map.addLayer({ id: 'hill', type: 'hillshade', source: 'dem', layout: { visibility: 'none' },
+    paint: { 'hillshade-exaggeration': 0.55, 'hillshade-shadow-color': '#4a3b32', 'hillshade-highlight-color': '#fff7e8', 'hillshade-accent-color': '#8a6f5a' } }, 'pnoa');
+  map.setTerrain({ source: 'dem', exaggeration: 1.15 });
+  $('#relief').onchange = (e) => map.setTerrain(e.target.checked ? { source: 'dem', exaggeration: 1.15 } : null);
+  $('#hill').onchange = (e) => map.setLayoutProperty('hill', 'visibility', e.target.checked ? 'visible' : 'none');
+  // población
+  map.addSource('pob', { type: 'geojson', data: 'data/poblacion.geojson' });
+  map.addLayer({ id: 'pob', type: 'fill', source: 'pob', layout: { visibility: 'none' }, paint: { 'fill-color': popColor(), 'fill-opacity': 0.55, 'fill-outline-color': '#8a2f1d' } }, 'pts');
+  $('#pob').onchange = (e) => {
+    map.setLayoutProperty('pob', 'visibility', e.target.checked ? 'visible' : 'none');
+    if (e.target.checked) map.moveLayer('pob', 'pts'); // por encima de las capas WMS
+    const lg = $('#poblegend'); lg.hidden = !e.target.checked;
+    lg.innerHTML = POBCOL.map(([v, c]) => `<span style="flex:1;text-align:center"><i style="display:block;background:${c};margin-bottom:2px"></i>${v ? '≥' + v : '<20'}</span>`).join('');
+  };
+  map.on('click', 'pob', (e) => {
+    if (map.queryRenderedFeatures(e.point, { layers: ['bld'] }).length) return;
+    const p = e.features[0].properties, pct = (x) => (p.total ? Math.round(100 * x / p.total) + ' %' : '–');
+    new maplibregl.Popup({ maxWidth: '240px' }).setLngLat(e.lngLat).setHTML(`<div class="pc"><b>${fmt(p.total)} habitantes</b><small>Celda de 1 km² · Censo 2021 (INE). Valores redondeados.</small><br><small>Hombres ${fmt(p.hombres)} · Mujeres ${fmt(p.mujeres)}<br>Menores de 16: ${pct(p.men16)} · 16–64: ${pct(p.a16_64)} · Mayores de 64: ${pct(p.may64)}<br>Extranjera: ${pct(p.extranjera)}</small></div>`).addTo(map);
+  });
+  // árboles (bajo los edificios para que no tapen)
+  map.addSource('trees', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+  map.addSource('trees3d', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+  map.addLayer({ id: 'trees', type: 'circle', source: 'trees', minzoom: 13.5, paint: { 'circle-color': '#3f7a3a', 'circle-opacity': ['interpolate', ['linear'], ['zoom'], 16.2, 0.85, 17, 0.25],
+    'circle-radius': ['interpolate', ['linear'], ['zoom'], 13.5, 1.2, 15, 2.2, 17, 4.5, 19, 9], 'circle-stroke-color': '#2b5a28', 'circle-stroke-width': 0.4 } }, 'bld');
+  map.addLayer({ id: 'trees3d', type: 'fill-extrusion', source: 'trees3d', minzoom: 16.2, paint: { 'fill-extrusion-color': '#4b8a3f', 'fill-extrusion-base': 1.4, 'fill-extrusion-height': ['+', ['get', 'h'], 1.4], 'fill-extrusion-opacity': 0.92 } });
+  $('#trees').onchange = (e) => {
+    ['trees', 'trees3d'].forEach((id) => map.setLayoutProperty(id, 'visibility', e.target.checked ? 'visible' : 'none'));
+    if (e.target.checked) updateTrees();
+  };
+  map.on('moveend', () => { clearTimeout(treeTimer); treeTimer = setTimeout(updateTrees, 150); });
+  updateTrees();
+}
+
+// ---------------------------------------------------------------- información al pinchar + leyendas de las capas WMS
+const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const cap = (t) => { t = String(t || '').trim().toLowerCase(); return t.charAt(0).toUpperCase() + t.slice(1); };
+const fdate = (d, plus = 0) => { const m = /(\d{4})-(\d{2})-(\d{2})/.exec(d || ''); if (!m) return d || ''; const t = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3] + plus)); return `${String(t.getUTCDate()).padStart(2, '0')}/${String(t.getUTCMonth() + 1).padStart(2, '0')}/${t.getUTCFullYear()}`; };
+const ha = (m2) => `${(+m2 / 10000).toLocaleString('es-ES', { maximumFractionDigits: 2 })} ha`;
+const rows = (arr) => `<dl class="pdl">${arr.filter((r) => r[1] !== undefined && r[1] !== null && String(r[1]).trim() !== '').map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
+const link = (u, t) => (u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${t} ↗</a>` : '');
+const sec = (cls, title, body) => `<div class="sec ${cls}"><h6>${title}</h6>${body}</div>`;
+
+const BIC_WHY = {
+  'CASTILLOS': 'Los castillos españoles están protegidos desde el Decreto de 22 de abril de 1949 y, por la Ley 16/1985 del Patrimonio Histórico Español (disposición adicional segunda), tienen por ministerio de la ley la consideración de Bien de Interés Cultural.',
+  'MONUMENTO': 'Se declara Monumento la construcción u obra material de relevante interés histórico, arquitectónico, arqueológico, etnológico, artístico, científico o social.',
+  'CONJUNTO HISTÓRICO': 'Se declara Conjunto Histórico una agrupación de inmuebles que forma una unidad cultural y urbana de interés (calles, plazas, trama y edificios), aunque cada edificio no sea singular por sí solo.',
+  'ZONA ARQUEOLÓGICA': 'Se declara Zona Arqueológica el lugar donde existen bienes muebles o inmuebles susceptibles de ser estudiados con metodología arqueológica.',
+  'JARDÍN HISTÓRICO': 'Se declara Jardín Histórico el espacio delimitado, producto de la ordenación humana de elementos naturales, con valor histórico, estético, sensorial o botánico.',
+  'SITIO HISTÓRICO': 'Se declara Sitio Histórico el lugar vinculado a acontecimientos o recuerdos del pasado, tradiciones o creaciones culturales de relevancia.',
+  'PAISAJE CULTURAL': 'Se declara Paisaje Cultural el espacio donde la acción humana y la naturaleza han creado un conjunto de valor cultural.',
+  'VÍA CULTURAL': 'Se declara Vía Cultural el camino o itinerario de relevancia histórica y cultural.',
+};
+const renderBic = (f) => { const p = f.properties, cat = (p.d_categ_prot || '').toUpperCase();
+  return sec('bic', 'Bien de Interés Cultural', `<b>${esc(cap(p.d_bien_denom))}</b>` + rows([['Categoría', esc(cap(p.d_categ_prot))], ['Protegido desde', fdate(p.f_proteccion, 1)], ['Municipio', esc(p.n_mun)]]) +
+    `<p class="why"><b>¿Por qué es BIC?</b> ${esc(BIC_WHY[cat] || 'Es un bien inmueble inscrito como Bien de Interés Cultural, la categoría de protección más alta del patrimonio histórico, por su valor histórico, artístico, arqueológico o etnológico.')} Su protección está regulada por la Ley 16/1985 y la Ley 12/2002 de Patrimonio Cultural de Castilla y León.</p>` + link(p.l_url_pweb, 'Ficha en la Junta de Castilla y León')); };
+const renderBicp = (f) => { const p = f.properties;
+  return sec('bicp', 'Entorno de protección de un BIC', `<b>${esc(cap(p.d_bien_denom))}</b>` + rows([['Bien protegido', esc(cap(p.d_categ_prot))], ['Expediente', esc(cap(p.d_bien_exped))], ['Estado', esc(cap(p.d_estado))], ['Protegido desde', fdate(p.f_proteccion, 1)], ['Municipio', esc(p.n_mun)]]) +
+    '<p class="why"><b>¿Qué es este entorno?</b> Es la zona que rodea al bien declarado y se protege para no alterar su contemplación, su ambiente ni su carácter. Las obras e intervenciones dentro de él suelen necesitar autorización de la administración competente en patrimonio cultural antes de la licencia municipal.</p>' + link(p.l_url_pweb, 'Ficha en la Junta de Castilla y León')); };
+const periodo = (k) => k.split('_').map((w, i) => (/^i{1,3}$|^iv$|^v$/.test(w) ? w.toUpperCase() : i ? w : cap(w))).join(' ');
+const renderYac = (f) => { const p = f.properties, per = Object.keys(p).filter((k) => p[k] === true).map(periodo);
+  return sec('yac', 'Yacimiento arqueológico', `<b>${esc(cap(p.d_bien_denom))}</b>` + rows([['Categoría', esc(cap(p.d_categ_prot))], ['Municipio', esc(p.n_mun)], ['Periodos documentados', per.length ? esc(per.join(', ')) : 'No indicados']]) +
+    '<p class="why"><b>¿Por qué está catalogado?</b> Hay constancia de restos arqueológicos en esta zona. Los yacimientos catalogados están protegidos por la Ley 12/2002 de Patrimonio Cultural de Castilla y León: cualquier obra que remueva el terreno puede exigir un estudio o supervisión arqueológica previa.</p>' + link(p.l_url_pweb, 'Ficha en la Junta de Castilla y León')); };
+const renderClas = (f) => { const p = f.properties;
+  return sec('clas', 'Clasificación del suelo', `<b>${esc(p.n_clase_sue)}</b>` + rows([['Municipio', esc(p.n_mun)], ['Instrumento de planeamiento (código)', esc(p.c_instrum)], ['Superficie del ámbito', p.m_sup_m ? ha(p.m_sup_m) : '']]) +
+    '<p class="why">Clasificación según el planeamiento urbanístico recogido por la Junta de Castilla y León. Es informativa: la vigente es la que publique el Ayuntamiento.</p>'); };
+const renderDesc = (f) => { const p = f.properties, nz = (k) => (+p[k] ? p[k] : '');
+  return sec('desc', 'Sector de suelo', `<b>${esc(p.n_sector)}</b>` + rows([['Código', esc(p.n_num_sect)], ['Categoría de suelo', esc(p.n_categ_sue)], ['Uso global', esc(p.n_uso_glob)], ['Superficie total', p.m_sup_total ? ha(p.m_sup_total) : ''], ['Grado de ejecución', esc(p.d_grado_ej)], ['Estado (código)', esc(p.d_estado)],
+    ['Máx. viviendas/ha', nz('v_dens_max_viv')], ['Mín. viviendas/ha', nz('v_dens_min_viv')], ['Edificabilidad máx.', nz('v_edif_max')], ['Índice de edificabilidad', nz('v_ind_edif')], ['Plazo de ejecución', nz('v_plazo_ej')], ['Municipio', esc(p.n_mun)]]) +
+    '<p class="why">Sector delimitado por el planeamiento (suelo urbanizable no ejecutado o suprimido). Datos de la Junta de Castilla y León; los valores 0 se omiten.</p>'); };
+const HILUCS = { '1': 'Producción primaria', '1_1': 'Agricultura', '1_2': 'Silvicultura', '1_3': 'Minería y canteras', '1_4': 'Acuicultura y pesca', '1_5': 'Otra producción primaria',
+  '2': 'Producción secundaria (industria)', '2_1': 'Industria de materias primas', '2_2': 'Industria manufacturera ligera', '2_3': 'Industria manufacturera pesada',
+  '3': 'Producción terciaria (servicios)', '3_1': 'Servicios comerciales', '3_2': 'Servicios financieros, profesionales y de información', '3_3': 'Servicios comunitarios', '3_4': 'Servicios recreativos',
+  '4': 'Redes de transporte, logística y servicios públicos', '4_1': 'Redes de transporte', '4_1_1': 'Transporte por carretera', '4_1_2': 'Transporte ferroviario', '4_1_3': 'Transporte aéreo', '4_1_4': 'Transporte por agua', '4_1_5': 'Otras redes de transporte', '4_2': 'Logística y almacenamiento', '4_3': 'Servicios públicos e infraestructuras',
+  '5': 'Uso residencial', '5_1': 'Residencial permanente', '5_2': 'Residencial con otros usos compatibles',
+  '6': 'Otros usos', '6_1': 'Zonas en transición', '6_2': 'Zonas abandonadas', '6_3': 'Zonas naturales sin otro uso económico', '6_3_1': 'Terrenos sin otro uso económico', '6_3_2': 'Aguas sin otro uso económico', '6_4': 'Zonas de uso desconocido' };
+const hilucs = (v) => { const m = /^(\d(?:_\d)*)/.exec(String(v || '').trim().replace(/\s+/, '_')); return m && HILUCS[m[1]] ? HILUCS[m[1]] : String(v || '').replace(/^\d+[_ ]?/, '').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ').trim(); };
+const renderSiose = (f) => { const p = f.properties, t = (v) => String(v || '').trim();
+  return sec('siose', 'Ocupación del suelo (SIOSE)', `<b>${esc(t(p.codiige_valor))}</b>` + rows([['Cobertura (IGN)', esc(t(p.codiige_valor))], ['Clase general', esc(t(p.iberpix_valor))], ['Uso del suelo (clasificación europea HILUCS)', esc(hilucs(p.hilucs_valor))], ['Superficie del polígono', p.superficie_ha ? `${(+p.superficie_ha).toLocaleString('es-ES')} ha` : ''], ['Fecha de observación', fdate(p.fecha_observacion)]])); };
+const SGLAB = { provincia: 'Provincia', municipio: 'Municipio', agregado: 'Agregado', zona: 'Zona', poligono: 'Polígono', parcela: 'Parcela', recinto: 'Recinto', superficie_ha: 'Superficie', pendiente: 'Pendiente media', coef_regadio: 'Coeficiente de regadío', incidencias: 'Incidencias', uso_sigpac: 'Uso SIGPAC', altitud: 'Altitud', region: 'Región', parcela_agri: 'Parcela agrícola', admisibilidad: 'Admisibilidad', subvencionabilidad: 'Subvencionabilidad' };
+const renderSigpac = (f) => { const p = f.properties, code = (v) => String(v || '').split(' - ')[0];
+  const ref = [code(p.provincia), code(p.municipio), p.agregado, p.zona, p.poligono, p.parcela, p.recinto].join(':');
+  const extra = Object.keys(p).filter((k) => !(k in SGLAB) && p[k] !== null && p[k] !== '' && typeof p[k] !== 'object').map((k) => [cap(k.replace(/_/g, ' ')), esc(p[k])]);
+  return sec('sigpac', 'Parcela agrícola (SIGPAC)', `<b>${esc(cap((p.uso_sigpac || '').split(' - ').pop()) || 'Recinto')}</b>` + rows([['Referencia SIGPAC', ref], ['Provincia', esc(p.provincia)], ['Municipio', esc(p.municipio)], ['Polígono / parcela / recinto', `${esc(p.poligono)} / ${esc(p.parcela)} / ${esc(p.recinto)}`],
+    ['Uso SIGPAC', esc(p.uso_sigpac)], ['Superficie', p.superficie_ha ? `${(+p.superficie_ha).toLocaleString('es-ES')} ha` : ''], ['Pendiente media', p.pendiente !== undefined ? `${(+p.pendiente).toLocaleString('es-ES')} %` : ''], ['Altitud', p.altitud ? `${esc(p.altitud)} m` : ''],
+    ['Coeficiente de regadío', esc(p.coef_regadio) + ' %'], ['Incidencias', esc(String(p.incidencias).replace(/[\[\]']/g, '').trim() || 'Ninguna')], ...extra]) +
+    '<p class="why">Recinto del Sistema de Información Geográfica de Parcelas Agrícolas (Ministerio de Agricultura). El uso SIGPAC es el declarado para la PAC y no equivale a la calificación urbanística ni a la catastral.</p>'); };
+
+const INFOLAYERS = {
+  bic: { base: `${IDECYL}/patrimoniocultural/wms`, layer: 'pacu_cyl_bic_inmu_vw', r: renderBic },
+  bicp: { base: `${IDECYL}/patrimoniocultural/wms`, layer: 'pacu_cyl_bic_prot_vw', r: renderBicp },
+  yac: { base: `${IDECYL}/patrimoniocultural/wms`, layer: 'pacu_cyl_yac_arqu_vw', r: renderYac },
+  clas: { base: `${IDECYL}/wms`, layer: 'urbanismo:plau_cyl_clasificacion', r: renderClas },
+  desc: { base: `${IDECYL}/urbanismo/wms`, layer: 'plau_cyl_sectores_desclasif', r: renderDesc },
+  siose: { base: 'https://servicios.idee.es/wms-inspire/ocupacion-suelo', layer: 'LC.LandCoverSurfaces', v: '1.3.0', r: renderSiose },
+  sigpac: { base: 'https://wms.mapa.gob.es/sigpac/ows', layer: 'AU.Sigpac:recinto', v: '1.3.0', r: renderSigpac },
+};
+const mercXY = (ll) => ({ x: ll.lng * 20037508.34 / 180, y: Math.log(Math.tan((90 + ll.lat) * Math.PI / 360)) * 20037508.34 / Math.PI });
+async function identify(e) {
+  const on = Object.keys(INFOLAYERS).filter((k) => document.querySelector(`[data-wms=${k}]`)?.checked && (k !== 'sigpac' || map.getZoom() >= 13));
+  if (!on.length) return;
+  if (['photos', 'ads'].some((id) => map.getLayer(id) && map.queryRenderedFeatures(e.point, { layers: [id] }).length)) return;
+  const m = mercXY(e.lngLat), half = 50 * 40075016.686 / (512 * Math.pow(2, map.getZoom())), bbox = [m.x - half, m.y - half, m.x + half, m.y + half].join(',');
+  const pop = new maplibregl.Popup({ maxWidth: '340px', className: 'infopop' }).setLngLat(e.lngLat).setHTML('<div class="sec"><small>Consultando…</small></div>').addTo(map);
+  const out = on.map(() => null); let pending = on.length;
+  const paint = () => { const html = out.filter(Boolean).join(''); if (html) pop.setHTML(html + (pending ? '<div class="sec"><small>Consultando más capas…</small></div>' : '')); else if (!pending) { pop.setHTML('<div class="sec"><small>No hay información de las capas activas en este punto. Prueba a pinchar sobre una zona dibujada.</small></div>'); setTimeout(() => pop.remove(), 4500); } };
+  on.forEach(async (k, i) => {
+    const c = INFOLAYERS[k], v = c.v || '1.1.1', w13 = v === '1.3.0';
+    const url = `${c.base}?service=WMS&version=${v}&request=GetFeatureInfo&layers=${encodeURIComponent(c.layer)}&query_layers=${encodeURIComponent(c.layer)}&styles=&${w13 ? 'crs' : 'srs'}=EPSG:3857&width=101&height=101&bbox=${bbox}&${w13 ? 'i=50&j=50' : 'x=50&y=50'}&info_format=application/json&feature_count=${k === 'sigpac' || k === 'siose' ? 1 : 4}${w13 ? '' : '&buffer=8'}`;
+    const ac = new AbortController(), t = setTimeout(() => ac.abort(), 25000);
+    try { const d = await (await fetch(url, { signal: ac.signal })).json(); out[i] = (d.features || []).map((f) => c.r(f)).join(''); }
+    catch (err) { out[i] = `<div class="sec"><small>El servicio de «${esc(document.querySelector(`[data-wms=${k}]`).closest('label').textContent.trim())}» no ha respondido a tiempo; vuelve a pinchar en unos segundos.</small></div>`; }
+    clearTimeout(t); pending--; paint();
+  });
+}
+map.on('click', identify);
+
+const LEGENDS = {
+  bic: `${IDECYL}/wms?service=WMS&version=1.1.1&request=GetLegendGraphic&layer=patrimoniocultural:pacu_cyl_bic_inmu_vw&format=image/png`,
+  bicp: `${IDECYL}/wms?service=WMS&version=1.1.1&request=GetLegendGraphic&layer=patrimoniocultural:pacu_cyl_bic_prot_vw&format=image/png`,
+  yac: `${IDECYL}/wms?service=WMS&version=1.1.1&request=GetLegendGraphic&layer=patrimoniocultural:pacu_cyl_yac_arqu_vw&format=image/png`,
+  clas: `${IDECYL}/wms?service=WMS&version=1.1.1&request=GetLegendGraphic&layer=urbanismo:plau_cyl_clasificacion&format=image/png`,
+  desc: `${IDECYL}/wms?service=WMS&version=1.1.1&request=GetLegendGraphic&layer=urbanismo:plau_cyl_sectores_desclasif&format=image/png`,
+  siose: 'https://servicios.idee.es/wms-inspire/ocupacion-suelo?service=WMS&version=1.1.1&request=GetLegendGraphic&layer=siose2014&format=image/png',
+};
+const SIOSE_LEG = [['Casco urbano', '#e65069'], ['Ensanche', '#f06e82'], ['Urbano discontinuo', '#ff8296'], ['Zona verde urbana', '#64b482'], ['Instalaciones agropecuarias', '#f27961'], ['Instalaciones forestales', '#47ccb6'], ['Minería', '#a07878'], ['Industrial', '#b679f2'], ['Servicios públicos', '#f2aace'], ['Poblamiento agrícola y huertos', '#f5a27a'], ['Red viaria y ferroviaria', '#cc3d6d'], ['Puerto', '#e6cccc'], ['Aeropuerto', '#e6cce6'], ['Infraestructuras de distribución', '#a3a3bf'], ['Instalaciones de residuos', '#70694c'], ['Tierras de labor', '#f2e8b6'], ['Invernaderos', '#ffffd2'], ['Cítricos', '#e6aa5a'], ['Frutales no cítricos', '#e6aa5a'], ['Viñedo', '#c8a68c'], ['Olivar', '#f0e678'], ['Cultivos permanentes asociados o en mosaico', '#c8aa50'], ['Mosaico de cultivos', '#e6bd5f'], ['Prados y pastizal cultivado', '#eded5f'], ['Mosaico de cultivos (complejo)', '#edd377'], ['Terreno agrícola con vegetación natural', '#dded8e'], ['Bosque de frondosas', '#50b051'], ['Bosque de coníferas', '#109c69'], ['Bosque mixto', '#38a65d'], ['Pastizal', '#beed5f'], ['Matorral', '#82d957'], ['Combinación de vegetación', '#58bf43'], ['Playas, dunas y arenales', '#f0c864'], ['Roquedo', '#d9d6c7'], ['Desarbolado por fuego', '#3c503c'], ['Suelo desnudo', '#d2f2c2'], ['Marismas', '#a6a6ff'], ['Turberas', '#6464ff'], ['Salinas continentales', '#ccccff'], ['Salinas', '#e6e6ff'], ['Cursos de agua', '#61aaf2'], ['Lagos y lagunas', '#82bef2'], ['Embalses', '#91d2f2'], ['Láminas de agua artificiales', '#4696ff'], ['Mar y océano', '#e6f2ff'], ['Glaciares y nieves permanentes', '#a6e6cc']];
+let toastTimer = null;
+function toast(msg) {
+  let t = document.getElementById('toast'); if (!t) { t = document.createElement('div'); t.id = 'toast'; document.body.appendChild(t); }
+  t.textContent = msg; t.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 7000);
+}
+document.querySelectorAll('[data-wms]').forEach((cb) => cb.addEventListener('change', () => {
+  if (cb.checked && INFOLAYERS[cb.dataset.wms]) toast(`ℹ️ «${cb.closest('label').textContent.trim()}»: pincha en el mapa para ampliar la información de lo que hay en ese punto.`);
+}));
+const LOPT = '&legend_options=fontAntiAliasing:true;fontSize:13;dpi:160;forceLabels:on', LSCALE = 160 / 96;
+function lightbox(src, title) {
+  const o = document.createElement('div'); o.id = 'lbox';
+  o.innerHTML = `<div class="lwin"><header><b>${title}</b><button aria-label="Cerrar">×</button></header><div class="lbody"><img src="${src}" alt="${title}"></div></div>`;
+  o.onclick = (e) => { if (e.target === o || e.target.tagName === 'BUTTON') o.remove(); };
+  document.body.appendChild(o);
+}
+document.querySelectorAll('[data-wms]').forEach((cb) => {
+  const k = cb.dataset.wms; if (!LEGENDS[k]) return;
+  const box = document.createElement('div'); box.className = 'leg'; box.hidden = true;
+  cb.closest('label').after(box);
+  cb.addEventListener('change', () => {
+    if (cb.checked && !box.firstChild) {
+      const src = LEGENDS[k] + LOPT;
+      if (k === 'siose') { // leyenda del IGN (en inglés) rehecha en español con sus colores
+        box.classList.add('scroll');
+        box.innerHTML = SIOSE_LEG.map(([n, c]) => `<div class="lr"><i style="background:${c}"></i>${n}</div>`).join('');
+      } else {
+        const im = new Image(); im.alt = 'Leyenda'; im.onload = () => (im.style.width = Math.round(im.naturalWidth / LSCALE) + 'px'); im.onerror = () => (box.hidden = true); im.src = src; box.appendChild(im);
+      }
+    }
+    box.hidden = !cb.checked;
+  });
+});
+
+// ---------------------------------------------------------------- anuncios de vivienda (lista manual, un punto por vivienda)
+const eur = (n, t) => `${n.toLocaleString('es-ES')} €${t === 'alquiler' ? '/mes' : ''}`;
+function resumenAnuncio(a) {
+  const where = [a.calle ? `${a.calle}${a.num && a.num !== 's/n' ? ', ' + a.num : ''}` : null, a.nucleo].filter(Boolean).join(', ');
+  const bits = [a.hab ? `${a.hab} habitaciones` : null, a.m2 ? `${a.m2} m² construidos` : null, a.parcela ? `parcela de ${a.parcela} m²` : null, a.extra ? a.extra.toLowerCase() : null].filter(Boolean);
+  return `${a.titulo} ${a.tipo === 'venta' ? 'en venta' : 'en alquiler'}${where ? ' en ' + where : ''}${bits.length ? ': ' + bits.join(', ') : ''}.`;
+}
+const NIVEL = { exacta: 'Ubicación: edificio concreto del Catastro.', calle: 'Ubicación aproximada: solo se conoce la calle; el punto está en el centro de esa calle.', zona: 'Ubicación aproximada: solo se conoce la zona; el punto está en el centro del núcleo.' };
+let adsData = null;
+async function initAds() {
+  if (map.getSource('ads')) return;
+  adsData = await (await fetch('data/anuncios.json')).json();
+  const feats = adsData.anuncios.map((a) => ({ type: 'Feature', properties: { id: a.id, tipo: a.tipo, nivel: a.nivel }, geometry: { type: 'Point', coordinates: [a.lon, a.lat] } }));
+  map.addSource('ads', { type: 'geojson', data: { type: 'FeatureCollection', features: feats } });
+  map.addLayer({ id: 'ads-halo', type: 'circle', source: 'ads', filter: ['!=', ['get', 'nivel'], 'exacta'], paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 12, 17, 26], 'circle-color': ['match', ['get', 'tipo'], 'alquiler', '#2f5fb8', '#d9382a'], 'circle-opacity': 0.18, 'circle-stroke-width': 1.5, 'circle-stroke-color': ['match', ['get', 'tipo'], 'alquiler', '#2f5fb8', '#d9382a'], 'circle-stroke-opacity': 0.55 } });
+  map.addLayer({ id: 'ads', type: 'circle', source: 'ads', paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 6, 17, 10], 'circle-color': ['match', ['get', 'tipo'], 'alquiler', '#2f5fb8', '#d9382a'], 'circle-stroke-width': 2.5, 'circle-stroke-color': '#fff' } });
+  map.on('click', 'ads', (e) => {
+    const a = adsData.anuncios.find((x) => x.id === e.features[0].properties.id); if (!a) return;
+    const foto = a.nivel === 'exacta' && a.rc ? `<img class="adfoto" src="${FOTO(a.rc)}" alt="Foto de fachada del Catastro" referrerpolicy="no-referrer" onerror="this.remove()"><div class="adcap">Foto de fachada · Dirección General del Catastro</div>` : '';
+    const html = `${foto}<div class="ad"><div class="adtop"><span class="adbadge ${a.tipo}">${a.tipo === 'venta' ? 'EN VENTA' : 'EN ALQUILER'}</span><span class="adprice">${eur(a.precio, a.tipo)}</span></div>
+      <b>${esc(resumenAnuncio(a))}</b>
+      <p class="adnivel ${a.nivel}">${esc(NIVEL[a.nivel])}${a.aviso ? ' ' + esc(a.aviso) : ''}</p>
+      ${a.tambien.length ? '<p class="adnivel">La misma vivienda tiene otros anuncios; aquí se muestra solo uno.</p>' : ''}
+      <a class="adbtn" href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">Ver anuncio en ${esc(a.portal)} ↗</a>
+      ${a.nivel === 'exacta' ? `<button class="adficha" data-rc="${esc(a.rc)}">Ver ficha del edificio</button>` : ''}
+      <p class="adfoot">Última actualización de los anuncios: ${fdate(adsData.fecha)} (datos de ${esc(a.portal)}). Pueden haber cambiado o el anuncio haber caducado. Resumen propio, no el texto del anuncio.</p></div>`;
+    const pop = new maplibregl.Popup({ maxWidth: '320px', className: 'infopop adpop', offset: 12 }).setLngLat(e.features[0].geometry.coordinates).setHTML(html).addTo(map);
+    map.easeTo({ center: e.features[0].geometry.coordinates, offset: [60, a.nivel === 'exacta' ? 190 : 110], duration: 450 }); // deja sitio arriba para la ventana
+    pop.getElement().querySelector('.adficha')?.addEventListener('click', (ev) => { select(ev.target.dataset.rc, true); pop.remove(); });
+  });
+  map.on('mouseenter', 'ads', () => (map.getCanvas().style.cursor = 'pointer'));
+  map.on('mouseleave', 'ads', () => (map.getCanvas().style.cursor = ''));
+}
+$('#ads').onchange = async (e) => {
+  if (!map.getLayer('bld')) { e.target.checked = false; return; } // mapa aún cargando
+  await initAds();
+  ['ads', 'ads-halo'].forEach((id) => map.setLayoutProperty(id, 'visibility', e.target.checked ? 'visible' : 'none'));
+  $('#adsdate').textContent = '📅 Última actualización: ' + fdate(adsData.fecha) + '. Lista manual; puede haber cambiado.';
+  $('#adslegend').hidden = !e.target.checked;
+  if (e.target.checked) { toast('🏠 Pincha en un punto para ver el anuncio: precio, resumen, foto del Catastro (si la ubicación es exacta) y enlace al portal.');
+    const b = new maplibregl.LngLatBounds(); adsData.anuncios.forEach((a) => b.extend([a.lon, a.lat])); map.fitBounds(b, { padding: { top: 90, left: 260, right: 90, bottom: 90 }, maxZoom: 15.5, duration: 1200 }); }
+};
+
+// ---------------------------------------------------------------- nombres de los pueblos (etiquetas fijas)
+let pueblos = [];
+async function initPueblos() {
+  const d = await (await fetch('data/nucleos.geojson')).json();
+  d.features.filter((f) => f.properties.nombre !== 'Diseminado').forEach((f) => {
+    const p = f.properties, el = document.createElement('div');
+    el.className = 'pueblo' + (p.nombre === 'Sepúlveda' ? ' villa' : p.edificios < 40 ? ' menor' : '');
+    el.innerHTML = `<span>${esc(p.nombre)}</span>${p.nombre === 'Sepúlveda' ? '<small>villa</small>' : ''}`;
+    el.title = `${p.nombre} · ${p.edificios} edificios`;
+    el.onclick = () => fly((i) => i.n === p.nombre, 17);
+    pueblos.push({ m: new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat([p.lon, p.lat]).addTo(map), el, v: p.nombre === 'Sepúlveda' });
+  });
+  mostrarPueblos();
+}
+function mostrarPueblos() {
+  const z = map.getZoom(), on = $('#names').checked;
+  pueblos.forEach((p) => { p.el.style.display = on && (z > 10.2 || p.v) && z < 18.3 ? '' : 'none'; p.el.style.opacity = z > 17.2 ? 0.55 : 1; });
+}
+$('#names').onchange = mostrarPueblos;
+map.on('zoom', mostrarPueblos);
+map.on('load', initPueblos);
+
+
+// ---------------------------------------------------------------- ficha del comercio (datos de OpenStreetMap + directorios públicos)
+let comerciosP = null;
+const SD = '<span class="sd">Sin datos</span>';
+async function renderComercios(rc, inf) {
+  const box = $('#fcom'); box.innerHTML = '';
+  comerciosP = comerciosP || fetch('data/comercios.json').then((r) => r.json()).catch(() => ({}));
+  const lst = (await comerciosP)[rc]; if (!lst || selectedRc !== rc) return;
+  box.innerHTML = lst.map((c) => {
+    const tel = c.tel ? c.tel.split('/').map((t) => `<a href="tel:${esc(t.replace(/[^\d+]/g, ''))}">${esc(t.trim())}</a>`).join(' · ') : SD;
+    const web = c.web ? `<a href="${esc(c.web)}" target="_blank" rel="noopener noreferrer">${esc(c.web.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''))} ↗</a>` : SD;
+    const mail = c.email ? `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : SD;
+    const dir = c.dir ? esc(c.dir) : (inf.direccion ? esc(inf.direccion) + ' <small>(Catastro)</small>' : SD);
+    return `<div class="com" style="--c:${SINGCOL[c.c]}"><div class="ctag">${esc(SINGLAB[c.c])}${c.tipo && c.tipo.toLowerCase() !== SINGLAB[c.c].toLowerCase() ? ' · ' + esc(c.tipo) : ''}</div><h3>${esc(c.n === '(sin nombre)' ? 'Sin nombre en el mapa' : c.n)}</h3>
+      ${rows([['Catalogado como', esc(c.tipo || SINGLAB[c.c])], ['Horario', c.horario ? esc(c.horario) : SD], ['Dirección', dir], ['Teléfono', tel], ['Web', web], ['Email', mail]])}
+      ${c.desc ? `<p class="cdesc">${esc(c.desc)}</p>` : ''}
+      ${c.nota ? `<p class="cnota">⚠ ${esc(c.nota)}</p>` : ''}
+      <p class="cfuente">${c.fuente ? 'Fuente: ' + esc(c.fuente) + '. ' : ''}Datos públicos recopilados el 01/12/2026; pueden estar desactualizados.</p></div>`;
+  }).join('');
+}
+
+// ---------------------------------------------------------------- botón «Centrar»: vuelve a la vista inicial
+$('#home').onclick = () => {
+  document.querySelectorAll('.maplibregl-popup').forEach((p) => p.remove());
+  if ($('#ficha').classList.contains('open')) closeFicha();
+  map.flyTo({ center: HOME.center, zoom: homeZoom(), pitch: HOME.pitch, bearing: HOME.bearing, padding: { top: 0, bottom: 0, left: 0, right: 0 }, duration: 1500 });
+};
+
+// ---------------------------------------------------------------- el aviso (i) no se puede seleccionar ni copiar (es una imagen)
+['contextmenu', 'copy', 'cut', 'dragstart', 'selectstart'].forEach((ev) => $('#info').addEventListener(ev, (e) => e.preventDefault()));
+$('#info').addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && ['c', 'x', 'a', 'p', 's', 'u'].includes(e.key.toLowerCase())) e.preventDefault(); });
+
+// ---------------------------------------------------------------- compartir en redes
+const SHARE_URL = 'https://albertoberry-svg.github.io/sepulveda3d/';
+const SHARE_TXT = 'Sepúlveda 3D: mapa 3D de los edificios de Sepúlveda y sus pedanías, con datos abiertos del Catastro';
+const NETS = {
+  whatsapp: `https://wa.me/?text=${encodeURIComponent(SHARE_TXT + ' ' + SHARE_URL)}`,
+  x: `https://twitter.com/intent/tweet?text=${encodeURIComponent(SHARE_TXT)}&url=${encodeURIComponent(SHARE_URL)}`,
+  facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(SHARE_URL)}`,
+  telegram: `https://t.me/share/url?url=${encodeURIComponent(SHARE_URL)}&text=${encodeURIComponent(SHARE_TXT)}`,
+  linkedin: `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(SHARE_URL)}`,
+};
+document.querySelectorAll('#sharemenu a[data-net]').forEach((a) => (a.href = NETS[a.dataset.net]));
+if (navigator.share) $('#sharenative').hidden = false;
+$('#sharenative').onclick = () => navigator.share({ title: 'Sepúlveda 3D', text: SHARE_TXT, url: SHARE_URL }).catch(() => {});
+$('#sharecopy').onclick = async () => {
+  try { await navigator.clipboard.writeText(SHARE_URL); } catch (err) { const t = document.createElement('textarea'); t.value = SHARE_URL; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
+  const sm = $('#sharecopy small'); sm.textContent = '¡Enlace copiado! Pégalo donde quieras'; setTimeout(() => (sm.textContent = 'para Instagram o TikTok'), 2500);
+};
+$('#sharebtn').onclick = (e) => { e.stopPropagation(); const m = $('#sharemenu'); m.hidden = !m.hidden; $('#sharebtn').classList.toggle('on', !m.hidden); };
+document.addEventListener('click', (e) => { if (!e.target.closest('#sharemenu,#sharebtn')) { $('#sharemenu').hidden = true; $('#sharebtn').classList.remove('on'); } });
+
+// ---------------------------------------------------------------- sugerencias: abre la aplicación de correo del usuario (Gmail) con un mensaje preparado
+// La dirección no aparece escrita en el HTML: se monta al pulsar. (Sí se verá en el campo «Para» del correo.)
+const _m = ['albertoberry', 'gmail.com'];
+function abrirCorreo(su, body) {
+  const to = _m.join('@');
+  const q = `subject=${encodeURIComponent(su)}&body=${encodeURIComponent(body)}`;
+  const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua), android = /Android/.test(ua);
+  if (ios) { // app de Gmail si está instalada; si no, el correo predeterminado
+    const t = setTimeout(() => (location.href = `mailto:${to}?${q}`), 1200);
+    document.addEventListener('visibilitychange', () => clearTimeout(t), { once: true });
+    location.href = `googlegmail:///co?to=${encodeURIComponent(to)}&${q}`;
+  } else if (android) location.href = `mailto:${to}?${q}`;
+  else window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to)}&${q}`, '_blank', 'noopener');
+}
+$('#mailbtn').onclick = () => abrirCorreo('Sepúlveda 3D · Sugerencia', 'Hola Alberto:\n\nTipo (idea / algo está mal / dato que falta / otro):\n\nMi mensaje:\n\n');
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('#sharemenu').hidden = true; });
+
+// ---------------------------------------------------------------- el bicho: camina por la pantalla; si lo señalas se para y ofrece «Comunicar BUG»
+const MOSTRAR_BICHO = false; // ← poner a true para volver a ver el bicho (el código sigue intacto)
+(function bicho() {
+  if (!MOSTRAR_BICHO || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  // sprite pixel-art de 11x13 píxeles (cada píxel = 2 px de pantalla): cuerpo fijo + dos fotogramas de patas (tripode A/B)
+  const BODY = ['..o.....o..', '...o...o...', '....ooo....', '...owowo...', '....ooo....', '...obbbo...', '...obhbo...', '...obbbo...', '..obbbbbo..', '..obhbbbo..', '..obbbbbo..', '...obbbo...', '....ooo....'];
+  const COL = { o: '#2b1d14', b: '#6b3f26', h: '#a2683f', w: '#ffffff' };
+  const rect = (x, y, c) => `<rect x="${x}" y="${y}" width="1" height="1" fill="${c}"/>`;
+  const body = BODY.map((row, y) => [...row].map((ch, x) => (ch === '.' ? '' : rect(x, y, COL[ch]))).join('')).join('');
+  // patas: [lado, fila base, grupo del trípode]
+  const LEGS = [[-1, 5, 0], [1, 5, 1], [-1, 7, 1], [1, 7, 0], [-1, 9, 0], [1, 9, 1]];
+  const legFrame = (f) => LEGS.map(([side, r, g]) => {
+    const y = r + (g === f ? -1 : 1), bx = side < 0 ? (r === 9 ? 2 : 3) : (r === 9 ? 8 : 7), n = r === 9 ? 2 : 3;
+    return Array.from({ length: n }, (_, k) => rect(bx + side * (k + 1), y, '#2b1d14')).join('');
+  }).join('');
+  const el = document.createElement('div'); el.id = 'bug'; el.setAttribute('role', 'button'); el.setAttribute('aria-label', 'Comunicar BUG');
+  el.innerHTML = `<svg viewBox="0 0 11 13" shape-rendering="crispEdges" aria-hidden="true"><g class="f1">${legFrame(0)}</g><g class="f2">${legFrame(1)}</g>${body}</svg>`;
+  const tip = document.createElement('div'); tip.id = 'bugtip'; tip.textContent = 'Comunicar BUG'; tip.hidden = true;
+  document.body.append(el, tip);
+  const W = () => innerWidth, H = () => innerHeight, MAXW = 0.27; // máx. velocidad de giro (rad/s): radio mínimo ≈ 80 px → sin giros cerrados
+  const s = { x: W() * 0.72, y: H() * 0.3, th: Math.random() * 6.28, w: 0, v: 20, vt: 20, pause: 0, hover: false };
+  const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) * 1.6;
+  const rot = (a) => { while (a > Math.PI) a -= 6.2832; while (a < -Math.PI) a += 6.2832; return a; };
+  let last = performance.now();
+  function physics(dt) {
+      if (s.hover) s.v = Math.max(0, s.v - 400 * dt);
+      else {
+        if (s.pause > 0) { s.pause -= dt; s.v = Math.max(0, s.v - 40 * dt); if (s.pause <= 0) s.vt = 15 + Math.random() * 13; }
+        else {
+          if (Math.random() < dt * 0.12) { s.pause = 0.5 + Math.random() * 1.4; } // pausas breves, como un bicho de verdad
+          if (Math.random() < dt * 0.4) s.vt = 15 + Math.random() * 13;
+          s.v += (s.vt - s.v) * Math.min(1, dt * 2);
+        }
+        // rumbo errático pero suave: la velocidad de giro es un ruido que tiende a 0
+        s.w += (-s.w * 1.4 + gauss() * 0.55) * dt;
+        const m = 70, x = s.x, y = s.y, cx = W() / 2, cy = H() / 2;
+        if (x < m || x > W() - m || y < m || y > H() - m) { // cerca del borde: gira con suavidad hacia dentro
+          const d = rot(Math.atan2(cy - y, cx - x) - s.th); s.w += Math.sign(d) * Math.min(Math.abs(d), 1) * 0.8 * dt * 3;
+        }
+        s.w = Math.max(-MAXW, Math.min(MAXW, s.w));
+        s.th += s.w * dt * (s.v > 8 ? 1 : 0);
+        s.x += Math.cos(s.th) * s.v * dt; s.y += Math.sin(s.th) * s.v * dt;
+        s.x = Math.max(12, Math.min(W() - 12, s.x)); s.y = Math.max(12, Math.min(H() - 12, s.y));
+      }
+  }
+  function frame(t) {
+    // la velocidad no depende de los fotogramas por segundo: se integra en pasos de ≤ 50 ms
+    const total = Math.min(0.5, (t - last) / 1000); last = t;
+    if (!document.hidden) {
+      const n = Math.max(1, Math.ceil(total / 0.05)); for (let k = 0; k < n; k++) physics(total / n);
+      const q = Math.PI / 12, ang = Math.round((s.th + Math.PI / 2) / q) * q;
+      el.style.transform = `translate(${s.x - 11}px, ${s.y - 13}px) rotate(${ang}rad)`;
+      el.classList.toggle('stop', s.v < 4);
+      el.style.setProperty('--step', `${Math.max(0.22, 0.62 - s.v / 55)}s`);
+      if (s.hover) { tip.style.left = `${s.x}px`; tip.style.top = `${s.y - 44}px`; }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  const touch = matchMedia('(hover: none)').matches;
+  let armed = false, armT = null;
+  el.addEventListener('pointerenter', () => { if (touch) return; s.hover = true; tip.hidden = false; });
+  el.addEventListener('pointerleave', () => { if (touch) return; s.hover = false; tip.hidden = true; });
+  const informar = () => abrirCorreo('Sepúlveda 3D · BUG', 'Hola Alberto:\n\nHe encontrado un fallo:\n\n¿Qué estaba haciendo?\n\n¿Qué ha pasado?\n\n(Navegador / móvil: )\n\n');
+  el.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (touch && !armed) { armed = true; s.hover = true; tip.hidden = false; clearTimeout(armT); armT = setTimeout(() => { armed = false; s.hover = false; tip.hidden = true; }, 3500); return; }
+    armed = false; informar();
+  });
+  window.__bug = s;
+})();
+
+// ---------------------------------------------------------------- capa «Elecciones municipales»: popup con animación de noche electoral (hemiciclo que se llena, cifras que suben)
+let elecData = null, elecPin = null, elecYear = '2023', elecRaf = null;
+const fx = (n, d = 2) => n.toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d });
+function hemiciclo(e, partidos, total) {
+  // dos filas de escaños en semicírculo; se ordenan de izquierda a derecha y se reparten por partidos (PSOE · PP · VOX)
+  const inner = Math.floor(total * 0.44), outer = total - inner, seats = [];
+  [[inner, 62], [outer, 98]].forEach(([n, r]) => { for (let k = 0; k < n; k++) { const a = Math.PI - (Math.PI * (k + 0.5)) / n; seats.push({ x: 130 + r * Math.cos(a), y: 128 - r * Math.sin(a), a }); } });
+  seats.sort((p, q) => q.a - p.a);
+  const orden = e.resultados.flatMap((r) => Array.from({ length: r.concejales }, () => r.p));
+  return `<svg viewBox="0 0 260 142" class="hemi" role="img" aria-label="Composición del pleno">
+    <line x1="130" y1="14" x2="130" y2="128" stroke="#8a7f76" stroke-width="1" stroke-dasharray="3 4"/><text x="130" y="9" text-anchor="middle" font-size="8" fill="#7b7068">mayoría: ${Math.floor(total / 2) + 1}</text>
+    ${seats.map((s, k) => `<circle class="seat" cx="${s.x.toFixed(1)}" cy="${s.y.toFixed(1)}" r="12.5" fill="${partidos[orden[k]].color}" style="animation-delay:${(0.35 + k * 0.17).toFixed(2)}s"/>`).join('')}
+    <text x="130" y="112" text-anchor="middle" font-size="30" font-weight="800" fill="#2b1f1a" class="hnum" data-to="${total}">0</text><text x="130" y="126" text-anchor="middle" font-size="9" fill="#7b7068">concejales</text></svg>`;
+}
+function abrirElec(year) {
+  elecYear = year || elecYear;
+  const D = elecData, e = D.ediciones[elecYear], tot = D.concejales_total, p = e.participacion, prev = elecYear === '2023' ? D.ediciones['2019'] : null;
+  const maxV = Math.max(...e.resultados.map((r) => r.votos)), ganador = [...e.resultados].sort((a, b) => b.concejales - a.concejales || b.votos - a.votos)[0];
+  const sinMayoria = ganador.concejales <= tot / 2;
+  const delta = (pp) => { if (!prev) return ''; const o = prev.resultados.find((r) => r.p === pp.p), d = pp.concejales - (o ? o.concejales : 0); return `<em class="dl ${d > 0 ? 'up' : d < 0 ? 'down' : 'eq'}">${d > 0 ? '▲ +' + d : d < 0 ? '▼ ' + d : '='} vs 2019</em>`; };
+  $('#elecbody').innerHTML = `<h4>${esc(e.fuente)}</h4><h2>${esc(e.titulo)}</h2><div class="etabs">${D.orden.map((y) => `<button data-y="${y}" class="${y === elecYear ? 'on' : ''}">${y}</button>`).join('')}</div>
+    <p class="esub">${esc(D.municipio)} · ${tot} concejales</p>${hemiciclo(e, D.partidos, tot)}
+    <p class="emay ${sinMayoria ? 'no' : 'si'}">${sinMayoria ? `Sin mayoría absoluta: ${ganador.p} y los demás necesitan pactar (hacen falta ${Math.floor(tot / 2) + 1} de ${tot})` : `${ganador.p} gana la mayoría absoluta`}</p>
+    <div class="eparts">${e.resultados.map((r, k) => `<div class="epart" style="--c:${D.partidos[r.p].color};animation-delay:${0.9 + k * 0.25}s"><div class="enom"><b>${esc(r.p)}</b><span>${esc(D.partidos[r.p].nombre)}</span></div>
+      <div class="ebar"><i style="--w:${(100 * r.votos / maxV).toFixed(0)}%;animation-delay:${1 + k * 0.25}s"></i></div>
+      <div class="enum"><strong class="cnt" data-to="${r.concejales}">0</strong><small>concejal${r.concejales === 1 ? '' : 'es'}</small>${delta(r)}</div>
+      <div class="evot"><b class="cnt" data-to="${r.votos}">0</b> votos · <b class="cnt" data-to="${r.pct}" data-d="2">0</b> %</div></div>`).join('')}</div>
+    <div class="egrid">${[['Censo electoral', fmt(p.censo)], ['Votantes', `${fmt(p.votantes.n)} (${fx(p.votantes.pct)} %)`], ['Abstención', `${fmt(p.abstencion.n)} (${fx(p.abstencion.pct)} %)`],
+      p.votos_validos ? ['Votos válidos', `${fmt(p.votos_validos.n)} (${fx(p.votos_validos.pct)} %)`] : null, ['Votos en blanco', `${fmt(p.votos_blanco.n)} (${fx(p.votos_blanco.pct)} %)`], ['Votos nulos', `${fmt(p.votos_nulos.n)} (${fx(p.votos_nulos.pct)} %)`]]
+      .filter(Boolean).map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join('')}</div>
+    <p class="enota">Datos del municipio completo (villa y pedanías): hay una sola mesa electoral, así que no hay resultados por pedanía. Porcentajes de votos sobre votos válidos. La alcaldía la decide el pleno de constitución y no figura en estos datos. Fuente: <a href="${esc(e.url)}" target="_blank" rel="noopener noreferrer">${esc(e.fuente)}</a>, consultado el ${fdate(e.consulta)}. Próximas municipales: mayo de 2027.</p>`;
+  $('#elecmodal').hidden = false;
+  document.querySelectorAll('#elecbody .etabs button').forEach((b) => (b.onclick = () => abrirElec(b.dataset.y)));
+  // cifras que suben, como en televisión
+  cancelAnimationFrame(elecRaf); const t0 = performance.now(), els = [...document.querySelectorAll('#elecbody .cnt, #elecbody .hnum')];
+  const tick = (t) => { const k = Math.min(1, (t - t0) / 1600), ease = 1 - Math.pow(1 - k, 3); els.forEach((el) => { const to = +el.dataset.to, d = +(el.dataset.d || 0); el.textContent = d ? fx(to * ease, d) : fmt(Math.round(to * ease)); }); if (k < 1) elecRaf = requestAnimationFrame(tick); };
+  elecRaf = requestAnimationFrame(tick);
+}
+const cerrarElec = () => { $('#elecmodal').hidden = true; cancelAnimationFrame(elecRaf); };
+$('#elecmodal .eclose2').onclick = cerrarElec;
+$('#elecmodal').addEventListener('click', (ev) => { if (ev.target.id === 'elecmodal') cerrarElec(); });
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') cerrarElec(); });
+$('#elec').onchange = async (ev) => {
+  if (!map.getLayer('bld')) { ev.target.checked = false; return; }
+  if (!elecData) elecData = await (await fetch('data/elecciones.json')).json();
+  if (ev.target.checked) {
+    if (!map.getLayer('bld-elec')) {
+      map.addLayer({ id: 'bld-elec', type: 'fill-extrusion', source: 'parts', minzoom: 14, filter: ['==', ['get', 'rc'], elecData.ayuntamiento_rc],
+        paint: { 'fill-extrusion-color': '#7b2cbf', 'fill-extrusion-height': ['+', ['get', 'hp'], 0.4], 'fill-extrusion-base': 0, 'fill-extrusion-opacity': 1 } });
+      const sg = await (await fetch('data/singulares.json')).json(), a = sg.find((x) => x.rc === elecData.ayuntamiento_rc);
+      if (a) {
+        const el = document.createElement('div'); el.className = 'elecpin'; el.innerHTML = '🗳️ <span>Ayuntamiento · resultados municipales</span>';
+        el.onclick = () => abrirElec(); elecPin = new maplibregl.Marker({ element: el, anchor: 'bottom', offset: [0, -6] }).setLngLat([a.lo, a.la]).addTo(map);
+      }
+    }
+    map.setLayoutProperty('bld-elec', 'visibility', 'visible'); if (elecPin) elecPin.getElement().style.display = '';
+    document.getElementById('layers').hidden = true; document.getElementById('layersbtn').classList.remove('on');
+    abrirElec('2023');
+  } else {
+    if (map.getLayer('bld-elec')) map.setLayoutProperty('bld-elec', 'visibility', 'none');
+    if (elecPin) elecPin.getElement().style.display = 'none';
+    cerrarElec();
+  }
+};

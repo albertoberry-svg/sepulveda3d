@@ -2,15 +2,31 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta name="robots" content="noai, noimageai">
+<meta name="tdm-reservation" content="1">
+<meta name="googlebot" content="noimageai">
+<meta name="description" content="Mapa 3D de los edificios de Sepúlveda (Segovia) y sus pedanías, con datos abiertos del Catastro, relieve, ortofoto y capas de patrimonio, urbanismo y comercios.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_ES">
+<meta property="og:title" content="Sepúlveda 3D · mapa 3D de edificios">
+<meta property="og:description" content="Los edificios de Sepúlveda y sus pedanías en 3D, con datos abiertos del Catastro, relieve, patrimonio, urbanismo y comercios.">
+<meta property="og:url" content="https://albertoberry-svg.github.io/sepulveda3d/">
+<meta property="og:image" content="https://albertoberry-svg.github.io/sepulveda3d/img/og.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Sepúlveda 3D · mapa 3D de edificios">
+<meta name="twitter:image" content="https://albertoberry-svg.github.io/sepulveda3d/img/og.jpg">
+
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sepúlveda 3D · Catastro de edificios</title>
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=20261202n">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/jsm/"}}</script>
 </head>
 <body>
 <div id="map"></div>
 
+<div id="title"><div><b>Sepúlveda 3D</b><span>Villa y pedanías de Sepúlveda · Segovia</span></div><button id="infobtn" aria-label="Información sobre esta página">i</button></div>
 <div id="searchbox">
   <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
   <input id="q" type="search" placeholder="Buscar edificio, referencia, calle o pedanía" autocomplete="off">
@@ -18,19 +34,65 @@
 </div>
 <div id="badge">Modelo construido con <b>Catastro INSPIRE + software libre</b></div>
 
-<section id="coverage" class="card">
+<section id="singleg" class="card"></section>
+<section id="coverage" class="card" hidden>
   <h4>COBERTURA</h4>
   <div id="covsum"></div>
   <ul id="nuclei"></ul>
   <p class="hint">Desplaza el mapa para explorar. Al alejar, cada edificio se muestra como un punto.</p>
 </section>
 
-<button id="layersbtn" class="card" aria-label="Capas">
-  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></svg><span>Capas</span>
-</button>
+
+
+<div id="elecmodal" hidden><div class="ewin"><button class="eclose2" aria-label="Cerrar">×</button><div id="elecbody"></div></div></div>
+<div id="actions">
+  <button id="sharebtn" class="abtn" aria-label="Compartir la página"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="m8.3 10.8 7.4-4.3M8.3 13.2l7.4 4.3"/></svg><span>Compartir</span></button>
+  <button id="mailbtn" class="abtn" aria-label="Enviar una sugerencia"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/></svg><span>Sugerencias</span></button>
+</div>
+<section id="sharemenu" class="card" hidden>
+  <b>Compartir Sepúlveda 3D</b>
+  <a data-net="whatsapp" target="_blank" rel="noopener noreferrer"><i style="background:#25d366">W</i>WhatsApp</a>
+  <a data-net="x" target="_blank" rel="noopener noreferrer"><i style="background:#111">X</i>X (Twitter)</a>
+  <a data-net="facebook" target="_blank" rel="noopener noreferrer"><i style="background:#1877f2">f</i>Facebook</a>
+  <a data-net="telegram" target="_blank" rel="noopener noreferrer"><i style="background:#2aabee">T</i>Telegram</a>
+  <a data-net="linkedin" target="_blank" rel="noopener noreferrer"><i style="background:#0a66c2">in</i>LinkedIn</a>
+  <button id="sharecopy"><i style="background:linear-gradient(45deg,#f9a825,#e1306c,#833ab4)">⧉</i>Copiar enlace<small>para Instagram o TikTok</small></button>
+  <button id="sharenative" hidden><i style="background:#555">⋯</i>Más opciones…</button>
+</section>
+
+<div id="dock">
+  <button id="home" class="pill" aria-label="Centrar el mapa en la vista inicial"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg><span>Centrar</span></button>
+  <button id="covbtn" class="tbtn" aria-label="Cobertura: lista de pedanías"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1.1"/><circle cx="4" cy="12" r="1.1"/><circle cx="4" cy="18" r="1.1"/></svg><span>Cobertura</span></button>
+  <button id="layersbtn" class="tbtn" aria-label="Capas"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></svg><span>Capas</span></button>
+</div>
 <section id="layers" class="card" hidden>
+  <p class="tip">💡 Marca una capa y <b>pincha en el mapa</b>: se abre una ventana con la información ampliada de lo que hay en ese punto (patrimonio, urbanismo, suelo y parcelas).</p>
+  <div class="grp">Relieve y fondo</div>
+  <label class="chk"><input type="checkbox" id="relief" checked> Relieve 3D (MDT 5 m)</label>
+  <label class="chk"><input type="checkbox" id="hill"> Sombreado del relieve</label>
   <label class="chk"><input type="checkbox" id="ortho"> Ortofoto PNOA</label>
-  <div class="lbl">Colorear edificios por</div>
+  <label class="chk"><input type="checkbox" id="trees" checked> Árboles</label>
+  <label class="chk"><input type="checkbox" id="names" checked> Nombres de los pueblos</label>
+  <div class="grp">Patrimonio (Junta de CyL)</div>
+  <label class="chk"><input type="checkbox" data-wms="bic"> Bienes de Interés Cultural</label>
+  <label class="chk"><input type="checkbox" data-wms="bicp"> Entornos de protección BIC</label>
+  <label class="chk"><input type="checkbox" data-wms="yac"> Yacimientos arqueológicos</label>
+  <div class="grp">Urbanismo (Junta de CyL)</div>
+  <label class="chk"><input type="checkbox" data-wms="clas"> Clasificación del suelo</label>
+  <label class="chk"><input type="checkbox" data-wms="desc"> Sectores desclasificados</label>
+  <div class="grp">Suelo y población</div>
+  <label class="chk"><input type="checkbox" data-wms="siose"> Ocupación del suelo (SIOSE)</label>
+  <label class="chk"><input type="checkbox" data-wms="sigpac"> Parcelas agrícolas (SIGPAC)</label>
+  <label class="chk"><input type="checkbox" id="pob"> Población por km² (Censo 2021)</label>
+  <div id="poblegend" hidden></div>
+  <div class="grp">Política</div>
+  <label class="chk"><input type="checkbox" id="elec"> Elecciones municipales 2023</label>
+  <div class="grp">Viviendas en venta y alquiler</div>
+  <label class="chk"><input type="checkbox" id="ads"> Anuncios (Idealista) <small id="adsdate0" style="color:var(--mut)"></small></label>
+  <div id="adslegend" hidden><span><i style="background:#d9382a"></i>En venta</span><span><i style="background:#2f5fb8"></i>En alquiler</span><span><i class="ring"></i>Ubicación aproximada</span><b id="adsdate" style="flex-basis:100%"></b></div>
+  <div class="grp">Fotos</div>
+  <label class="chk"><input type="checkbox" id="photos"> Fotos (Wikimedia Commons)</label>
+  <div class="grp">Colorear edificios por</div>
   <div id="modes"></div>
   <div id="legend"></div>
 </section>
@@ -47,8 +109,10 @@
     <h2 id="ftitle"></h2>
     <div id="frc"></div>
     <button id="fcenter" class="outline">Centrar en el mapa</button>
+    <div id="fcom"></div>
     <div id="fpreview"></div>
     <div class="cap">Volumen catastral · vista 3D</div>
+    <figure id="fphoto" hidden><img alt="Fachada" referrerpolicy="no-referrer"><figcaption class="cap">Foto de fachada · Dirección General del Catastro</figcaption></figure>
     <h5>Geometría</h5>
     <dl id="fgeo"></dl>
     <p class="note">Altura estimada a partir de las plantas catastrales, a razón de 3 m por planta. Las alturas de la parte seleccionada se expresan respecto al origen local del modelo.</p>
@@ -57,9 +121,65 @@
     <h5>Procedencia</h5>
     <p class="prov">Dirección General del Catastro – INSPIRE Buildings y Addresses (municipio 40227)</p>
     <button id="fmodel" class="dark">Ver modelo y descargar <span>→</span></button>
+    <a id="fstreet" target="_blank" rel="noopener">Ver en Google Street View ↗</a>
     <a id="fsede" target="_blank" rel="noopener">Ver en la Sede Electrónica del Catastro ↗</a>
   </div>
 </aside>
+
+<div id="info" hidden>
+  <div class="iwin">
+    <header><b>Sobre esta página</b><button id="iclose" aria-label="Cerrar">×</button></header>
+    <div class="ibody">
+      <h4>¿Qué es?</h4>
+      <p>Un modelo 3D <b>volumétrico</b> de los edificios del municipio de Sepúlveda (Segovia): la <b>villa</b> y sus <b>pedanías</b> (Villar de Sobrepeña, Duratón, Villaseca, Castrillo de Sepúlveda, Consuegra de Murera, Perorrubio, Vellosillo, Aldehuelas, Tanarro, Hinojosas del Cerro, Corral de Duratón y La Serna de Duratón), hecho con datos abiertos y software libre.</p>
+      <h4>Qué puedes hacer</h4>
+      <ul>
+        <li><b>Moverte por el mapa en 3D:</b> arrastrar, girar e inclinar. Los botones «Orientar» (norte arriba) y «2D/3D» (vista plana), el zoom y <b>«Centrar»</b> (abajo a la izquierda, vuelve a la vista inicial). Al alejar, cada edificio se ve como un punto.</li>
+        <li><b>Buscar</b> por calle, referencia catastral, barrio, pedanía o dirección. El menú <b>«Cobertura»</b> (abajo a la izquierda, se despliega) lista las pedanías con su número de edificios y un botón «Ir».</li>
+        <li><b>Ver la ficha de cada edificio</b> al pinchar en él: dirección, plantas, altura estimada (3 m por planta), uso, año de construcción, viviendas, superficie, estado, foto de fachada del Catastro, vista 3D, enlace a la Sede del Catastro y a Google Street View. Junto a la referencia catastral hay un icono para <b>copiarla</b>.</li>
+        <li><b>Abrir el modelo individual</b> de un edificio («Ver modelo y descargar»): girarlo, ver la planta, el entorno o la foto de fachada pegada en su pared, y <b>descargarlo en IFC</b> (por plantas y georreferenciado), <b>GLB y JSON</b>. En la barra inferior de la página se puede bajar todo el pueblo en GLB.</li>
+        <li><b>Colorear los edificios</b> en «Capas → Colorear edificios por»: Uniforme, <b>Clasificación edificios</b> (edificios públicos —ayuntamiento, iglesias, colegios, Guardia Civil, servicios públicos— y comercios —alojamientos, restaurantes, bares, tiendas y servicios—), Uso, Plantas, Año o Estado de conservación, siempre con su leyenda.</li>
+        <li><b>Consultar comercios:</b> al pinchar un edificio con comercio, su ficha muestra cómo está catalogado, horario, dirección, teléfono, web y email; «Sin datos» donde no se han encontrado.</li>
+        <li><b>Activar capas</b> en «Capas»: relieve 3D, sombreado, ortofoto, árboles (más o menos según el zoom), nombres de los pueblos, patrimonio, urbanismo, ocupación del suelo, parcelas agrícolas, población, anuncios de vivienda y fotos. <b>Pincha sobre el mapa</b> con una capa activa para ampliar su información oficial; al marcarla aparece su leyenda y, si procede, un aviso.</li>
+        <li><b>Ver los resultados de las elecciones municipales</b> (2023 y 2019) con una animación del pleno: escaños, votos, abstención y la evolución respecto a 2019.</li>
+        <li><b>Ver viviendas en venta y alquiler</b> (capa de anuncios de Idealista): un punto por vivienda, rojo en venta y azul en alquiler, con precio, resumen, foto del Catastro si la ubicación es exacta y enlace al anuncio en una pestaña nueva. Se indica la fecha de la última actualización.</li>
+        <li><b>Ver fotos de Wikimedia Commons</b> por la zona (capa «Fotos») con su autor y licencia.</li>
+        <li><b>Compartir la página</b> en WhatsApp, X, Facebook, Telegram y LinkedIn, copiar el enlace (para Instagram y TikTok) o usar el menú de compartir del móvil, con el botón «Compartir» de abajo.</li>
+        <li><b>Enviar una sugerencia</b>: una idea, un error o lo que quieras, con el botón «Sugerencias», que abre tu aplicación de correo (Gmail) con un mensaje preparado para el autor.</li>
+        <li><b>Al refrescar la página</b> vuelve a la imagen centrada, sin fichas abiertas.</li>
+      </ul>
+      <h4>Cómo se ha hecho</h4>
+      <p>Cada edificio es su huella catastral elevada <b>3 m por planta</b> (plantas del Catastro). No incluye fachadas, cubiertas ni interiores, así que las alturas son aproximadas. Las pedanías no vienen en el Catastro: se han <b>deducido</b> agrupando edificios cercanos y poniéndoles el nombre del lugar más próximo en OpenStreetMap; los edificios sueltos figuran como «Diseminado» junto a su pedanía. Está hecho con Python (shapely, pyproj, IfcOpenShell), MapLibre y Three.js.</p>
+      <h4>Capas y fuentes de datos</h4>
+      <ul>
+        <li><b>Edificios y direcciones</b>: Dirección General del Catastro (INSPIRE, municipio 40227), CC BY 4.0. Las fotos de fachada se cargan en directo desde el servidor del Catastro.</li>
+        <li><b>Mapa base</b> y nombres de lugares: © colaboradores de OpenStreetMap, ODbL.</li>
+        <li><b>Relieve 3D y sombreado</b>: Modelo Digital del Terreno MDT05 (malla de 5 m, obtenido del vuelo LiDAR del PNOA), © Instituto Geográfico Nacional / CNIG, CC BY 4.0. Se ha convertido a teselas para este visor; no es un levantamiento topográfico.</li>
+        <li><b>Ortofoto</b>: PNOA, © Instituto Geográfico Nacional, CC BY 4.0.</li>
+        <li><b>Árboles</b>: son una <b>representación orientativa</b>. Se reparten de forma aleatoria sobre las masas arboladas de OpenStreetMap cercanas a los núcleos, más los árboles sueltos cartografiados en OSM. No corresponden a árboles reales concretos y su número se reduce al alejar el mapa para que la página vaya fluida.</li>
+        <li><b>Patrimonio</b> (Bienes de Interés Cultural, entornos de protección y yacimientos arqueológicos) y <b>urbanismo</b> (clasificación del suelo y sectores desclasificados): © Junta de Castilla y León, IDECyL, servicios WMS de uso libre citando la fuente. El planeamiento mostrado es informativo y puede estar desactualizado: la fuente válida es el Ayuntamiento y la Junta.</li>
+        <li><b>Ocupación del suelo</b>: SIOSE, © Instituto Geográfico Nacional, CC BY 4.0.</li>
+        <li><b>Parcelas agrícolas</b>: SIGPAC, © Ministerio de Agricultura, Pesca y Alimentación / FEGA. Se ven al acercar el zoom y el servicio puede fallar a ratos.</li>
+        <li><b>Población</b>: Censo de Población y Viviendas 2021, malla de 1 km², © Instituto Nacional de Estadística. Las celdas son cuadrículas de 1 km² que pueden incluir terreno de municipios vecinos, y las cifras están redondeadas por secreto estadístico; no son la población exacta de cada pedanía.</li>
+        <li><b>Clasificación de edificios y comercios</b> (opción en «Colorear edificios por»): los edificios públicos salen de OpenStreetMap y del uso «servicios públicos» del Catastro; los comercios (alojamientos, restaurantes, bares, tiendas y servicios) de OpenStreetMap. Es una <b>lista orientativa, no exhaustiva</b>: pueden faltar comercios o haber cerrado. Los teléfonos, webs y direcciones de la ficha del comercio proceden de OpenStreetMap y de directorios públicos (sobre todo el de Turismo de Castilla y León) consultados el 1 de diciembre de 2026; donde no se han encontrado figura «Sin datos». Conviene confirmarlos antes de llamar o visitar.</li>
+        <li><b>Elecciones municipales</b> (capa «Política»): resultados de Sepúlveda en 2023 (Ministerio del Interior, Infoelectoral) y 2019 (El País, con datos del Ministerio), con el pleno de 9 concejales en forma de hemiciclo animado. Son datos del municipio completo, no por pedanía. Consultados el 2 de diciembre de 2026; las próximas municipales son en mayo de 2027.</li>
+        <li><b>Viviendas en venta y alquiler</b>: lista <b>manual</b> de anuncios de Idealista consultados el 1 de diciembre de 2026. Solo se recogen datos objetivos (tipo, precio, zona, metros y habitaciones) y el enlace; el texto del resumen es propio y no se copian fotos ni descripciones. La mayoría de anuncios no dan ubicación exacta, por eso se marcan como «aproximada» (calle o zona). Si una misma vivienda tiene varios anuncios se muestra uno. No hay vinculación con Idealista ni con las inmobiliarias; los anuncios pueden haber cambiado o caducado.</li>
+        <li><b>Fotos</b>: Wikimedia Commons; cada foto conserva su licencia y autoría, que se indican al abrirla. El enlace a <b>Google Street View</b> solo abre Google en esas coordenadas; no se copia ni se muestra nada de Google.</li>
+      </ul>
+      <h4>Aviso legal</h4>
+      <ul>
+        <li>Es un <b>proyecto particular, sin ánimo de lucro y sin uso comercial</b>, hecho con fines informativos y de consulta. No es una página oficial ni está vinculada al Ayuntamiento de Sepúlveda ni al Catastro.</li>
+        <li>Los datos son <b>públicos y abiertos</b>. La página no contiene datos de titulares, propietarios ni residentes: solo referencia catastral, uso, plantas, año, superficie y dirección postal del inmueble.</li>
+        <li>Se ofrece <b>«tal cual», sin garantía</b> de exactitud, integridad ni actualización. Puede haber errores (alturas, años, usos o direcciones). <b>No sustituye</b> a una certificación catastral, a un levantamiento topográfico ni a un proyecto técnico, y no debe usarse para decisiones legales, urbanísticas, de compraventa o de seguros.</li>
+        <li>El autor <b>no se hace responsable</b> de los daños o perjuicios derivados de su uso ni del contenido de servicios de terceros enlazados o cargados en directo (Catastro, OpenStreetMap, IGN, Wikimedia, Google).</li>
+        <li>Los modelos descargables se ceden con la misma atribución: «Fuente: Dirección General del Catastro, CC BY 4.0; OpenStreetMap, ODbL». Cualquier uso comercial debe revisar las licencias de cada fuente.</li>
+        <li><b>Privacidad:</b> esta página no usa cookies propias ni analíticas. Al cargar el mapa y las capas, tu navegador se conecta directamente a servicios externos (OpenStreetMap, IGN, Junta de Castilla y León, FEGA, Wikimedia, Catastro…), que pueden registrar tu dirección IP según sus propias políticas. El botón «Sugerencias» es opcional: abre tu aplicación de correo con un mensaje preparado; si lo envías, el autor recibirá tu dirección de correo y el texto que escribas, solo para atender tu comentario. No incluyas datos sensibles; puedes pedir que se borre tu mensaje.</li>
+        <li><b>Derechos reservados:</b> el diseño, los textos y el código de esta página están protegidos. No se autoriza copiarlos ni usarlos para entrenar, alimentar o instruir sistemas de inteligencia artificial (reserva expresa de los derechos de minería de textos y datos, art. 4.3 de la Directiva (UE) 2019/790). Los datos de las fuentes públicas citadas conservan sus propias licencias.</li>
+      </ul>
+      <p class="muted">Datos del Catastro actualizados a agosto de 2026. Las capas de servicios externos (Junta, IGN, FEGA, Wikimedia, OpenStreetMap) se cargan en directo y dependen de que esos servidores estén disponibles.</p>
+    </div>
+  </div>
+</div>
 
 <div id="modal" hidden>
   <div class="mwin">
@@ -74,11 +194,11 @@
       <div id="dls"><a id="dl-ifc" class="dark" href="#">IFC</a><a id="dl-glb" class="dark" href="#">GLB</a><a id="dl-json" class="dark" href="#">JSON</a></div>
     </div>
     <div id="mtools"><span class="pill ghost">Arrastra para orbitar · rueda para acercar</span>
-      <button class="pill" data-v="center">Centrar</button><button class="pill" data-v="top">Planta</button><button class="pill on" data-v="persp">Perspectiva</button><button class="pill" data-v="env">Entorno</button></div>
+      <button class="pill" data-v="center">Centrar</button><button class="pill" data-v="top">Planta</button><button class="pill on" data-v="persp">Perspectiva</button><button class="pill" data-v="env">Entorno</button><button class="pill" data-v="photo">Foto en fachada</button></div>
   </div>
 </div>
 
 <script src="vendor/maplibre-gl.js"></script>
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js?v=20261202n"></script>
 </body>
 </html>

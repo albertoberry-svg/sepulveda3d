@@ -12,6 +12,9 @@ Visor web de los 1.653 edificios de Sepúlveda (Segovia, Catastro municipio 4022
 - Catastro INSPIRE (edificios, partes y direcciones), D.G. del Catastro, CC BY 4.0.
   Ojo: su servidor no envía el certificado intermedio FNMT; se descarga de http://www.cert.fnmt.es/certs/ACSS2G2E.crt y se pasa a curl con --cacert.
 - OpenStreetMap (ODbL): mapa base y nombres de núcleos (place=town/village/hamlet).
+## Capas adicionales (pipeline/layers_data.py)
+- `census` → población en celdas de 1 km² (INE, censo 2021). `terrain` → MDT05 del CNIG (WCS) a teselas Terrarium en `dem.zip`. `trees` → árboles repartidos sobre masas arboladas de OSM.
+- WMS en directo: patrimonio y urbanismo (IDECyL), SIOSE (IGN), SIGPAC (FEGA), ortofoto PNOA (IGN).
 ## Método
 - Altura = plantas sobre rasante de cada parte del edificio × 3 m (si falta el dato: 1 planta, marcado «estimada»; 0 plantas = 1 m).
 - Núcleos = agrupaciones de edificios a <140 m, nombradas por el lugar OSM más cercano; <6 edificios = «Diseminado».
