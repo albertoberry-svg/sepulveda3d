@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sepúlveda 3D · modelo volumétrico de edificios</title>
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/jsm/"}}</script>
+</head>
+<body>
+<div id="map"></div>
+
+<header id="top">
+  <div class="brand"><b>Sepúlveda 3D</b><span>Segovia · modelo volumétrico</span></div>
+  <div id="searchwrap">
+    <input id="q" type="search" placeholder="Buscar calle, referencia catastral o núcleo…" autocomplete="off">
+    <ul id="results" hidden></ul>
+  </div>
+</header>
+
+<aside id="left">
+  <h3>Colorear por</h3>
+  <div id="modes"></div>
+  <div id="legend"></div>
+  <h3>Núcleos</h3>
+  <ul id="nuclei"></ul>
+  <p class="note">Altura aproximada: plantas del Catastro × 3 m. Sin fachadas ni interiores.</p>
+</aside>
+
+<aside id="panel" hidden>
+  <button id="close" aria-label="Cerrar">×</button>
+  <div id="fichahead"><div id="rc"></div><h2 id="dir"></h2><div id="nuc"></div></div>
+  <div id="three"></div>
+  <dl id="ficha"></dl>
+  <div id="dls">
+    <a id="dl-ifc" class="btn" download>IFC</a>
+    <a id="dl-glb" class="btn" download>GLB</a>
+    <a id="dl-json" class="btn" download>JSON</a>
+  </div>
+  <a id="sede" target="_blank" rel="noopener">Ver en la Sede del Catastro ↗</a>
+</aside>
+
+<footer id="attr">Datos: Dirección General del Catastro (INSPIRE, CC BY 4.0) · © OpenStreetMap contributors (ODbL) · <a href="data/sepulveda_completo.glb" download>Descargar todo el pueblo (GLB)</a></footer>
+
+<script src="vendor/maplibre-gl.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
