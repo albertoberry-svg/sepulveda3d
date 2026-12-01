@@ -203,16 +203,15 @@ body.fopen #singleg{right:402px}
 #cookies{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);z-index:9;width:min(460px,calc(100% - 24px));background:#14130F;color:#EFEAE2;border-radius:4px;padding:12px 14px;box-shadow:0 4px 20px rgba(20,19,15,.35);font:12.5px/1.45 Inter,sans-serif}#cookies[hidden]{display:none}
 #cookies p{margin:0 0 10px}#cookies div{display:flex;gap:8px;justify-content:flex-end}#cookies button{border:1px solid #6B645A;background:none;color:#EFEAE2;font:600 12px Inter,sans-serif;padding:7px 14px;border-radius:2px;cursor:pointer}#cookies #cook-si{background:#A98A5B;border-color:#A98A5B;color:#14130F}
 
-/* cartela del estudio: bajo los botones Centrar / Cobertura / Capas */
+/* cartela del estudio: bajo los botones Centrar / Cobertura / Capas; el logo ocupa todo el ancho */
 #dock{flex-wrap:wrap;gap:6px 0;bottom:10px;align-items:center}#dock #home,#dock #covbtn{margin-right:8px}
-#dock #firma{position:static;display:flex;flex-direction:column;align-items:center;gap:5px;flex:0 0 100%;width:0;min-width:100%;box-sizing:border-box;contain:inline-size;padding:0;height:56px;justify-content:center;transition:none}
-#dock #firma img{width:auto;max-width:100%;height:26px}
-#coverage,#layers{bottom:124px}
+#dock #firma{position:static;display:flex;flex-direction:column;align-items:stretch;gap:4px;flex:0 0 100%;width:0;min-width:100%;box-sizing:border-box;contain:inline-size;padding:7px 11px 9px;height:auto;transition:none}
+#dock #firma small{font-size:7px;letter-spacing:.2em;margin:0;text-align:left}
+#dock #firma img{display:block;width:100%;height:auto}
+#coverage,#layers{bottom:154px}
 @media(max-width:760px){
- #dock{left:8px;right:8px;bottom:8px}
- #dock #firma{flex-direction:row;justify-content:center;gap:12px;height:46px}#dock #home,#dock #covbtn{margin-right:6px}
- #dock #firma small{display:block;margin:0}
- #dock #firma img{height:26px;width:auto}
- #coverage,#layers,#eleccard,#rehcard{bottom:124px}
- #actions{bottom:200px}#mapbtns{bottom:74px}#cookies{bottom:124px}
+ #dock{left:8px;right:8px;bottom:8px}#dock #home,#dock #covbtn{margin-right:6px}
+ #dock #firma small{display:block}
+ #coverage,#layers,#eleccard,#rehcard{bottom:154px}
+ #actions{bottom:228px}#mapbtns{bottom:104px}#cookies{bottom:154px}
 }
