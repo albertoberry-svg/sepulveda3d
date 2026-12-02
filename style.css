@@ -254,3 +254,10 @@ body.fopen #singleg{right:402px}
 body.vecon .pueblo[data-pop]::after{content:attr(data-pop) " hab.";display:block;font:700 10px/1.2 Inter,sans-serif;color:#fff;background:var(--acc);border-radius:999px;padding:1px 7px;margin:2px auto 0;width:max-content;box-shadow:0 1px 4px rgba(0,0,0,.25)}
 @media(max-width:760px){.vgrid{grid-template-columns:1fr 1fr!important}.vbig b{font-size:30px}}
 #vecmodal{position:fixed;inset:0;background:rgba(30,22,18,.55);z-index:32;display:flex;align-items:center;justify-content:center;padding:14px}#vecmodal[hidden]{display:none}
+
+/* Capas y Cobertura: nunca por encima del título y el buscador (ocupan ~120 px arriba); si no cabe, el panel hace scroll */
+#layers,#coverage{max-height:calc(100vh - 154px - 128px);max-height:calc(100dvh - 154px - 128px);overflow-y:auto}
+#coverage{overflow:hidden}#coverage .list,#coverage ul{max-height:100%}
+@media(max-width:760px),(max-height:500px){
+ #layers,#coverage{max-height:calc(100vh - var(--rowb,50px) - 46px - 124px);max-height:calc(100dvh - var(--rowb,50px) - 46px - 124px)}
+}
