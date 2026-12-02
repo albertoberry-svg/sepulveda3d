@@ -23,7 +23,7 @@
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <title>Sepúlveda 3D · Catastro de edificios</title>
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=20261202z">
+<link rel="stylesheet" href="style.css?v=20261203a">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/jsm/"}}</script>
 </head>
 <body>
@@ -47,6 +47,7 @@
 
 
 
+<div id="urbmodal" hidden><div class="ewin uwin"><button class="eclose2" id="urbclose" aria-label="Cerrar">×</button><div id="urbbody"></div></div></div>
 <div id="vecmodal" hidden><div class="ewin vwin"><button class="eclose2" id="vecclose" aria-label="Cerrar">×</button><div id="vecbody"></div></div></div>
 <div id="elecmodal" hidden><div class="ewin"><button class="eclose2" aria-label="Cerrar">×</button><div id="elecbody"></div></div></div>
 <section id="rehcard" class="card" hidden></section>
@@ -76,7 +77,10 @@
   <a id="firma" href="https://sebastiangilarquitectos.com/?utm_source=sepulveda3d&amp;utm_medium=mapa&amp;utm_campaign=firma" target="_blank" rel="noopener sponsored" aria-label="Sebastián Gil Arquitectos"><small>Un proyecto de</small><img src="img/marca/logo-horizontal-oscuro.svg" alt="Sebastián Gil Arquitectos" width="170"></a>
 </div>
 <section id="layers" class="card" hidden>
+  <button id="urbbtn" class="outline ubtn"><span>🏗️ Simulador urbanístico: ¿qué puedo construir?</span><small>Abre el simulador (en esta página)</small></button>
+  <a class="ufirma ufull" href="https://sebastiangilarquitectos.com/?utm_source=sepulveda3d&amp;utm_medium=capas&amp;utm_campaign=firma" target="_blank" rel="noopener sponsored" title="Abre la web del estudio en una pestaña nueva"><small>Un proyecto de</small><img src="img/marca/logo-horizontal-oscuro.svg" alt="Sebastián Gil Arquitectos" width="200"><em>Ir a la web del estudio ↗</em></a>
   <p class="tip">💡 Marca una capa y <b>pincha en el mapa</b>: se abre una ventana con la información ampliada de lo que hay en ese punto (patrimonio, urbanismo, suelo y parcelas).</p>
+  <button id="layreset" class="outline" style="width:100%;margin:2px 0 4px">✕ Quitar todos los filtros</button>
   <div class="grp">Relieve y fondo</div>
   <label class="chk"><input type="checkbox" id="relief" checked> Relieve 3D (MDT 5 m)</label>
   <label class="chk"><input type="checkbox" id="hill"> Sombreado del relieve</label>
@@ -122,6 +126,8 @@
     <h2 id="ftitle"></h2>
     <div id="frc"></div>
     <button id="fcenter" class="outline">Centrar en el mapa</button>
+    <button id="furb" class="outline ubtn"><span>🏗️ ¿Qué puedo construir aquí?</span><small>Abre el simulador urbanístico con este edificio</small></button>
+    <a class="ufirma ufull" href="https://sebastiangilarquitectos.com/?utm_source=sepulveda3d&amp;utm_medium=ficha&amp;utm_campaign=firma" target="_blank" rel="noopener sponsored" title="Abre la web del estudio en una pestaña nueva"><small>Un proyecto de</small><img src="img/marca/logo-horizontal-oscuro.svg" alt="Sebastián Gil Arquitectos" width="200"><em>Ir a la web del estudio ↗</em></a>
     <div id="fcom"></div>
     <div id="fpreview"></div>
     <div class="cap">Volumen catastral · vista 3D</div>
@@ -157,6 +163,8 @@
         <li><b>Colorear los edificios</b> en «Capas → Colorear edificios por»: Uniforme, <b>Clasificación edificios</b> (edificios públicos —ayuntamiento, iglesias, colegios, Guardia Civil, servicios públicos— y comercios —alojamientos, restaurantes, bares, tiendas y servicios—), Uso, Plantas, Año o Estado de conservación, siempre con su leyenda.</li>
         <li><b>Consultar comercios:</b> al pinchar un edificio con comercio, su ficha muestra cómo está catalogado, horario, dirección, teléfono, web y email; «Sin datos» donde no se han encontrado.</li>
         <li><b>Activar capas</b> en «Capas»: relieve 3D, sombreado, ortofoto, árboles (más o menos según el zoom), nombres de los pueblos, patrimonio, urbanismo, ocupación del suelo, parcelas agrícolas, población, anuncios de vivienda y fotos. <b>Pincha sobre el mapa</b> con una capa activa para ampliar su información oficial; al marcarla aparece su leyenda y, si procede, un aviso.</li>
+        <li><b>Simulador urbanístico («¿Qué puedo construir aquí?»)</b>, en la ficha de cada edificio y en «Capas»: pones la referencia catastral o la calle y te dice en qué <b>zona de las Normas Subsidiarias</b> está y qué se puede hacer (plantas, altura, fondo edificable, ocupación, parcela mínima y usos permitidos). Con la referencia catastral descarga en directo la <b>superficie de la parcela</b> del Catastro, estima la fachada (puedes corregirla) y dibuja en 3D, dentro de la propia ventana, el <b>volumen máximo</b> que cabría, con los m² por planta y el total. Si no puede deducir la zona, puedes <b>elegirla pinchando en el mapa</b>, donde los edificios aparecen coloreados por zona (también en «Capas → Colorear edificios por → Zonas (NN.SS.)»). Es <b>orientativo</b>: ver «Aviso legal».</li>
+        <li><b>Quitar todos los filtros</b>: el botón de arriba de «Capas» desactiva las capas que hayas puesto y devuelve el coloreado a «Uniforme».</li>
         <li><b>Ver los resultados de las elecciones municipales</b> (2023 y 2019) con una animación del pleno: escaños, votos, abstención y la evolución respecto a 2019.</li>
         <li><b>Ver viviendas en venta y alquiler</b> (capa de anuncios de Idealista): un punto por vivienda, rojo en venta y azul en alquiler, con precio, resumen, foto del Catastro si la ubicación es exacta y enlace al anuncio en una pestaña nueva. Se indica la fecha de la última actualización.</li>
         <li><b>Ver el potencial de rehabilitación</b> (capa «Rehabilitación», publicidad del estudio): los edificios que el Catastro recoge como deteriorados o en ruina, por pedanía.</li>
@@ -175,6 +183,8 @@
         <li><b>Ortofoto</b>: PNOA, © Instituto Geográfico Nacional, CC BY 4.0.</li>
         <li><b>Árboles</b>: son una <b>representación orientativa</b>. Se reparten de forma aleatoria sobre las masas arboladas de OpenStreetMap cercanas a los núcleos, más los árboles sueltos cartografiados en OSM. No corresponden a árboles reales concretos y su número se reduce al alejar el mapa para que la página vaya fluida.</li>
         <li><b>Patrimonio</b> (Bienes de Interés Cultural, entornos de protección y yacimientos arqueológicos) y <b>urbanismo</b> (clasificación del suelo y sectores desclasificados): © Junta de Castilla y León, IDECyL, servicios WMS de uso libre citando la fuente. El planeamiento mostrado es informativo y puede estar desactualizado: la fuente válida es el Ayuntamiento y la Junta.</li>
+        <li><b>Normativa urbanística del simulador</b>: Normas Subsidiarias de Planeamiento Municipal de Sepúlveda (BOCYL de 12/01/1998) y modificaciones puntuales, del Archivo de Planeamiento Urbanístico y Ordenación del Territorio (PLAU) de la Junta de Castilla y León. Las condiciones de cada zona se han <b>transcrito a mano</b> a partir de los documentos escaneados y pueden contener errores. <b>No incluye</b> el Plan Especial del Conjunto Histórico (2016), que prevalece dentro del casco histórico, ni la normativa sectorial (patrimonio, carreteras, medio ambiente, Parque Natural de las Hoces del Duratón) ni el Código Técnico de la Edificación. La zona de cada edificio se <b>deduce por su calle o barrio</b> (o por los edificios vecinos), no de los planos oficiales, que no marcan la zona parcela a parcela.</li>
+        <li><b>Parcela del simulador</b>: superficie y contorno de la parcela catastral, consultados en directo al servicio INSPIRE de Parcelas Catastrales de la Dirección General del Catastro (CC BY 4.0). La <b>fachada</b> es una estimación (lado corto del rectángulo mínimo que contiene la parcela) y el <b>volumen</b> un dibujo indicativo.</li>
         <li><b>Ocupación del suelo</b>: SIOSE, © Instituto Geográfico Nacional, CC BY 4.0.</li>
         <li><b>Parcelas agrícolas</b>: SIGPAC, © Ministerio de Agricultura, Pesca y Alimentación / FEGA. Se ven al acercar el zoom y el servicio puede fallar a ratos.</li>
         <li><b>Población</b>: Censo de Población y Viviendas 2021, malla de 1 km², © Instituto Nacional de Estadística. Las celdas son cuadrículas de 1 km² que pueden incluir terreno de municipios vecinos, y las cifras están redondeadas por secreto estadístico; no son la población exacta de cada pedanía.</li>
@@ -187,6 +197,7 @@
       <h4>Aviso legal</h4>
       <ul>
         <li>Es un proyecto <b>informativo y de consulta</b>, promovido por Sebastián Gil Arquitectos, que lo usa también para darse a conocer; las referencias al estudio están identificadas como publicidad. Los anuncios de vivienda son de terceros: el estudio no los gestiona ni los avala. No es una página oficial ni está vinculada al Ayuntamiento de Sepúlveda ni al Catastro.</li>
+        <li><b>Simulador urbanístico:</b> es una herramienta <b>orientativa</b>, sin valor jurídico. <b>No sustituye</b> a la cédula ni al certificado urbanístico del Ayuntamiento, a la consulta al planeamiento vigente ni al criterio de un arquitecto, y no garantiza que una obra sea viable ni que se conceda licencia. El volumen y los m² que muestra son un máximo teórico que no tiene en cuenta alineaciones oficiales, retranqueos, patios, sótanos, aprovechamiento bajo cubierta, protecciones de patrimonio ni otras limitaciones. Antes de decidir sobre una compra, un proyecto o una obra, consulta con el Ayuntamiento de Sepúlveda o con un arquitecto.</li>
         <li>Los datos son <b>públicos y abiertos</b>. La página no contiene datos de titulares, propietarios ni residentes: solo referencia catastral, uso, plantas, año, superficie y dirección postal del inmueble.</li>
         <li>Se ofrece <b>«tal cual», sin garantía</b> de exactitud, integridad ni actualización. Puede haber errores (alturas, años, usos o direcciones). <b>No sustituye</b> a una certificación catastral, a un levantamiento topográfico ni a un proyecto técnico, y no debe usarse para decisiones legales, urbanísticas, de compraventa o de seguros.</li>
         <li>El autor <b>no se hace responsable</b> de los daños o perjuicios derivados de su uso ni del contenido de servicios de terceros enlazados o cargados en directo (Catastro, OpenStreetMap, IGN, Wikimedia, Google).</li>
@@ -219,6 +230,6 @@
 
 <script src="vendor/maplibre-gl.js"></script>
 <script src="firebase-config.js"></script>
-<script type="module" src="app.js?v=20261202o"></script>
+<script type="module" src="app.js?v=20261203a"></script>
 </body>
 </html>

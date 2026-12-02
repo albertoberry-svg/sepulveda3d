@@ -38,6 +38,9 @@ const SINGCAT = [['ayuntamiento', '#d62828', 'Ayuntamiento'], ['iglesia', '#7b2c
   ['alojamiento', '#06b6d4', 'Alojamientos'], ['restaurante', '#ec4899', 'Restaurantes'], ['bar', '#92400e', 'Bares y cafeterías'], ['tienda', '#f97316', 'Tiendas y servicios'], ['', '#dccab8', 'Resto de edificios']];
 const SINGLAB = { ayuntamiento: 'Ayuntamiento', iglesia: 'Iglesia o ermita', colegio: 'Colegio', seguridad: 'Guardia Civil, policía o bomberos', servicio: 'Servicio público', alojamiento: 'Alojamiento', restaurante: 'Restaurante', bar: 'Bar o cafetería', tienda: 'Tienda o servicio' };
 const SINGCOL = Object.fromEntries(SINGCAT.map(([k, c]) => [k, c]));
+const ZG = ['NH', 'CB', 'BS', 'SM', 'VP', 'SS', 'SC', 'BN', 'SE', 'SZ', 'BH', 'AX', 'ped', ''];
+const ZCATS = [['Núcleo Histórico', '#b25a38'], ['Carretera de Boceguillas', '#5f9bd1'], ['Borde Sur', '#8ac0a8'], ['San Millán', '#e0743c'], ['Virgen de la Peña', '#b8689a'], ['Somosierra', '#e8c040'], ['Santiago – Las Cuevas', '#8fb86a'], ['Barrio Nuevo', '#3f8fb8'], ['San Esteban', '#a98a5b'], ['Santa Cruz', '#d9915f'], ['Buen Hombre', '#6b3a2a'], ['Áreas exteriores / diseminado', '#8a8aa8'], ['Pedanías (Título 12)', '#7fbf7a'], ['Sin zona deducida', '#bbbbbb']];
+let ZONAEXPR = null;
 const MODES = {
   uniforme: { label: 'Uniforme' },
   singulares: { label: 'Clasificación edificios', prop: 'sing', cats: SINGCAT },
@@ -45,12 +48,14 @@ const MODES = {
     ['Oficinas', '#5f9bd1'], ['Comercial', '#e8c040'], ['Servicios públicos', '#b8689a'], ['Sin dato', '#bbbbbb']] },
   plantas: { label: 'Plantas', steps: [['1 planta', '#ffe3a8'], ['2 plantas', '#f5b366'], ['3 plantas', '#e0743c'], ['4 plantas', '#b8421f'], ['5 o más', '#6e1f12']] },
   anyo: { label: 'Año', steps: [['Sin dato', '#bbbbbb'], ['Antes de 1900', '#6b3a2a'], ['1900 – 1949', '#b25a38'], ['1950 – 1979', '#e39a5c'], ['1980 – 1999', '#8ac0a8'], ['2000 o después', '#3f8fb8']] },
+  zona: { label: 'Zonas (NN.SS.)', cats: ZCATS },
   estado: { label: 'Estado', prop: 'estado', cats: [['Funcional', '#7fbf7a'], ['Deteriorado', '#e8b04a'], ['Ruina', '#c9473a'], ['Sin dato', '#bbbbbb']] },
 };
 const SEL = '#2f5fb8', HOVER = '#f2b705';
 function colorExpr(k) {
   const m = MODES[k];
   if (k === 'uniforme') return BASE;
+  if (k === 'zona') return ZONAEXPR || BASE;
   if (m.cats) { const e = ['match', ['get', m.prop]]; m.cats.slice(0, -1).forEach(([n, c]) => e.push(n, c)); e.push(m.cats.at(-1)[1]); return e; }
   const c = m.steps.map((s) => s[1]);
   if (k === 'plantas') return ['step', ['get', 'plantas'], c[0], 2, c[1], 3, c[2], 4, c[3], 5, c[4]];
@@ -91,7 +96,7 @@ map.on('load', async () => {
     map.addLayer({ id, type: 'fill-extrusion', source: 'parts', minzoom: 14, filter: ['==', ['get', 'rc'], ''],
       paint: { 'fill-extrusion-color': col, 'fill-extrusion-height': ['+', ['get', 'hp'], dz], 'fill-extrusion-base': 0, 'fill-extrusion-opacity': 1 } });
   }
-  map.on('click', 'bld', (e) => { if (map.getLayer('ads') && map.queryRenderedFeatures(e.point, { layers: ['ads'] }).length) return; const p = e.features[0].properties; select(p.rc, false, p.pid); });
+  map.on('click', 'bld', (e) => { if (window.__urbPick) { window.__urbPick(e.features[0].properties.rc); return; } if (map.getLayer('ads') && map.queryRenderedFeatures(e.point, { layers: ['ads'] }).length) return; const p = e.features[0].properties; select(p.rc, false, p.pid); });
   map.on('click', 'pts', (e) => select(e.features[0].properties.rc, true));
   map.on('mousemove', 'bld', (e) => { map.getCanvas().style.cursor = 'pointer'; map.setFilter('bld-hover', ['==', ['get', 'rc'], e.features[0].properties.rc]); });
   map.on('mouseleave', 'bld', () => { map.getCanvas().style.cursor = ''; map.setFilter('bld-hover', ['==', ['get', 'rc'], '']); });
@@ -1074,3 +1079,271 @@ $('#vec').onchange = async (ev) => {
     onValue(ref(db, 'online'), (s) => show(Math.max(1, s.size ?? s.numChildren())));
   } catch (e) { console.warn('contador de conectados no disponible', e); }
 })();
+
+// ---------------------------------------------------------------- simulador urbanístico (NN.SS. de Sepúlveda, 1998)
+(() => {
+  let U = null, existente = null, parc = {}, dirty = {}, st = null, side = -1, last = null, curSim = null;
+  const load = async () => U || (U = await (await fetch('data/urbanismo.json')).json());
+  const m2 = (n) => `${fmt(Math.round(n))} m²`;
+  const cell = (k, v) => `<div><span>${k}</span><b>${v}</b></div>`;
+  const zonaPorCalle = (e) => {
+    const c = norm(e.c || '');
+    for (const [k, z, cf] of U.calles) if (c.includes(k)) return [z, cf];
+    if (U.barrios[e.b]) return U.barrios[e.b];
+    return null;
+  };
+  const buscar = (q) => {
+    q = q.trim(); if (!q) return null;
+    const rc = index.find((x) => x.rc.toLowerCase() === q.toLowerCase().slice(0, 14));
+    if (rc && q.length >= 14) return rc;
+    const nq = norm(q), hit = index.filter((x) => norm(x.c).includes(nq) || norm(x.d).includes(nq));
+    if (!hit.length) return null;
+    const cnt = {}; hit.forEach((x) => (cnt[x.c] = (cnt[x.c] || 0) + 1));
+    const calle = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0];
+    return hit.find((x) => x.c === calle);
+  };
+  const opciones = () => `<option value="auto">Detectar automáticamente</option>
+    <optgroup label="Casco urbano de Sepúlveda">${Object.values(U.zonas).map((z) => `<option value="z:${z.id}">${esc(z.id)} · ${esc(z.nombre)}</option>`).join('')}</optgroup>
+    <optgroup label="Pedanías (Título 12)"><option value="ped">Núcleo urbano de pedanía</option></optgroup>
+    <optgroup label="Suelo rústico (no urbanizable)">${Object.entries(U.rustico).map(([k, r]) => `<option value="r:${k}">${esc(r.nombre.replace('Suelo no urbanizable: ', ''))}</option>`).join('')}</optgroup>`;
+  // parcela catastral en directo (WFS INSPIRE del Catastro): superficie y geometría; fachada estimada = lado corto del rectángulo mínimo
+  const medir = (pts) => {
+    const la0 = pts[0][0], lo0 = pts[0][1], kx = 111320 * Math.cos(la0 * Math.PI / 180), ky = 110540;
+    const R = pts.map(([la, lo]) => [(lo - lo0) * kx, (la - la0) * ky]), P = [...R].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+    const lo = [], up = [];
+    for (const p of P) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+    for (const p of [...P].reverse()) { while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+    const H = lo.slice(0, -1).concat(up.slice(0, -1)); let best = null;
+    for (let i = 0; i < H.length; i++) {
+      const a = H[i], b = H[(i + 1) % H.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L;
+      let mnx = 1e9, mxx = -1e9, mny = 1e9, mxy = -1e9;
+      for (const p of H) { const x = (p[0] - a[0]) * ux + (p[1] - a[1]) * uy, y = -(p[0] - a[0]) * uy + (p[1] - a[1]) * ux; mnx = Math.min(mnx, x); mxx = Math.max(mxx, x); mny = Math.min(mny, y); mxy = Math.max(mxy, y); }
+      const w = mxx - mnx, h = mxy - mny;
+      if (!best || w * h < best.a) best = { a: w * h, w: Math.min(w, h), h: Math.max(w, h), fr: { la0, lo0, kx, ky, u: [ux, uy], v: [-uy, ux], O: [a[0] + mnx * ux - mny * uy, a[1] + mnx * uy + mny * ux], w1: w, w2: h }, ring: R };
+    }
+    return best;
+  };
+  // marco de la parcela: X a lo largo de la fachada, Y hacia el fondo (k = lado de fachada 0..3)
+  const toF = (p, fr, k) => { const dx = p[0] - fr.O[0], dy = p[1] - fr.O[1], a = dx * fr.u[0] + dy * fr.u[1], b = dx * fr.v[0] + dy * fr.v[1]; let [X, Y] = k < 2 ? [a, b] : [b, a]; if (k % 2) Y = (k < 2 ? fr.w2 : fr.w1) - Y; return [X, Y]; };
+  const fromF = ([X, Y], fr, k) => { if (k % 2) Y = (k < 2 ? fr.w2 : fr.w1) - Y; const [a, b] = k < 2 ? [X, Y] : [Y, X]; return [fr.lo0 + (fr.O[0] + a * fr.u[0] + b * fr.v[0]) / fr.kx, fr.la0 + (fr.O[1] + a * fr.u[1] + b * fr.v[1]) / fr.ky]; };
+  const clip = (poly, x0, x1, y0, y1) => {
+    const run = (pl, ins, cut) => { const o = []; for (let i = 0; i < pl.length; i++) { const A = pl[i], B = pl[(i + 1) % pl.length], ia = ins(A), ib = ins(B); if (ia && ib) o.push(B); else if (ia) o.push(cut(A, B)); else if (ib) { o.push(cut(A, B)); o.push(B); } } return o; };
+    const vx = (c) => (A, B) => [c, A[1] + (B[1] - A[1]) * (c - A[0]) / (B[0] - A[0])], hy = (c) => (A, B) => [A[0] + (B[0] - A[0]) * (c - A[1]) / (B[1] - A[1]), c];
+    let p = poly; if (p.length) p = run(p, (q) => q[0] >= x0, vx(x0)); if (p.length) p = run(p, (q) => q[0] <= x1, vx(x1)); if (p.length) p = run(p, (q) => q[1] >= y0, hy(y0)); if (p.length) p = run(p, (q) => q[1] <= y1, hy(y1)); return p;
+  };
+  const areaP = (p) => Math.abs(p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0)) / 2;
+  async function parcela(rc) {
+    if (parc[rc] !== undefined) return parc[rc];
+    try {
+      const r = await fetch(`https://ovc.catastro.meh.es/INSPIRE/wfsCP.aspx?service=wfs&version=2&request=getfeature&STOREDQUERY_ID=GetParcel&refcat=${rc}&srsname=EPSG::4258`);
+      const x = new DOMParser().parseFromString(await r.text(), 'text/xml');
+      const area = parseFloat(x.getElementsByTagNameNS('*', 'areaValue')[0]?.textContent), pl = x.getElementsByTagNameNS('*', 'posList')[0]?.textContent.trim().split(/\s+/).map(Number);
+      if (!area || !pl || pl.length < 6) return (parc[rc] = null);
+      const pts = []; for (let i = 0; i + 1 < pl.length; i += 2) pts.push([pl[i], pl[i + 1]]);
+      const m = medir(pts); return (parc[rc] = { area, frente: m ? m.w : 0, fondo: m ? m.h : 0, fr: m?.fr, ring: m?.ring });
+    } catch (e) { return (parc[rc] = null); }
+  }
+  async function autoParcela() {
+    const q = $('#urbq')?.value.trim(); if (!q || q.length < 14) return;
+    const e = index.find((x) => x.rc.toLowerCase() === q.toLowerCase().slice(0, 14)); if (!e) return;
+    if ($('#urbpar') && parc[e.rc] === undefined) { $('#urbpar').className = 'n load'; $('#urbpar').innerHTML = '<span class="uspin"></span><span>Descargando los datos de la parcela del <b>Catastro</b>…<i class="ubar"></i></span>'; }
+    const p = await parcela(e.rc), nota = $('#urbpar'); if (!nota || $('#urbq').value.trim() !== q) return;
+    if (!p) { nota.className = 'n'; nota.textContent = 'No he podido leer la parcela del Catastro: escribe tú la superficie y la fachada.'; return; }
+    if (!dirty.s) $('#urbs').value = Math.round(p.area);
+    if (!dirty.f && p.frente) $('#urbf').value = Math.round(p.frente * 10) / 10;
+    nota.className = ''; nota.textContent = `📐 Catastro: parcela de ${fmt(Math.round(p.area))} m²${p.frente ? ` · fachada estimada ≈ ${String(Math.round(p.frente * 10) / 10).replace('.', ',')} m (ancho de la parcela; corrígela si no es la que da a la calle)` : ''}.`;
+    calc();
+  }
+  // modo «Zonas (NN.SS.)»: colorea los edificios por la zona deducida y permite elegir una pinchando
+  const ZR = {}; // rc -> { z: id de zona | 'ped', c: 'd' directa | 'v' por vecindad }
+  const grupoDe = (e) => { const r = ZR[e.rc]; return r ? (r.z === 'ped' ? 'ped' : r.z.split('-')[0]) : ''; };
+  const aclarar = (hex, t) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) + (255 - parseInt(hex.slice(i, i + 2), 16)) * t).toString(16).padStart(2, '0')).join('');
+  async function zonasListas() {
+    await load(); if (ZONAEXPR) return;
+    index.forEach((e) => { if (e.n !== 'Sepúlveda') ZR[e.rc] = { z: 'ped', c: 'd' }; else { const r = zonaPorCalle(e); if (r) ZR[e.rc] = { z: r[0], c: 'd' }; } });
+    // las que no tienen zona por calle heredan la del edificio con zona más cercano (hasta 90 m)
+    const con = index.filter((e) => ZR[e.rc] && ZR[e.rc].z !== 'ped'), kx = 83000, ky = 111000;
+    index.filter((e) => e.n === 'Sepúlveda' && !ZR[e.rc]).forEach((e) => {
+      let b = null, bd = 90; con.forEach((o) => { const d = Math.hypot((o.lo - e.lo) * kx, (o.la - e.la) * ky); if (d < bd) { bd = d; b = o; } });
+      if (b) ZR[e.rc] = { z: ZR[b.rc].z, c: 'v' };
+    });
+    const col = Object.fromEntries(ZCATS.map(([, c], i) => [ZG[i], c])), por = {};
+    index.forEach((e) => { const r = ZR[e.rc]; if (!r) return; const g = grupoDe(e), c = r.c === 'v' ? aclarar(col[g], 0.55) : col[g]; (por[c] = por[c] || []).push(e.rc); });
+    const ex = ['match', ['get', 'rc']];
+    Object.entries(por).forEach(([c, l]) => ex.push([...new Set(l)], c));
+    ex.push('#bbbbbb'); ZONAEXPR = ex;
+  }
+  const bar = document.createElement('div'); bar.id = 'pickbar'; bar.hidden = true;
+  bar.innerHTML = '<span>Pincha un edificio <b>coloreado</b> para copiar su zona</span><button id="pickno">Cancelar</button>';
+  document.body.appendChild(bar);
+  let modoPrevio = null; // modo de colores que había antes de activar «Zonas» desde el simulador
+  const restaurarModo = () => { if (modoPrevio !== null) { const m = modoPrevio; modoPrevio = null; setMode(m); } };
+  const finPick = () => { window.__urbPick = null; bar.hidden = true; restaurarModo(); if (map.getLayer('bld-sel')) map.setFilter('bld-sel', ['==', ['get', 'rc'], selectedRc || '']); };
+  window.__urbPick = null;
+  $('#pickno').onclick = () => { finPick(); volver(null); };
+  const guardar = () => { st = { q: $('#urbq').value, s: $('#urbs').value, f: $('#urbf').value, d: { ...dirty }, par: $('#urbpar').textContent, ex: existente, side, z: $('#urbz').value }; };
+  async function elegirEnMapa() {
+    guardar();
+    await zonasListas(); $('#urbmodal').hidden = true; if (mode !== 'zona') { modoPrevio = mode; setMode('zona'); } bar.hidden = false;
+    const e0 = buscar(st.q), zp = e0 && ZR[e0.rc];
+    bar.querySelector('span').innerHTML = (e0 ? `Vuelve a <b>pinchar en tu inmueble</b> (resaltado en azul) o en un vecino para fijar la zona.${zp && zp.z !== 'ped' ? ` Por mi cuenta, la zona probable es <b>${esc(zp.z)}</b>.` : ' No he podido deducir la zona por mi cuenta.'}` : 'Pincha un edificio <b>coloreado</b> para copiar su zona') + ' <small style="opacity:.7">(tono claro = por vecindad; gris = sin zona)</small>';
+    if (e0) { if (map.getLayer('bld-sel')) map.setFilter('bld-sel', ['==', ['get', 'rc'], e0.rc]); map.flyTo({ center: [e0.lo, e0.la], zoom: 17.2, pitch: 50, duration: 1200 }); }
+    window.__urbPick = (rc) => {
+      const r = ZR[rc];
+      if (!r) { bar.querySelector('span').innerHTML = 'Ese edificio no tiene zona deducida (<b>gris</b>). Prueba con uno coloreado'; return; }
+      finPick(); volver(r.z === 'ped' ? 'ped' : 'z:' + r.z);
+    };
+  }
+  async function volver(zona) {
+    await abrir(null, st?.ex, true);
+    if (zona) { $('#urbz').value = zona; } else if (st?.z) $('#urbz').value = st.z;
+    calc();
+  }
+  // ---- volumen máximo edificable sobre la parcela (indicativo)
+  const fr0 = (p) => (p.fr.w1 <= p.fr.w2 ? 0 : 2);
+  function simular() {
+    const L = last, p = L && L.p; if (!p || !p.fr || !p.ring) return null;
+    const fr = p.fr, k = side < 0 ? (fr0(p) ) : side, Lf = k < 2 ? fr.w1 : fr.w2, Dt = k < 2 ? fr.w2 : fr.w1, poly = p.ring.map((q) => toF(q, fr, k));
+    const par = { plantas: 0, alt: 0, fondo: 0, ocup: 0, lind: 0, supuesto: '', nota: '' };
+    if (L.modo === 'z') {
+      const z = U.zonas[L.id]; par.plantas = z.maxp || 0; par.alt = z.alt || par.plantas * 3; par.fondo = z.fondo || 0;
+      if (z.ocup_aislada) { par.ocup = z.ocup_aislada; par.nota = `Ocupación ${z.ocup_aislada} % (vivienda aislada); en adosada llegaría al ${z.ocup_adosada} %.`; }
+      else if (par.plantas && !par.fondo) { par.fondo = 12; par.supuesto = 'En esta zona el fondo lo marca el plano de alineaciones: se supone 12 m (valor habitual en el casco).'; }
+    } else if (L.modo === 'ped') { par.plantas = U.pedania.plantas; par.alt = U.pedania.alt; par.fondo = U.pedania.fondo; }
+    else { const r = U.rustico[L.id]; par.plantas = r.plantas; par.alt = r.alt; par.ocup = r.ocup; par.lind = r.linderos; if (p.area < r.parcela_min) par.noEdif = `La parcela (${fmt(Math.round(p.area))} m²) no alcanza la mínima de ${fmt(r.parcela_min)} m²: no se podría edificar vivienda.`; }
+    if (!par.plantas || par.noEdif) return { poly, par, k, Lf, Dt, env: null, A: 0 };
+    let xa = 0, xb = Lf; if (L.F && L.F < Lf - 0.05) { xa = (Lf - L.F) / 2; xb = xa + L.F; }
+    let env;
+    if (par.fondo) env = clip(poly, xa, xb, 0, par.fondo);
+    else {
+      env = clip(poly, xa + par.lind, xb - par.lind, par.lind, Dt - par.lind); const A0 = areaP(env), T = par.ocup / 100 * p.area;
+      if (A0 > T && A0 > 0) { const c = env.reduce((s, q) => [s[0] + q[0] / env.length, s[1] + q[1] / env.length], [0, 0]), s = Math.sqrt(T / A0); env = env.map((q) => [c[0] + (q[0] - c[0]) * s, c[1] + (q[1] - c[1]) * s]); }
+    }
+    return { poly, par, k, Lf, Dt, env: env.length > 2 ? env : null, A: env.length > 2 ? areaP(env) : 0 };
+  }
+  const volHtml = (s) => {
+    const p = last.p, par = s.par; if (par.noEdif) return `<div class="uwarn">⛔ ${par.noEdif}</div>`;
+    if (!s.env) return `<div class="uwarn">En esta zona la norma no fija un volumen que pueda dibujarse (se conserva lo existente o se regula por plano).</div>`;
+    const tot = s.A * par.plantas, oc = p.area ? s.A / p.area * 100 : 0, f = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
+    return `<h5>Volumen máximo sobre tu parcela</h5><div class="egrid">${cell('Parcela (Catastro)', m2(p.area))}${cell('Máx. por planta', m2(s.A))}${cell('Plantas', par.plantas)}${cell('Total construible', '≈ ' + m2(tot))}${cell('Altura total', f(par.alt) + ' m')}${cell('Ocupación del solar', f(oc) + ' %')}</div>
+      ${par.supuesto ? `<p class="enota">⚠️ ${esc(par.supuesto)}</p>` : ''}${par.nota ? `<p class="enota">${esc(par.nota)}</p>` : ''}
+      <div id="urbview"></div><p class="enota" style="margin:4px 0 0"><i class="ldot" style="background:#d9382a"></i> Parcela · <i class="ldot" style="background:#A98A5B"></i> Volumen máximo (una tonalidad por planta) · <i class="ldot" style="background:#1a56db"></i> Fachada (lado de la calle). Arrastra para girar.</p>
+      <div class="urow"><button id="urbtop" class="outline" style="margin:6px 0">Vista en planta</button><button id="urb3dv" class="outline" style="margin:6px 0">Vista 3D</button></div>
+      <button id="urbside" class="outline" style="margin:0 0 6px;width:100%">↻ Cambiar el lado de la fachada</button>
+      <p class="enota">Dibujo indicativo: recorta la parcela por el fondo máximo (o la ocupación) de la zona. No incluye retranqueos de la alineación oficial, patios, sótanos ni el aprovechamiento bajo cubierta.</p>`;
+  };
+  // visor 3D dentro de la ventana del simulador: parcela (rojo), volumen máximo por plantas (marrón) y fachada (azul)
+  let vhost = null, urbV = null;
+  function vista(s) {
+    if (!vhost) { vhost = document.createElement('div'); vhost.className = 'urbhost'; urbV = makeViewer(vhost, { rotate: false }); }
+    const g = new THREE.Group(), shp = (pts) => { const sh = new THREE.Shape(); pts.forEach(([x, y], i) => (i ? sh.lineTo(x, y) : sh.moveTo(x, y))); return sh; };
+    const par = new THREE.Mesh(new THREE.ShapeGeometry(shp(s.poly)), new THREE.MeshBasicMaterial({ color: 0xd9382a, transparent: true, opacity: 0.3, side: THREE.DoubleSide })); par.rotation.x = -Math.PI / 2; par.position.y = 0.02; g.add(par);
+    const bord = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(s.poly.map(([x, y]) => new THREE.Vector3(x, 0.06, -y))), new THREE.LineBasicMaterial({ color: 0xd9382a })); g.add(bord);
+    const xa = s.Lf > 0 ? 0 : 0, fa = new THREE.Mesh(new THREE.BoxGeometry(s.Lf, 0.25, 0.5), new THREE.MeshBasicMaterial({ color: 0x1a56db })); fa.position.set(s.Lf / 2 + xa, 0.1, 0); g.add(fa);
+    if (s.env) {
+      const h1 = s.par.alt / s.par.plantas;
+      for (let n = 0; n < s.par.plantas; n++) {
+        const geo = new THREE.ExtrudeGeometry(shp(s.env), { depth: h1 * 0.98, bevelEnabled: false });
+        const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: n % 2 ? 0xd9bf91 : 0xA98A5B, roughness: 0.8, transparent: true, opacity: 0.93 }));
+        const ed = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: 0x3a2f22 }));
+        [m, ed].forEach((o) => { o.rotation.x = -Math.PI / 2; o.position.y = n * h1; g.add(o); });
+      }
+    }
+    urbV.setModel(g); urbV.camera.position.multiplyScalar(0.72); urbV.controls.update();
+    return vhost;
+  }
+  const calc = () => {
+    const q = $('#urbq').value, S = parseFloat($('#urbs').value) || 0, F = parseFloat($('#urbf').value) || 0, sel = $('#urbz').value;
+    const out = $('#urbout');
+    let e = buscar(q), modo = null, id = null, conf = null, donde = '';
+    if (e) donde = `${esc(e.d)}${e.b ? ' · ' + esc(e.b) : ''} · ${esc(e.n)}`;
+    if (sel !== 'auto') { [modo, id] = sel === 'ped' ? ['ped', ''] : sel.split(':'); conf = 'u'; }
+    else if (e) {
+      if (e.n !== 'Sepúlveda') { modo = 'ped'; conf = 'a'; }
+      else { const r = zonaPorCalle(e); if (r) { modo = 'z'; id = r[0]; conf = r[1]; } else if (ZR[e.rc] && ZR[e.rc].z !== 'ped') { modo = 'z'; id = ZR[e.rc].z; conf = 'v'; } }
+    }
+    if (!modo) { out.innerHTML = e ? `<p class="uzone"><b>${donde}</b><small>No he podido deducir su zona con seguridad. Elígela arriba (la zona de cada parcela figura en los planos de las Normas).</small></p>` : '<p class="enota">Escribe una referencia catastral o una calle, o elige directamente una zona.</p>'; return; }
+    const esRc = !!e && q.trim().length >= 14; last = { modo, id, S, F, e, p: esRc ? parc[e.rc] : null };
+    const confTxt = { a: ['', 'Zona deducida por la calle (fiabilidad alta)'], m: ['m', 'Zona deducida por la calle (fiabilidad media: confírmala)'], u: ['', 'Zona elegida por ti'], v: ['n', 'Zona deducida por vecindad (fiabilidad baja: confírmala pinchando en el mapa)'] }[conf] || ['', ''];
+    const chip = `<span class="uconf ${confTxt[0]}">${conf === 'm' ? 'Media' : conf === 'u' ? 'Elegida' : conf === 'v' ? 'Baja' : 'Alta'}</span>`;
+    let h = donde ? `<p class="usub" style="margin:10px 0 0">📍 ${donde}</p>` : '';
+    let usos = [], grid = '', est = '', avisos = [], notas = [], titulo = '', art = '';
+    const ex = existente ? `<p class="enota">Edificio actual: ${existente.plantas ?? '—'} plantas${existente.sup ? ` · ${fmt(existente.sup)} m² construidos` : ''} (Catastro).</p>` : '';
+    if (modo === 'z') {
+      const z = U.zonas[id]; titulo = `${z.id} · ${z.nombre}`; art = `Zona «${z.zona}» · art. ${z.art} de las NN.SS.`; usos = z.usos; if (z.nota) notas.push(z.nota);
+      grid = cell('Plantas', esc(z.plantas_txt)) + (z.alt ? cell('Altura máx.', `${z.alt} m`) : '') + (z.fondo ? cell('Fondo máx. edificable', `${z.fondo} m`) : '') + (z.ocup_aislada ? cell('Ocupación máx.', `${z.ocup_aislada} % aislada · ${z.ocup_adosada} % adosada`) : '') + cell('Parcela mínima', `Fachada > ${U.comun.parcela_min_fachada} m`);
+      if (z.maxp) {
+        if (z.ocup_aislada && S) est = `Hasta ≈ <b>${m2(S * z.ocup_aislada / 100 * z.maxp)}</b> construidos en vivienda aislada (${z.ocup_aislada} % × ${z.maxp} plantas) o ≈ <b>${m2(S * z.ocup_adosada / 100 * z.maxp)}</b> en adosada.`;
+        else if (z.fondo && F) { const base = S ? Math.min(F * z.fondo, S) : F * z.fondo; est = `Huella máxima ≈ <b>${m2(base)}</b> (fachada ${F} m × fondo ${z.fondo} m${S && base === S ? ', limitada por la parcela' : ''}) y hasta ≈ <b>${m2(base * z.maxp)}</b> construidos en ${z.maxp} plantas.`; }
+        else if (z.fondo) est = 'Indica la <b>fachada</b> de la parcela para estimar la superficie máxima construible.';
+        else est = 'En esta zona la profundidad edificable es la existente o la que marca el plano de alineaciones: no se puede calcular sin el plano.';
+      }
+      if (F && F <= U.comun.parcela_min_fachada) avisos.push(`Con una fachada de ${F} m no cumples la parcela mínima (fachada > ${U.comun.parcela_min_fachada} m).`);
+      if (z.ch) avisos.push('Esta zona está en el casco histórico o muy cerca: manda además el <b>Plan Especial del Conjunto Histórico (2016)</b>, que este simulador no recoge, y las obras requieren autorización de Patrimonio.');
+    } else if (modo === 'ped') {
+      const p = U.pedania; titulo = 'Núcleo urbano de pedanía'; art = `Título 12 de las NN.SS. (art. ${p.art})`; usos = p.usos;
+      grid = cell('Plantas', esc(p.plantas_txt)) + cell('Altura máx.', `${p.alt} m`) + cell('Fondo máx. edificable', `${p.fondo} m`) + cell('Ocupación (no vivienda)', `${p.ocup_otros} % del solar`) + cell('Retranqueos', 'No (salvo costumbre en la calle)');
+      if (F) { const base = S ? Math.min(F * p.fondo, S) : F * p.fondo; est = `Huella máxima de vivienda ≈ <b>${m2(base)}</b> y hasta ≈ <b>${m2(base * p.plantas)}</b> construidos en ${p.plantas} plantas (sin contar el aprovechamiento bajo cubierta).`; }
+      else est = 'Indica la <b>fachada</b> de la parcela para estimar la superficie máxima construible.';
+      if (e && /^ds /i.test(e.c) && sel === 'auto') avisos.push('Esta dirección figura como «diseminado»: probablemente está fuera del núcleo urbano, es decir, en <b>suelo rústico</b>. Prueba con la zona «Suelo rústico».');
+      notas.push(p.vuelos, 'Estética: ' + p.estetica, p.existentes);
+    } else {
+      const r = U.rustico[id]; titulo = r.nombre; art = `Art. ${r.art} de las NN.SS. (suelo no urbanizable simple)`;
+      grid = cell('Parcela mínima', `${fmt(r.parcela_min)} m²`) + cell('Distancia a linderos', `${r.linderos} m`) + cell('Ocupación máx.', `${r.ocup} %`) + cell('Plantas / altura', `${r.plantas} · ${r.alt} m`);
+      usos = ['Vivienda aislada, solo si no hay riesgo de núcleo de población', 'Agropecuario, ocio y cultura, acampada autorizada'];
+      if (S) est = S < r.parcela_min ? `Con ${fmt(S)} m² <b>no se alcanza la parcela mínima</b> (${fmt(r.parcela_min)} m²): no se podría edificar vivienda.` : `Con ${fmt(S)} m²: huella máxima ≈ <b>${m2(S * r.ocup / 100)}</b> (${r.ocup} %), en ${r.plantas} planta(s).`;
+      else est = 'Indica la <b>superficie de la parcela</b> para comprobar si alcanza la mínima.';
+      notas = [r.txt, ...U.rustico_comun];
+    }
+    h += `<div class="uzone"><span class="ulabel ${conf === 'u' ? 'e' : ''}">${conf === 'u' ? 'Zona elegida' : 'Zona detectada'}</span><b>${esc(titulo)}${chip}</b><small>${art}${confTxt[1] ? ' · ' + confTxt[1] : ''}</small></div>${ex}`;
+    if (grid) h += `<div class="egrid">${grid}</div>`;
+    curSim = simular(); if (curSim) { h += volHtml(curSim); est = ''; } else if (modo !== 'x' && !(last.p)) h += '<p class="enota">💡 Con la <b>referencia catastral</b> (o desde la ficha de un edificio) dibujo tu parcela y el volumen máximo en 3D, aquí mismo.</p>';
+    if (est) h += `<div class="uest">${est} <span style="color:var(--mut)">Cálculo teórico máximo.</span></div>`;
+    if (usos.length) h += `<h5>Usos permitidos</h5><ul>${usos.map((u) => `<li>${esc(u)}</li>`).join('')}</ul><p class="enota">Prohibidos todos los demás.</p>`;
+    avisos.forEach((a) => (h += `<div class="uwarn">⚠️ ${a}</div>`));
+    if (notas.length) h += `<h5>Otras condiciones</h5><ul>${notas.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>`;
+    h += `<p class="enota"><b>Orientativo.</b> ${esc(U.aviso.replace(/^Orientativo\.\s*/, ''))}</p>`;
+    out.innerHTML = h;
+    if ($('#urbview') && curSim) { $('#urbview').appendChild(vista(curSim)); urbV.resize(); }
+    $('#urbtop')?.addEventListener('click', () => urbV.fit('top')); $('#urb3dv')?.addEventListener('click', () => urbV.fit('persp'));
+    $('#urbside')?.addEventListener('click', () => { side = ((side < 0 ? fr0(last.p) : side) + 1) % 4; if (!dirty.f && last.p?.fr) $('#urbf').value = Math.round((side < 2 ? last.p.fr.w1 : last.p.fr.w2) * 10) / 10; calc(); });
+  };
+  async function abrir(rc, ex, restore) {
+    await load(); await zonasListas();
+    existente = ex || null;
+    $('#urbbody').innerHTML = `<a class="ufirma ufull" title="Abre la web del estudio en una pestaña nueva" href="https://sebastiangilarquitectos.com/${utm('simulador', 'firma')}" target="_blank" rel="noopener sponsored"><small>Un proyecto de</small><img src="img/marca/logo-horizontal-oscuro.svg" alt="Sebastián Gil Arquitectos" width="230"><em>Ir a la web del estudio ↗</em></a>
+      <h4>Simulador urbanístico · ¿qué puedo construir?</h4>
+      <p class="usub">Según las Normas Subsidiarias de Sepúlveda (1998). Pon la referencia catastral o la calle y la superficie de tu parcela.</p>
+      <label for="urbq">Referencia catastral o calle</label><input id="urbq" type="search" placeholder="Ej.: Calle San Millán, o la referencia de 14 caracteres" autocomplete="off">
+      <div class="urow"><div><label for="urbs">Superficie de la parcela (m²)</label><input id="urbs" type="number" min="0" inputmode="decimal" placeholder="Ej.: 250"></div>
+      <div><label for="urbf">Fachada a la calle (m)</label><input id="urbf" type="number" min="0" inputmode="decimal" placeholder="Ej.: 8"></div></div>
+      <div id="urbpar" class="n">Con la referencia catastral (o desde la ficha de un edificio) saco la superficie y la fachada del Catastro.</div>
+      <label for="urbz">Zona de las Normas</label><select id="urbz">${opciones()}</select>
+      <button id="urbpick" class="outline" style="width:100%;margin:6px 0 0">🗺️ Elegir la zona pinchando en el mapa</button>
+      <div id="urbout"></div>`;
+    dirty = {};
+    $('#urbs').addEventListener('input', () => (dirty.s = true)); $('#urbf').addEventListener('input', () => (dirty.f = true)); $('#urbq').addEventListener('input', () => { dirty = {}; side = -1; autoParcela(); });
+    $('#urbpick').onclick = elegirEnMapa;
+    ['urbq', 'urbs', 'urbf'].forEach((i) => $('#' + i).addEventListener('input', calc)); $('#urbz').addEventListener('change', calc);
+    if (restore && st) { $('#urbq').value = st.q; $('#urbs').value = st.s; $('#urbf').value = st.f; dirty = st.d; $('#urbpar').textContent = st.par; side = st.side ?? -1; }
+    if (rc) { $('#urbq').value = rc; if (ex?.sup && false) $('#urbs').value = ex.sup; }
+    $('#urbmodal').hidden = false; calc(); autoParcela();
+    if (!rc) setTimeout(() => $('#urbq').focus(), 50);
+  }
+  const cerrar = () => { $('#urbmodal').hidden = true; restaurarModo(); };
+  $('#urbclose').onclick = cerrar;
+  $('#urbmodal').addEventListener('click', (ev) => { if (ev.target.id === 'urbmodal') cerrar(); });
+  document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !$('#urbmodal').hidden) cerrar(); });
+  document.querySelector('#modes button[data-k="zona"]')?.addEventListener('click', async () => { await zonasListas(); setMode('zona'); });
+  $('#urbbtn').onclick = () => { $('#layers').hidden = true; abrir(); };
+  $('#furb').onclick = () => abrir(info?.rc || selectedRc, info ? { plantas: info.plantas, sup: info.superficie } : null);
+})();
+
+// ---------------------------------------------------------------- Capas: quitar todos los filtros
+$('#layreset').onclick = () => {
+  document.querySelectorAll('#layers input[type=checkbox]').forEach((cb) => { if (cb.checked !== cb.defaultChecked) { cb.checked = cb.defaultChecked; cb.dispatchEvent(new Event('change', { bubbles: true })); } });
+  if (mode !== 'uniforme') setMode('uniforme');
+  ['#vecmodal', '#elecmodal'].forEach((s) => { const m = $(s); if (m) m.hidden = true; });
+  toast('Capas y filtros restablecidos');
+};
