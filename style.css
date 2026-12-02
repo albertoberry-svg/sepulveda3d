@@ -215,3 +215,27 @@ body.fopen #singleg{right:402px}
  #coverage,#layers,#eleccard,#rehcard{bottom:154px}
  #actions{bottom:228px}#mapbtns{bottom:104px}#cookies{bottom:154px}
 }
+
+/* === Botones alineados con la fila Centrar/Cobertura/Capas (--rowb la fija app.js) y ficha oculta sin sombra === */
+#mapbtns,#actions{bottom:var(--rowb,34px)}
+#mapbtns .pill{height:38px;padding:0 14px}
+.drawer:not(.open){visibility:hidden;box-shadow:none;transition:transform .25s,visibility 0s .25s,box-shadow 0s .25s}
+@media(max-height:500px){#dock{left:8px;right:auto;bottom:8px}}
+@media(max-width:760px),(max-height:500px){
+ #home,.tbtn{height:40px}
+ #home span,.tbtn span,.abtn span{display:none}
+ #home,.tbtn{width:40px;padding:0;justify-content:center}
+ .abtn{height:40px;width:40px;padding:0;justify-content:center}
+ #actions{left:auto;right:8px;transform:none;flex-direction:column;align-items:flex-end;bottom:calc(var(--rowb,50px) + 84px)}
+ #sharemenu{left:auto;right:8px;transform:none;bottom:calc(var(--rowb,50px) + 180px)}
+ #mapbtns,body.fopen #mapbtns{right:86px;bottom:var(--rowb,50px);gap:5px}
+ #mapbtns .pill{height:40px;padding:0 10px;font-size:12.5px}
+ .maplibregl-ctrl-bottom-right{right:8px;bottom:var(--rowb,50px);display:flex;flex-direction:column-reverse;align-items:flex-end}
+ body.fopen .maplibregl-ctrl-bottom-right{right:8px}
+ .maplibregl-ctrl-bottom-right .maplibregl-ctrl{float:none;margin:0 0 6px 0}
+ .maplibregl-ctrl-bottom-right .maplibregl-ctrl.maplibregl-ctrl-group{display:flex;margin:0;border-radius:999px;overflow:hidden}
+ .maplibregl-ctrl-group button{width:36px;height:40px}
+ #coverage,#layers,#eleccard,#rehcard{bottom:calc(var(--rowb,50px) + 46px)}
+ #cookies{bottom:calc(var(--rowb,50px) + 46px)}
+}
+@media(max-height:500px){#coverage,#layers,#eleccard,#rehcard{max-height:calc(100vh - var(--rowb,50px) - 60px)}}
