@@ -966,3 +966,95 @@ function elegirCookies(v) {
   const f = document.getElementById('firma');
   if (f) { const im = f.querySelector('img'); if (im) im.addEventListener('load', set); if (window.ResizeObserver) new ResizeObserver(set).observe(f); }
 })();
+
+// ---------------------------------------------------------------- capa «Vecinos» (padrón, edad, extranjeros, renta, paro, PIB, densidad)
+let vecData = null, vecNuc = 'Sepúlveda', vecGraf = 'nuc';
+const pct1 = (a, b) => (b ? fx(100 * a / b, 1) + ' %' : '–');
+function vecChart(pts, { unit = '', color = '#a83a22', corte = null, dec = 0 } = {}) {
+  if (!pts.length) return '';
+  const W = 400, H = 170, L = 40, R = 12, T = 12, B = 24, xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = 0, y1 = Math.max(...ys) * 1.12 || 1;
+  const X = (x) => L + (W - L - R) * (x1 === x0 ? 0.5 : (x - x0) / (x1 - x0)), Y = (y) => T + (H - T - B) * (1 - (y - y0) / (y1 - y0));
+  const ticks = [0, 0.5, 1].map((k) => y1 / 1.12 * k), step = x1 - x0 > 14 ? 5 : 2;
+  const xt = xs.filter((x) => (x - x0) % step === 0 || x === x1);
+  const line = pts.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join('');
+  return `<svg class="vchart" viewBox="0 0 ${W} ${H}" role="img">
+    ${ticks.map((t) => `<line x1="${L}" x2="${W - R}" y1="${Y(t).toFixed(1)}" y2="${Y(t).toFixed(1)}" stroke="#e6dfd6"/><text x="${L - 5}" y="${(Y(t) + 3).toFixed(1)}" text-anchor="end" font-size="9" fill="#7b7068">${fx(t, dec)}</text>`).join('')}
+    ${xt.map((x) => `<text x="${X(x).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="9" fill="#7b7068">${x}</text>`).join('')}
+    ${corte && corte > x0 && corte <= x1 ? `<line x1="${X(corte - 0.5).toFixed(1)}" x2="${X(corte - 0.5).toFixed(1)}" y1="${T}" y2="${H - B}" stroke="#8a7f76" stroke-dasharray="3 3"/><text x="${(X(corte - 0.5) - 3).toFixed(1)}" y="${T + 8}" text-anchor="end" font-size="8" fill="#7b7068">cambio de método INE</text>` : ''}
+    <path d="${line}" fill="none" stroke="${color}" stroke-width="2.2" stroke-linejoin="round"/>
+    ${pts.map((p) => `<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="${pts.length > 16 ? 2.6 : 3.4}" fill="${color}"><title>${p[0]}: ${fx(p[1], dec)}${unit}</title></circle>`).join('')}
+    <text x="${(X(x1) - 2).toFixed(1)}" y="${(Y(ys[ys.length - 1]) - 7).toFixed(1)}" text-anchor="end" font-size="10.5" font-weight="700" fill="${color}">${fx(ys[ys.length - 1], dec)}${unit}</text></svg>`;
+}
+function abrirVec(nuc, graf) {
+  const D = vecData; if (!D) return;
+  vecNuc = nuc || vecNuc; vecGraf = graf || vecGraf;
+  const n = D.nucleos[vecNuc], M = D.municipio, P = D.provincia, ult = D.ultimo, s = n.serie;
+  const ini = s[0], fin = s[s.length - 1], cambio = ini[1] ? (100 * (fin[1] - ini[1]) / ini[1]) : null;
+  const e24 = n.edad2024, x25 = n.ext2025, hm = n.sexo;
+  const ped = vecNuc !== 'Sepúlveda';
+  const graficos = {
+    nuc: ['Población ' + vecNuc, s, { corte: 2024 }],
+    mun: ['Población del municipio', M.serie, { corte: 2024 }],
+    ren: ['Renta neta media por persona (€)', M.renta_persona, { unit: ' €', color: '#2e7d5b' }],
+    paro: ['Paro registrado (media anual de parados)', M.paro_medio, { color: '#b8741a', dec: 1 }],
+    pib: ['PIB per cápita de la provincia (€)', P.pib_pc, { unit: ' €', color: '#2f5fb8' }],
+  };
+  const g = graficos[vecGraf];
+  const pobMun = M.serie[M.serie.length - 1][1], parosUlt = M.paro_ultimo, p1664 = M.edad2024.r15_64;
+  const tasaParo = 100 * parosUlt.n / (p1664 || 1);
+  const ren = M.renta_persona, renF = ren[ren.length - 1], renI = ren[0];
+  const meses = ['', 'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  $('#vecbody').innerHTML = `<h4>Vecinos · padrón y economía</h4>
+    <h2><select id="vecsel" aria-label="Pueblo">${Object.keys(D.nucleos).map((k) => `<option ${k === vecNuc ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select></h2>
+    <div class="vbig"><b>${fmt(fin[1])}</b><span>habitantes en ${fin[0]}${cambio === null ? '' : ` · <em class="${cambio < 0 ? 'down' : 'up'}">${cambio < 0 ? '▼' : '▲'} ${fx(Math.abs(cambio), 0)} % desde ${ini[0]} (${fmt(ini[1])})</em>`}</span></div>
+    ${n.compartido ? `<p class="enota" style="margin:2px 0 6px">El INE no separa ${esc(vecNuc)} de <b>Duratón</b>: estas cifras son las de esa unidad poblacional.</p>` : ''}
+    <div class="vtabs">${[['nuc', 'Este pueblo'], ['mun', 'Municipio'], ['ren', 'Renta'], ['paro', 'Paro'], ['pib', 'PIB']].map(([k, t]) => `<button data-g="${k}" class="${k === vecGraf ? 'on' : ''}">${t}</button>`).join('')}</div>
+    <p class="vgt">${esc(g[0])} · ${g[1][0][0]}–${g[1][g[1].length - 1][0]}</p>${vecChart(g[1], g[2])}
+    <div class="egrid vgrid">
+      ${e24 ? `<div><b>${fmt(e24.m14)} <small>(${pct1(e24.m14, e24.tot)})</small></b><span>Menores de 15 años (2024)</span></div>
+      <div><b>${fmt(e24.m65)} <small>(${pct1(e24.m65, e24.tot)})</small></b><span>Mayores de 64 años (2024)</span></div>` : ''}
+      ${x25 ? `<div><b>${fmt(x25.ext)} <small>(${pct1(x25.ext, x25.tot)})</small></b><span>Extranjeros (2025)</span></div>` : ''}
+      ${hm ? `<div><b>${fmt(hm.h)} / ${fmt(hm.m)}</b><span>Hombres / mujeres (${ult})</span></div>` : ''}
+    </div>
+    <h3 class="vh">Datos del municipio de Sepúlveda <small>(no existen por pueblo)</small></h3>
+    <div class="egrid vgrid">
+      <div><b>${fx(M.edad_media[M.edad_media.length - 1][1], 1)} años</b><span>Edad media (${M.edad_media[M.edad_media.length - 1][0]})</span></div>
+      <div><b>${fmt(renF[1])} €</b><span>Renta neta media por persona (${renF[0]}) · ${renI[0]}: ${fmt(renI[1])} €</span></div>
+      <div><b>${fmt(M.renta_hogar[M.renta_hogar.length - 1][1])} €</b><span>Renta neta media por hogar (${M.renta_hogar[M.renta_hogar.length - 1][0]})</span></div>
+      <div><b>${parosUlt.n} parados</b><span>Paro registrado, ${meses[parosUlt.mes]} ${parosUlt.anio} · ≈ ${fx(tasaParo, 1)} % de la población de 15–64</span></div>
+      <div><b>${fx(M.densidad, 1)} hab/km²</b><span>Densidad (${fmt(pobMun)} hab. en ${fx(M.km2, 0)} km²) · España ≈ 97</span></div>
+      <div><b>${fmt(P.pib_pc[P.pib_pc.length - 1][1])} €</b><span>PIB por habitante de la provincia de Segovia (${P.pib_pc[P.pib_pc.length - 1][0]}) <i>no hay PIB municipal</i></span></div>
+      <div><b>${fx(M.ext2025.ext / M.ext2025.tot * 100, 1)} %</b><span>Extranjeros en el municipio (${fmt(M.ext2025.ext)} de ${fmt(M.ext2025.tot)}, 2025)</span></div>
+      <div><b>${fx(M.pct_65[M.pct_65.length - 1][1], 1)} % · ${fx(M.pct_m18[M.pct_m18.length - 1][1], 1)} %</b><span>Mayores de 64 · menores de 18 (${M.pct_65[M.pct_65.length - 1][0]})</span></div>
+    </div>
+    <p class="enota">${ped ? 'En los pueblos con pocos vecinos, un nacimiento o una baja cambia mucho los porcentajes. ' : ''}Población: INE, Nomenclátor del Padrón (a 1 de enero; desde 2024 el INE usa el Censo anual y hay un salto de método). Edad media, renta y Gini: INE, Atlas de renta de los hogares (solo municipal). Paro: SEPE, paro registrado (no es la tasa de paro de la EPA). PIB: INE, Contabilidad Regional, solo provincial. El INE agrupa por 0–14 años en 2024.</p>`;
+  $('#vecmodal').hidden = false;
+  $('#vecsel').onchange = (ev) => abrirVec(ev.target.value);
+  document.querySelectorAll('#vecbody .vtabs button').forEach((b) => (b.onclick = () => abrirVec(null, b.dataset.g)));
+}
+const cerrarVec = () => { $('#vecmodal').hidden = true; };
+$('#vecclose').onclick = cerrarVec;
+$('#vecmodal').addEventListener('click', (ev) => { if (ev.target.id === 'vecmodal') cerrarVec(); });
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') cerrarVec(); });
+function vecEtiquetas(on) {
+  document.body.classList.toggle('vecon', on);
+  document.querySelectorAll('.pueblo').forEach((el) => {
+    const nombre = el.querySelector('span') && el.querySelector('span').textContent, n = vecData && vecData.nucleos[nombre];
+    if (n) el.dataset.pop = n.serie[n.serie.length - 1][1]; else delete el.dataset.pop;
+  });
+}
+document.addEventListener('click', (ev) => {
+  const el = ev.target.closest && ev.target.closest('.pueblo');
+  if (!el || !$('#vec').checked || !vecData) return;
+  const nombre = el.querySelector('span').textContent;
+  if (vecData.nucleos[nombre]) { ev.stopPropagation(); ev.preventDefault(); abrirVec(nombre); }
+}, true);
+$('#vec').onchange = async (ev) => {
+  if (ev.target.checked) {
+    if (!vecData) vecData = await (await fetch('data/vecinos.json')).json();
+    $('#names').checked = true; mostrarPueblos(); vecEtiquetas(true);
+    document.getElementById('layers').hidden = true; document.getElementById('layersbtn').classList.remove('on');
+    abrirVec('Sepúlveda', 'nuc');
+  } else { vecEtiquetas(false); cerrarVec(); }
+};
