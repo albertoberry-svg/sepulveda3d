@@ -1058,3 +1058,19 @@ $('#vec').onchange = async (ev) => {
     abrirVec('Sepúlveda', 'nuc');
   } else { vecEtiquetas(false); cerrarVec(); }
 };
+
+// ---------------------------------------------------------------- contador «sepulvedanos conectados» (Firebase Realtime Database, presencia anónima)
+(async () => {
+  const pill = $('#online'); if (!pill) return;
+  const show = (n) => { pill.hidden = false; $('#onn').textContent = n; $('#onl').textContent = n === 1 ? 'sepulvedano' : 'sepulvedanos'; };
+  if (new URLSearchParams(location.search).get('online') === 'demo') { show(3); return; }
+  const cfg = window.FIREBASE_CONFIG; if (!cfg || !cfg.databaseURL) return;
+  try {
+    const V = '10.14.1', B = `https://www.gstatic.com/firebasejs/${V}/`;
+    const { initializeApp } = await import(B + 'firebase-app.js');
+    const { getDatabase, ref, push, set, onValue, onDisconnect } = await import(B + 'firebase-database.js');
+    const db = getDatabase(initializeApp(cfg)), me = push(ref(db, 'online'));
+    onValue(ref(db, '.info/connected'), (s) => { if (s.val()) { onDisconnect(me).remove(); set(me, true); } });
+    onValue(ref(db, 'online'), (s) => show(Math.max(1, s.size ?? s.numChildren())));
+  } catch (e) { console.warn('contador de conectados no disponible', e); }
+})();

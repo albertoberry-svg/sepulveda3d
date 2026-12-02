@@ -29,6 +29,7 @@
 <body>
 <div id="map"></div>
 
+<div id="online" hidden aria-live="polite"><i></i><span><b id="onn">0</b> <span id="onl">sepulvedanos</span></span></div>
 <div id="title"><div><b>Sepúlveda 3D</b><span>Villa y pedanías de Sepúlveda · Segovia</span></div><button id="infobtn" aria-label="Información sobre esta página">i</button></div>
 <div id="searchbox">
   <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -190,6 +191,7 @@
         <li>Se ofrece <b>«tal cual», sin garantía</b> de exactitud, integridad ni actualización. Puede haber errores (alturas, años, usos o direcciones). <b>No sustituye</b> a una certificación catastral, a un levantamiento topográfico ni a un proyecto técnico, y no debe usarse para decisiones legales, urbanísticas, de compraventa o de seguros.</li>
         <li>El autor <b>no se hace responsable</b> de los daños o perjuicios derivados de su uso ni del contenido de servicios de terceros enlazados o cargados en directo (Catastro, OpenStreetMap, IGN, Wikimedia, Google).</li>
         <li>Los modelos descargables se ceden con la misma atribución: «Fuente: Dirección General del Catastro, CC BY 4.0; OpenStreetMap, ODbL». Cualquier uso comercial debe revisar las licencias de cada fuente.</li>
+        <li><b>Contador de conectados:</b> la etiqueta verde cuenta cuántas personas tienen abierto el mapa en este momento. Solo se guarda una marca anónima mientras la página está abierta (sin nombre, sin dirección IP y sin cookies) y se borra al cerrarla. Se usa Firebase (Google) como servicio técnico.</li>
         <li><b>Privacidad y cookies:</b> el mapa funciona sin cookies. <b>Solo si lo aceptas</b> en el aviso inicial, se activa <b>Microsoft Clarity</b>, una herramienta de analítica que usa cookies propias (<code>_clck</code>, <code>_clsk</code>, <code>CLID</code>, <code>MUID</code>) y registra de forma anónima cómo se usa la página (clics, desplazamientos, movimientos del ratón y capturas de pantalla de la sesión; los textos que escribes, como el buscador, se enmascaran) para mejorarla. Clarity es de Microsoft, que actúa como encargado del tratamiento y puede tratar los datos en EE. UU. Si lo rechazas, no se carga nada de Clarity. Puedes cambiar de opinión cuando quieras: <a href="#" id="cookreset">cambiar mi elección de cookies</a>. Los enlaces al estudio llevan una marca de origen para saber que vienes de este mapa. Al cargar el mapa y las capas, tu navegador se conecta directamente a servicios externos (OpenStreetMap, IGN, Junta de Castilla y León, FEGA, Wikimedia, Catastro…), que pueden registrar tu dirección IP según sus propias políticas. El botón «Sugerencias» es opcional: abre tu aplicación de correo con un mensaje preparado; si lo envías, el autor recibirá tu dirección de correo y el texto que escribas, solo para atender tu comentario. No incluyas datos sensibles; puedes pedir que se borre tu mensaje.</li>
         <li><b>Derechos reservados:</b> el diseño, los textos y el código de esta página están protegidos. No se autoriza copiarlos ni usarlos para entrenar, alimentar o instruir sistemas de inteligencia artificial (reserva expresa de los derechos de minería de textos y datos, art. 4.3 de la Directiva (UE) 2019/790). Los datos de las fuentes públicas citadas conservan sus propias licencias.</li>
       </ul>
@@ -216,6 +218,7 @@
 </div>
 
 <script src="vendor/maplibre-gl.js"></script>
-<script type="module" src="app.js?v=20261202z"></script>
+<script src="firebase-config.js"></script>
+<script type="module" src="app.js?v=20261202o"></script>
 </body>
 </html>
