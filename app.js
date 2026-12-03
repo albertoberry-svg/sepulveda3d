@@ -271,6 +271,7 @@ async function select(rc, fly_, pid) {
   renderComercios(rc, info);
   renderRehab(info);
   $('#fsede').href = info.sede;
+  cargarParque().then(() => { if (selectedRc === rc && info === inf) $('#fparque').innerHTML = parqueHtml(rc); });
   $('#fstreet').href = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${info.lat},${info.lon}`;
   $('#ficha').classList.add('open'); document.body.classList.add('fopen');
   if (!preview) preview = makeViewer($('#fpreview'), { rotate: true });
@@ -1089,15 +1090,17 @@ $('#vec').onchange = async (ev) => {
 })();
 
 // ---------------------------------------------------------------- parcelas catastrales (Catastro INSPIRE CadastralParcels; pipeline/parcelas.py)
-const PARC = { by: new Map(), list: [], ready: null, rus: null };
+const PARC = { by: new Map(), list: [], ready: null, rus: null, park: null, pk: null };
+const cargarParque = () => PARC.pk || (PARC.pk = fetch('data/parque.json?v=20261203k').then((r) => (r.ok ? r.json() : null)).catch(() => null).then((d) => { if (!d) PARC.pk = null; return (PARC.park = d); }));
 const anillo = (f) => { // anillo exterior mayor de la parcela
   const g = f.geometry, rs = g.type === 'Polygon' ? [g.coordinates[0]] : g.coordinates.map((c) => c[0]);
   const A = (r) => Math.abs(r.reduce((t, a, i) => { const b = r[(i + 1) % r.length]; return t + a[0] * b[1] - b[0] * a[1]; }, 0));
   return rs.reduce((a, b) => (A(b) > A(a) ? b : a));
 };
 const cargarParcelas = () => PARC.ready || (PARC.ready = Promise.all([
-  fetch('data/parcelas.geojson?v=20261203j').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }),
-  fetch('data/rustico.json?v=20261203j').then((r) => (r.ok ? r.json() : null)).catch(() => null),
+  fetch('data/parcelas.geojson?v=20261203k').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }),
+  fetch('data/rustico.json?v=20261203k').then((r) => (r.ok ? r.json() : null)).catch(() => null),
+  cargarParque(),
 ]).then(([d, rus]) => {
   PARC.rus = rus;
   d.features.forEach((f) => PARC.by.set(f.properties.rc, f)); PARC.list = d.features.map((f) => f.properties); return d;
@@ -1130,6 +1133,15 @@ const categoriasHtml = (a) => {
   if (a.c >= 5) li.push(`<li><b>${a.c} % rústico común.</b> ${COMUN_SI} <small>Ley 5/1999 art. 23 y Reglamento de Urbanismo arts. 56, 57 y 59</small></li>`);
   return li.length ? `<h5>Qué admite cada parte de la parcela</h5><ul class="rcats">${li.join('')}</ul>${a.cats.reduce((t, x) => t + x[1], a.c) > 102 ? '<p class="enota">Las protecciones se solapan, por eso suman más del 100 %. Donde se solapan manda la más restrictiva.</p>' : ''}` : '';
 };
+// aviso del Parque Natural de las Hoces del Río Duratón (Ley 5/1989); datos: pipeline/parque.py -> [% en el Parque, % en la franja de 400 m]
+const parqueHtml = (rc) => {
+  const v = PARC.park?.[rc]; if (!v) return '';
+  const [pq, fr] = v, p = PARC.by.get(rc), urb = p ? !p.properties.r : !/^40227A/.test(rc);
+  const li = ['<li><b>Casi todo necesita autorización.</b> Salvo los usos agrícolas y ganaderos tradicionales compatibles, cualquier actuación requiere permiso de la Consejería de Medio Ambiente, con informe previo de la Junta Rectora; puede exigir estudio de impacto ambiental. En todo el Parque se prohíben el fuego fuera de los lugares señalados, la acampada libre y los vertidos. <small>Art. 3.2 y 3.3</small></li>'];
+  if (fr >= 3) li.push(`<li><b>${fr >= 95 ? 'Está' : `Un ${fr} % está`} en la franja de 400 m del río (especial protección).</b> Se prohíben los movimientos de tierras o extracciones que modifiquen el terreno, los anuncios y vallas publicitarias, la caza y los barcos a motor. También los tendidos aéreos, los caminos nuevos y lo que rompa el paisaje, salvo que sean necesarios para gestionar el Parque y se aprueben. <small>Arts. 2.2, 3.1 y 3.4 · Franja calculada desde el eje del cauce: es aproximada</small></li>`);
+  li.push('<li><b>Si se vende, la Junta tiene preferencia.</b> Tanteo (3 meses) y retracto (1 año) en las transmisiones onerosas de terrenos del interior del Parque. Hay que notificárselo: sin eso no se inscribe en el Registro de la Propiedad. <small>Art. 7.3</small></li>');
+  return `<div class="pver parq"><b>${pq >= 95 ? 'Dentro del' : `Un ${pq} % está dentro del`} Parque Natural de las Hoces del Río Duratón</b><ul class="rcats">${li.join('')}</ul>${urb || pq < 95 ? `<p class="enota">${urb ? 'El Catastro la da como urbana. ' : ''}Confirma con la Junta o el Ayuntamiento por dónde pasa exactamente el límite y si estas reglas afectan a tu parcela.</p>` : ''}<p class="enota"><a target="_blank" rel="noopener" href="https://www.boe.es/buscar/act.php?id=BOE-A-1989-17980">Ley 5/1989 (BOE) ↗</a> · Límite según la Junta. El nuevo plan de ordenación del Parque (PORN) no está aprobado.</p></div>`;
+};
 const buscarParcela = (q) => { // por referencia catastral o «polígono N parcela M»
   const t = norm(q.trim()), rc = t.replace(/\s/g, '').toUpperCase();
   if (rc.length >= 14 && PARC.by.has(rc.slice(0, 14))) return [PARC.by.get(rc.slice(0, 14)).properties];
@@ -1140,7 +1152,7 @@ const buscarParcela = (q) => { // por referencia catastral o «polígono N parce
 // ---------------------------------------------------------------- simulador urbanístico (NN.SS. de Sepúlveda, 1998)
 (() => {
   let U = null, existente = null, parc = {}, dirty = {}, st = null, side = -1, last = null, curSim = null;
-  const load = async () => U || (U = await (await fetch('data/urbanismo.json?v=20261203j')).json());
+  const load = async () => U || (U = await (await fetch('data/urbanismo.json?v=20261203k')).json());
   const m2 = (n) => `${fmt(Math.round(n))} m²`;
   const cell = (k, v) => `<div><span>${k}</span><b>${v}</b></div>`;
   const zonaPorCalle = (e) => {
@@ -1328,7 +1340,7 @@ const buscarParcela = (q) => { // por referencia catastral o «polígono N parce
       if (e.n !== 'Sepúlveda') { modo = 'ped'; conf = 'a'; }
       else { const r = zonaPorCalle(e); if (r) { modo = 'z'; id = r[0]; conf = r[1]; } else { const z = ZR[e.rc] ? ZR[e.rc].z : zonaCercana(e); if (z && z !== 'ped') { modo = 'z'; id = z; conf = 'v'; } } }
     }
-    if (!modo) { out.innerHTML = e ? `<p class="uzone"><b>${donde}</b><small>No he podido deducir su zona con seguridad. Elígela arriba (la zona de cada parcela figura en los planos de las Normas).</small></p>${/r[uú]stico/i.test(e.clas || '') ? `<div class="uwarn">⚠️ La Junta clasifica el centro de esta parcela como <b>${esc(e.clas)}</b>. Si es así, elige arriba una de las opciones de «Suelo rústico».</div>` : ''}` : '<p class="enota">Escribe una referencia catastral o una calle, o elige directamente una zona.</p>'; return; }
+    if (!modo) { out.innerHTML = e ? `<p class="uzone"><b>${donde}</b><small>No he podido deducir su zona con seguridad. Elígela arriba (la zona de cada parcela figura en los planos de las Normas).</small></p>${/r[uú]stico/i.test(e.clas || '') ? `<div class="uwarn">⚠️ La Junta clasifica el centro de esta parcela como <b>${esc(e.clas)}</b>. Si es así, elige arriba una de las opciones de «Suelo rústico».</div>` : ''}${q.trim().length >= 14 || buscarParcela(q).length ? parqueHtml(e.rc) : ''}` : '<p class="enota">Escribe una referencia catastral o una calle, o elige directamente una zona.</p>'; return; }
     const esRc = !!e && (q.trim().length >= 14 || buscarParcela(q).length > 0); const rus = modo === 'r' && e && e.r ? analizaRustico(e, id) : null; last = { modo, id, S, F, e, rus, p: esRc ? parc[e.rc] : null };
     const confTxt = { a: ['', 'Zona deducida por la calle (fiabilidad alta)'], m: ['m', 'Zona deducida por la calle (fiabilidad media: confírmala)'], u: ['', 'Zona elegida por ti'], v: ['n', 'Zona deducida por vecindad (fiabilidad baja: confírmala pinchando en el mapa)'], d: ['n', e && e.r ? `Banda estimada: el centro de la parcela está a ${fmt(e.du)} m del suelo urbano (fiabilidad baja)` : ''] }[conf] || ['', ''];
     const chip = `<span class="uconf ${confTxt[0]}">${conf === 'm' ? 'Media' : conf === 'u' ? 'Elegida' : conf === 'v' || conf === 'd' ? 'Baja' : 'Alta'}</span>`;
@@ -1367,8 +1379,10 @@ const buscarParcela = (q) => { // por referencia catastral o «polígono N parce
       if (!e.r && e.nd > 150) avisos.push(`Está a ${fmt(e.nd)} m de los edificios del núcleo: puede quedar fuera del suelo urbano de las Normas.`);
     }
     h += `<div class="uzone"><span class="ulabel ${conf === 'u' ? 'e' : ''}">${conf === 'u' ? 'Zona elegida' : 'Zona detectada'}</span><b>${esc(titulo)}${chip}</b><small>${art}${confTxt[1] ? ' · ' + confTxt[1] : ''}</small></div>${ex}`;
-    if (rus) h += veredictoHtml(rus) + categoriasHtml(rus);
+    const pk = esRc ? parqueHtml(e.rc) : '';
+    if (rus) h += veredictoHtml(rus) + pk + categoriasHtml(rus);
     else if (modo === 'r') h += veredictoHtml({ tipo: 'vinc', titulo: 'En rústico no cabe una vivienda aislada «suelta»', txt: 'Solo puede autorizarse la que sea necesaria para otro uso admitido, y nunca en suelo protegido. Pon la referencia catastral para saber qué protección tiene.' });
+    if (!rus) h += pk;
     if (grid) h += `<div class="egrid">${grid}</div>`;
     curSim = simular(); if (curSim) { h += volHtml(curSim); est = ''; } else if (modo !== 'x' && modo !== 'r' && !(last.p)) h += '<p class="enota">💡 Con la <b>referencia catastral</b> (o desde la ficha de un edificio) dibujo tu parcela y el volumen máximo en 3D, aquí mismo.</p>';
     if (est) h += `<div class="uest">${est} <span style="color:var(--mut)">Cálculo teórico máximo.</span></div>`;
@@ -1425,6 +1439,7 @@ $('#layreset').onclick = () => {
 const PSEL = '#e8a317';
 function marcarParcela(rc) { ['par-sel-fill', 'par-sel'].forEach((l) => { if (map.getLayer(l)) map.setFilter(l, ['==', ['get', 'rc'], rc || '']); }); }
 function fichaModo(parcela) {
+  $('#fparque').innerHTML = '';
   $('#ficha').classList.toggle('parc', parcela);
   $('#ficha header span').textContent = parcela ? 'Ficha de parcela' : 'Ficha de edificio';
   $('#furb small').textContent = parcela ? 'Abre el simulador urbanístico con esta parcela' : 'Abre el simulador urbanístico con este edificio';
@@ -1480,9 +1495,9 @@ async function selectParcel(rc, fly_) {
   let veredicto = '';
   if (p.r) {
     const x = analizaRustico(p);
-    veredicto = veredictoHtml(x) + categoriasHtml(x) + `<p class="enota">Categoría calculada sobre toda la parcela con las capas de la Junta (planeamiento y patrimonio). Orientativo.</p>`;
+    veredicto = veredictoHtml(x) + parqueHtml(rc) + categoriasHtml(x) + `<p class="enota">Categoría calculada sobre toda la parcela con las capas de la Junta (planeamiento y patrimonio). Orientativo.</p>`;
   } else if (!p.e) veredicto = '<div class="pver"><b>Solar sin edificio en el Catastro</b><span>Abre el simulador para ver plantas, fondo y volumen máximo según su zona.</span></div>';
-  if (!p.r) veredicto += '<div class="pver no" id="pcontra" hidden><b>Ojo: la Junta lo clasifica como suelo rústico</b><span>El Catastro la considera urbana, pero en el punto central el planeamiento recogido por la Junta dice rústico. Confírmalo en el Ayuntamiento antes de dar nada por edificable.</span></div>';
+  if (!p.r) veredicto += parqueHtml(rc) + '<div class="pver no" id="pcontra" hidden><b>Ojo: la Junta lo clasifica como suelo rústico</b><span>El Catastro la considera urbana, pero en el punto central el planeamiento recogido por la Junta dice rústico. Confírmalo en el Ayuntamiento antes de dar nada por edificable.</span></div>';
   await cargarSubastas();
   if (selectedRc !== rc) return;
   $('#fparc').innerHTML = `${bloqueSubasta(rc)}${veredicto}
@@ -1538,7 +1553,7 @@ map.on('load', () => { if (map.getLayer('pts')) initParcelas(); else map.once('i
 
 // ---------------------------------------------------------------- subastas municipales (data/subastas.json, lista manual)
 let SUBASTAS = [], subastasListas = null;
-const cargarSubastas = () => subastasListas || (subastasListas = fetch('data/subastas.json?v=20261203j').then((r) => (r.ok ? r.json() : [])).then((d) => (SUBASTAS = d)).catch(() => []));
+const cargarSubastas = () => subastasListas || (subastasListas = fetch('data/subastas.json?v=20261203k').then((r) => (r.ok ? r.json() : [])).then((d) => (SUBASTAS = d)).catch(() => []));
 const diasPlazo = (s) => { const h = new Date(); return Math.round((new Date(`${s.hasta}T00:00:00`) - new Date(h.getFullYear(), h.getMonth(), h.getDate())) / 86400000); };
 const textoPlazo = (d) => (d < 0 ? 'Plazo cerrado' : d === 0 ? 'Último día' : d === 1 ? 'Queda 1 día' : `Quedan ${d} días`);
 function bloqueSubasta(rc) {

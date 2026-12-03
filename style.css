@@ -343,3 +343,4 @@ body.fopen .submk span small{display:none}
 .subasta .plnk{font-size:13.5px;margin:8px 0}
 
 .pver+h5,#fparc .rcats{margin-top:4px}.rcats{padding-left:18px;font-size:12.5px;line-height:1.45}.rcats li{margin:6px 0}.rcats small{display:block;color:var(--mut);font-size:11px}
+.pver.parq{border-left-color:#3f7a3a}.pver.parq .rcats{margin:6px 0}.pver.parq .enota{margin:6px 0 0}
