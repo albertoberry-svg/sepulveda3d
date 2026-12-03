@@ -975,7 +975,7 @@ function elegirCookies(v) {
 /* Fila inferior: --rowb = distancia del borde inferior a la fila de botones Centrar/Cobertura/Capas (para alinear Orientar, 2D, zoom y Compartir) */
 (function () {
   const home = document.getElementById('home'); if (!home) return;
-  const set = () => { const r = home.getBoundingClientRect(); if (r.height) document.documentElement.style.setProperty('--rowb', Math.round(innerHeight - r.bottom) + 'px'); };
+  const set = () => { const r = home.getBoundingClientRect(); if (r.height) document.documentElement.style.setProperty('--rowb', Math.round(document.documentElement.clientHeight - r.bottom) + 'px'); };
   set(); addEventListener('resize', set); addEventListener('load', set); addEventListener('orientationchange', () => setTimeout(set, 250));
   const f = document.getElementById('firma');
   if (f) { const im = f.querySelector('img'); if (im) im.addEventListener('load', set); if (window.ResizeObserver) new ResizeObserver(set).observe(f); }

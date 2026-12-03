@@ -354,3 +354,7 @@ body.fopen .submk span small{display:none}
 .capwin header{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;padding:14px 16px 8px;border-bottom:1px solid var(--line)}.capwin header b{font-size:15.5px}
 .capwin header button{border:0;background:none;font-size:24px;line-height:1;color:var(--mut);cursor:pointer}
 .capbody{padding:4px 16px 14px}.capbody h6{margin:10px 0 2px;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--acc)}.capbody p{margin:0;font-size:13.5px;line-height:1.45}
+/* que la ficha oculta (desplazada fuera) no ensanche la página en móvil */
+body{position:relative}
+/* el hueco vacío de la fila inferior no debe tapar Orientar, 2D y el zoom */
+#dock{pointer-events:none}#dock>*{pointer-events:auto}
