@@ -1,0 +1,44 @@
+[{
+ "rc": "7324508VL3772S",
+ "rc20": "7324508VL3772S0001BA",
+ "titulo": "Subasta municipal de solar urbano",
+ "hasta": "2026-12-10",
+ "precio": "34.215,44 €",
+ "resumen": "El Ayuntamiento de Sepúlveda vende en subasta pública al alza un bien patrimonial de suelo urbano sin destino actual. Gana la oferta de precio más alto.",
+ "claves": [
+  ["Precio mínimo de licitación", "34.215,44 € (impuestos aparte)"],
+  ["Plazo para ofertar", "Hasta el 10/12/2026, según el tablón de la sede electrónica"],
+  ["Garantía provisional", "3 %: 1.026,46 € (se descuenta del precio al adjudicatario)"],
+  ["Apertura de ofertas", "Primer miércoles hábil tras el plazo (previsiblemente el 16/12/2026, calculado)"]
+ ],
+ "bien": [
+  ["Dirección", "Camino Vado 4 (D)"],
+  ["Clasificación", "Suelo urbano · bien patrimonial"],
+  ["Superficie", "218 m²"],
+  ["Referencia catastral", "7324508VL3772S0001BA"],
+  ["Registro de la Propiedad", "Finca 7643 · CRU 40009000165106"],
+  ["Cargas", "Libre de cargas"],
+  ["Título", "Posesión inmemorial"],
+  ["Linderos", "Frente: Camino Vado · Espalda: Camino Vado 6 (A) · Izquierda: Camino Vado 6 · Derecha: Camino Vado 4"],
+  ["Valor catastral", "28.943,05 €"]
+ ],
+ "pasos": [
+  "Presentar la oferta en el Ayuntamiento (Plaza del Trigo 1, de 9:00 a 14:00). Una sola oferta por licitador.",
+  "Por correo postal vale si se envía dentro de plazo y se avisa por correo a secretaria@sepulveda.es o info@sepulveda.es con el resguardo de Correos.",
+  "Sobre A (documentación): DNI compulsado o documentos de la sociedad y representación, resguardo de la garantía y declaración responsable de no estar en prohibición de contratar.",
+  "Sobre B (oferta económica): según el modelo del pliego.",
+  "Garantía: transferencia a la cuenta municipal que indica el pliego, aval o seguro de caución. Se devuelve a quien no resulte adjudicatario.",
+  "En caso de empate: nueva oferta en sobre cerrado y, si persiste, sorteo."
+ ],
+ "despues": [
+  "El mejor licitador acredita en 10 días estar al corriente con Hacienda y la Seguridad Social.",
+  "El precio se paga por transferencia antes de firmar la escritura.",
+  "Escritura, impuestos, anuncios y demás gastos del expediente van a cargo del comprador.",
+  "La venta queda en suspenso hasta la dación de cuenta o autorización de la Diputación de Segovia."
+ ],
+ "enlaces": [
+  ["Anuncio en la web del Ayuntamiento", "https://www.sepulveda.es/actualidad-municipal/-/asset_publisher/hr5A/content/subasta-para-la-enajenaci%C3%B3n-de-bien-patrimonial-suelo-urbano?p_r_p_assetEntryId=20833162"],
+  ["Pliego de condiciones (sede electrónica)", "https://sepulveda.sedelectronica.es/preview-document/36ddff1f-e444-4ea4-aa40-b6ac2697154a"]
+ ],
+ "consultado": "3/12/2026"
+}]
