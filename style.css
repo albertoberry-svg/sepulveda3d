@@ -344,3 +344,13 @@ body.fopen .submk span small{display:none}
 
 .pver+h5,#fparc .rcats{margin-top:4px}.rcats{padding-left:18px;font-size:12.5px;line-height:1.45}.rcats li{margin:6px 0}.rcats small{display:block;color:var(--mut);font-size:11px}
 .pver.parq{border-left-color:#3f7a3a}.pver.parq .rcats{margin:6px 0}.pver.parq .enota{margin:6px 0 0}
+.capi{flex:none;width:19px;height:19px;border-radius:50%;border:1.5px solid var(--acc);background:#fff;color:var(--acc);padding:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.capi::before{content:"i";font:italic 700 12px/1 Georgia,serif}.capi:hover,.capi:focus-visible{background:var(--acc);color:#fff}
+.chk .capi{margin-left:auto}
+#modes button{position:relative;padding-left:5px;padding-right:20px;line-height:1.2}
+#modes .capi{position:absolute;right:3px;top:50%;margin-top:-8px;width:16px;height:16px;border-width:1px}#modes .capi::before{font-size:10.5px}
+#capmodal{position:fixed;inset:0;background:rgba(30,22,18,.55);z-index:40;display:flex;align-items:center;justify-content:center;padding:14px}#capmodal[hidden]{display:none}
+.capwin{background:#fff;border-radius:14px;box-shadow:var(--sh);width:min(420px,100%);max-height:100%;overflow:auto}
+.capwin header{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;padding:14px 16px 8px;border-bottom:1px solid var(--line)}.capwin header b{font-size:15.5px}
+.capwin header button{border:0;background:none;font-size:24px;line-height:1;color:var(--mut);cursor:pointer}
+.capbody{padding:4px 16px 14px}.capbody h6{margin:10px 0 2px;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--acc)}.capbody p{margin:0;font-size:13.5px;line-height:1.45}
