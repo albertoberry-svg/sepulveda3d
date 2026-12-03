@@ -1096,8 +1096,8 @@ const anillo = (f) => { // anillo exterior mayor de la parcela
   return rs.reduce((a, b) => (A(b) > A(a) ? b : a));
 };
 const cargarParcelas = () => PARC.ready || (PARC.ready = Promise.all([
-  fetch('data/parcelas.geojson?v=20261203i').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }),
-  fetch('data/rustico.json?v=20261203i').then((r) => (r.ok ? r.json() : null)).catch(() => null),
+  fetch('data/parcelas.geojson?v=20261203j').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }),
+  fetch('data/rustico.json?v=20261203j').then((r) => (r.ok ? r.json() : null)).catch(() => null),
 ]).then(([d, rus]) => {
   PARC.rus = rus;
   d.features.forEach((f) => PARC.by.set(f.properties.rc, f)); PARC.list = d.features.map((f) => f.properties); return d;
@@ -1107,27 +1107,27 @@ const cargarParcelas = () => PARC.ready || (PARC.ready = Promise.all([
 const RMIN = { banda50: 900, banda100: 1500, rural: 60000 };
 const bandaDe = (du) => (du <= 50 ? 'banda50' : du <= 100 ? 'banda100' : 'rural');
 const CATR = {
-  n: { nom: 'protección natural', art: 'NN.SS. art. 5.3.2 (protección ecológica)', si: 'Cultivos de huerta y arbóreos; usos científicos, culturales y recreativos para estudiar y disfrutar la naturaleza (campamentos y refugios solo en zonas adecuadas). Siempre con informe previo favorable de Naturaleza y Patrimonio.', no: 'La vivienda no está entre los usos admitidos.' },
-  p: { nom: 'protección cultural', art: 'Plan Especial arts. 145-150 y Modificación 2014-01 (anexo B.8)', si: 'Con autorización: casetas, miradores o mesas interpretativas de uso cultural público (máx. 25 m²), rehabilitar construcciones tradicionales para su uso anterior o público, restaurar la muralla y adecuar sendas.', no: 'La ordenanza prohíbe todos los demás usos, incluida la vivienda nueva.' },
-  i: { nom: 'protección de infraestructuras', art: 'NN.SS. art. 5.3.3.B (protección de carreteras)', si: 'En la franja de carreteras: solo arbolado y plantaciones. Otras infraestructuras tienen sus propias servidumbres.', no: 'No se permite edificar.' },
+  n: { nom: 'protección natural', art: 'NN.SS. art. 5.3.2 (protección ecológica) y Reglamento de Urbanismo art. 64', si: 'Cultivos de huerta y arbóreos; usos científicos, culturales y recreativos para estudiar y disfrutar la naturaleza (campamentos y refugios solo en zonas adecuadas). Siempre con informe previo favorable de Naturaleza y Patrimonio.', no: 'La vivienda aislada no está admitida; el Reglamento de Castilla y León también la prohíbe.' },
+  p: { nom: 'protección cultural', art: 'Plan Especial arts. 145-150, Modificación 2014-01 (anexo B.8) y Reglamento art. 64 bis', si: 'Con autorización: casetas, miradores o mesas interpretativas de uso cultural público (máx. 25 m²), rehabilitar construcciones tradicionales para su uso anterior o público, restaurar la muralla y adecuar sendas.', no: 'La ordenanza prohíbe todos los demás usos, incluida la vivienda nueva.' },
+  i: { nom: 'protección de infraestructuras', art: 'NN.SS. art. 5.3.3.B (protección de carreteras) y Reglamento art. 63', si: 'En la franja de carreteras: solo arbolado y plantaciones. Otras infraestructuras tienen sus propias servidumbres.', no: 'No se permite edificar.' },
+  b: { nom: 'entorno de un Bien de Interés Cultural', art: 'Ley 5/1999, disposición transitoria 3ª.1.g, y Reglamento art. 64 bis', si: 'Se aplica el régimen de protección cultural (entorno delimitado o, si no lo hay, franja de 50 m): usos sin construir y, con autorización e informe de Patrimonio, explotación agraria, rehabilitación y otros muy tasados. Confirma el alcance con Patrimonio.', no: 'La vivienda aislada está prohibida.' },
   e: { nom: 'protección especial (cementerio)', art: 'Plan Especial arts. 151-152', si: 'Enterramientos, restauración y obras en el cementerio.', no: 'No se permiten otros usos.' },
 };
-const COMUN_SI = 'Con autorización: usos agropecuarios (el ganado estabulado, lejos del pueblo), ocio y cultura, acampada en lugares señalados, minería y vertederos autorizados y, excepcionalmente, industria justificada.';
-// devuelve el veredicto de una parcela rústica: tipo = no | peq | duda | urb | sin
+const COMUN_SI = 'Sin construir: usos agrícolas, ganaderos, forestales, culturales, deportivos, recreativos o turísticos. Construcciones de la explotación agraria o ganadera: licencia y permisos sectoriales. Con autorización de la Comunidad: rehabilitar o ampliar lo existente, usos de interés público, minería y vivienda solo si es necesaria para otro de estos usos.';
+// devuelve el veredicto de una parcela rústica: tipo = no | vinc | urb | sin. En rústico nunca cabe una vivienda aislada «suelta» (Ley 5/1999 art. 23.2.e).
 function analizaRustico(p, banda = bandaDe(p.du)) {
   const v = PARC.rus?.[p.rc], min = RMIN[banda];
-  if (!v || v.slice(0, 6).reduce((t, x) => t + x, 0) < 50) return { tipo: 'sin', cats: [], c: 0, min, titulo: 'Rústico: categoría sin confirmar', txt: 'No tengo la categoría oficial de esta parcela, así que no puedo decir si cabe algo. Pide consulta urbanística al Ayuntamiento.' };
-  const [c, n, pc, inf, es, u, ch] = v, cats = [['n', n], ['p', pc], ['i', inf], ['e', es]].filter((x) => x[1] >= 3).sort((a, b) => b[1] - a[1]);
+  if (!v || v.slice(0, 6).reduce((t, x) => t + x, 0) + (v[7] || 0) < 50) return { tipo: 'sin', cats: [], c: 0, min, titulo: 'Rústico: categoría sin confirmar', txt: 'No tengo la categoría oficial de esta parcela. En rústico no cabe una vivienda aislada que no sea necesaria para otro uso; pide consulta urbanística.' };
+  const [c, n, pc, inf, es, u, ch, bic = 0] = v, cats = [['n', n], ['p', pc], ['b', bic], ['i', inf], ['e', es]].filter((x) => x[1] >= 3).sort((a, b) => b[1] - a[1]);
   const nombres = cats.map(([k, x]) => `${Math.min(x, 100)} % ${CATR[k].nom}`).join(', '), r = { cats, c: Math.min(c, 100), ch, u, min, areaC: Math.round(p.a * Math.min(c, 100) / 100) };
   if (u >= 50) return { ...r, tipo: 'urb', titulo: 'Catastro y planeamiento no coinciden', txt: `El Catastro la da como rústica, pero la Junta sitúa el ${u} % en suelo urbano o urbanizable. No des nada por hecho sin consulta en el Ayuntamiento.` };
   if (c < 5) return { ...r, tipo: 'no', titulo: 'No se puede construir una vivienda nueva', txt: `Es suelo rústico y está protegido (${nombres || 'sin parte de rústico común'}). Solo caben los usos que se indican, nunca como derecho.` };
-  if (p.a < min) return { ...r, tipo: 'peq', titulo: 'No se puede construir una vivienda nueva', txt: `Es suelo rústico y no llega a la parcela mínima: hacen falta ${fmt(min)} m² y tiene ${fmt(p.a)} m².` };
-  return { ...r, tipo: 'duda', titulo: 'Sin derecho a edificar: vivienda solo si la autorizan', txt: `Cumple la superficie mínima, pero en rústico eso no basta: hace falta autorización y que no haya riesgo de formar núcleo de población.${c < 95 ? ` Además solo el ${r.c} % (≈ ${fmt(r.areaC)} m²) es rústico común sin protección${nombres ? `; el resto: ${nombres}` : ''}.` : ''}` };
+  return { ...r, tipo: 'vinc', titulo: 'No cabe una vivienda aislada «suelta»', txt: `En rústico solo puede autorizarse una vivienda que sea necesaria para otro uso admitido (por ejemplo, una explotación ganadera), y la autoriza la Comunidad, no el Ayuntamiento. Tener mucha superficie no basta.${c < 95 ? ` Además, eso solo valdría en el ${r.c} % (≈ ${fmt(r.areaC)} m²) de rústico común${nombres ? `; el resto: ${nombres}` : ''}.` : ''}` };
 }
-const veredictoHtml = (a) => `<div class="pver ${a.tipo === 'no' || a.tipo === 'peq' ? 'no' : ''}"><b>${a.titulo}</b><span>${a.txt}</span></div>`;
+const veredictoHtml = (a) => `<div class="pver ${a.tipo === 'no' || a.tipo === 'vinc' ? 'no' : ''}"><b>${a.titulo}</b><span>${a.txt}</span></div>`;
 const categoriasHtml = (a) => {
   const li = a.cats.map(([k, x]) => `<li><b>${Math.min(x, 100)} % ${CATR[k].nom}.</b> ${CATR[k].si} <b>${CATR[k].no}</b> <small>${CATR[k].art}${k === 'p' && a.ch < 3 ? ' · Está fuera del Conjunto Histórico: confirma en el Ayuntamiento qué ordenanza cultural le toca.' : ''}</small></li>`);
-  if (a.c >= 5) li.push(`<li><b>${a.c} % rústico común.</b> ${COMUN_SI} <small>NN.SS. art. 5.3.4</small></li>`);
+  if (a.c >= 5) li.push(`<li><b>${a.c} % rústico común.</b> ${COMUN_SI} <small>Ley 5/1999 art. 23 y Reglamento de Urbanismo arts. 56, 57 y 59</small></li>`);
   return li.length ? `<h5>Qué admite cada parte de la parcela</h5><ul class="rcats">${li.join('')}</ul>${a.cats.reduce((t, x) => t + x[1], a.c) > 102 ? '<p class="enota">Las protecciones se solapan, por eso suman más del 100 %. Donde se solapan manda la más restrictiva.</p>' : ''}` : '';
 };
 const buscarParcela = (q) => { // por referencia catastral o «polígono N parcela M»
@@ -1140,7 +1140,7 @@ const buscarParcela = (q) => { // por referencia catastral o «polígono N parce
 // ---------------------------------------------------------------- simulador urbanístico (NN.SS. de Sepúlveda, 1998)
 (() => {
   let U = null, existente = null, parc = {}, dirty = {}, st = null, side = -1, last = null, curSim = null;
-  const load = async () => U || (U = await (await fetch('data/urbanismo.json?v=20261203i')).json());
+  const load = async () => U || (U = await (await fetch('data/urbanismo.json?v=20261203j')).json());
   const m2 = (n) => `${fmt(Math.round(n))} m²`;
   const cell = (k, v) => `<div><span>${k}</span><b>${v}</b></div>`;
   const zonaPorCalle = (e) => {
@@ -1275,7 +1275,7 @@ const buscarParcela = (q) => { // por referencia catastral o «polígono N parce
       if (z.ocup_aislada) { par.ocup = z.ocup_aislada; par.nota = `Ocupación ${z.ocup_aislada} % (vivienda aislada); en adosada llegaría al ${z.ocup_adosada} %.`; }
       else if (par.plantas && !par.fondo) { par.fondo = 12; par.supuesto = 'En esta zona el fondo lo marca el plano de alineaciones: se supone 12 m (valor habitual en el casco).'; }
     } else if (L.modo === 'ped') { par.plantas = U.pedania.plantas; par.alt = U.pedania.alt; par.fondo = U.pedania.fondo; }
-    else { if (L.rus && !(L.rus.tipo === 'duda' && L.rus.c >= 95)) return null; const r = U.rustico[L.id]; par.plantas = r.plantas; par.alt = r.alt; par.ocup = r.ocup; par.lind = r.linderos; if (p.area < r.parcela_min) par.noEdif = `La parcela (${fmt(Math.round(p.area))} m²) no alcanza la mínima de ${fmt(r.parcela_min)} m²: no se podría edificar vivienda.`; }
+    else return null; // en rústico no se dibuja volumen: no hay vivienda aislada que no dependa de otro uso
     if (!par.plantas || par.noEdif) return { poly, par, k, Lf, Dt, env: null, A: 0 };
     let xa = 0, xb = Lf; if (L.F && L.F < Lf - 0.05) { xa = (Lf - L.F) / 2; xb = xa + L.F; }
     let env;
@@ -1287,11 +1287,10 @@ const buscarParcela = (q) => { // por referencia catastral o «polígono N parce
     return { poly, par, k, Lf, Dt, env: env.length > 2 ? env : null, A: env.length > 2 ? areaP(env) : 0 };
   }
   const volHtml = (s) => {
-    const p = last.p, par = s.par; if (par.noEdif) return `<div class="uwarn">⛔ ${par.noEdif}</div>`;
+    const p = last.p, par = s.par;
     if (!s.env) return `<div class="uwarn">En esta zona la norma no fija un volumen que pueda dibujarse (se conserva lo existente o se regula por plano).</div>`;
     const tot = s.A * par.plantas, oc = p.area ? s.A / p.area * 100 : 0, f = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
-    const ru = last.modo === 'r';
-    return `<h5>${ru ? 'Tope teórico de la norma, solo si se autorizase' : 'Volumen máximo sobre tu parcela'}</h5>${ru ? '<p class="enota">No es superficie que tengas derecho a construir: es el límite que no se podría superar.</p>' : ''}<div class="egrid">${cell('Parcela (Catastro)', m2(p.area))}${cell('Máx. por planta', m2(s.A))}${cell('Plantas', par.plantas)}${cell(ru ? 'Máximo teórico' : 'Total construible', '≈ ' + m2(tot))}${cell('Altura total', f(par.alt) + ' m')}${cell('Ocupación del solar', f(oc) + ' %')}</div>
+    return `<h5>Volumen máximo sobre tu parcela</h5><div class="egrid">${cell('Parcela (Catastro)', m2(p.area))}${cell('Máx. por planta', m2(s.A))}${cell('Plantas', par.plantas)}${cell('Total construible', '≈ ' + m2(tot))}${cell('Altura total', f(par.alt) + ' m')}${cell('Ocupación del solar', f(oc) + ' %')}</div>
       ${par.supuesto ? `<p class="enota">⚠️ ${esc(par.supuesto)}</p>` : ''}${par.nota ? `<p class="enota">${esc(par.nota)}</p>` : ''}
       <div id="urbview"></div><p class="enota" style="margin:4px 0 0"><i class="ldot" style="background:#d9382a"></i> Parcela · <i class="ldot" style="background:#A98A5B"></i> Volumen máximo (una tonalidad por planta) · <i class="ldot" style="background:#1a56db"></i> Fachada (lado de la calle). Arrastra para girar.</p>
       <div class="urow"><button id="urbtop" class="outline" style="margin:6px 0">Vista en planta</button><button id="urb3dv" class="outline" style="margin:6px 0">Vista 3D</button></div>
@@ -1355,27 +1354,25 @@ const buscarParcela = (q) => { // por referencia catastral o «polígono N parce
       if (e && /^ds /i.test(e.c) && sel === 'auto') avisos.push('Esta dirección figura como «diseminado»: probablemente está fuera del núcleo urbano, es decir, en <b>suelo rústico</b>. Prueba con la zona «Suelo rústico».');
       notas.push(p.vuelos, 'Estética: ' + p.estetica, p.existentes);
     } else {
-      const r = U.rustico[id], cabe = !rus || rus.tipo === 'duda';
-      titulo = 'Suelo rústico (no urbanizable)'; art = cabe ? `${r.nombre.replace('Suelo no urbanizable: ', 'Distancia: ')} · NN.SS. art. 5.1.1 y ${r.art}` : 'NN.SS. art. 5.1.1: sin aprovechamiento urbanístico';
+      const r = U.rustico[id], cabe = !rus || rus.tipo === 'vinc';
+      titulo = 'Suelo rústico (no urbanizable)'; art = 'NN.SS. art. 5.1.1 · Ley 5/1999 art. 23 · Reglamento de Urbanismo arts. 56-65';
       if (cabe) {
-        grid = cell('Parcela mínima', `${fmt(r.parcela_min)} m²`) + cell('Distancia a linderos', `${r.linderos} m`) + cell('Ocupación máx.', `${String(r.ocup).replace('.', ',')} %`) + cell('Plantas / altura', `${r.plantas} · ${String(r.alt).replace('.', ',')} m`);
-        if (!rus) usos = ['Vivienda aislada, solo con autorización y sin riesgo de núcleo de población', 'Agropecuario, ocio y cultura, acampada autorizada'];
-        notas = [r.txt, ...U.rustico_comun.slice(rus ? 1 : 0)];
-        if (!rus && S && S < r.parcela_min) est = `Con ${fmt(S)} m² <b>no se alcanza la parcela mínima</b> (${fmt(r.parcela_min)} m²): no se podría edificar vivienda.`;
-      } else notas = ['En rústico solo se admiten parcelaciones rústicas; está prohibida la parcelación urbanística.', 'Las construcciones ya existentes no dan derecho a ampliar: cualquier obra necesita licencia y respetar la protección.'];
+        notas = [...U.rustico_comun, `Las Normas de 1998 pedían además, para vivienda a esta distancia del pueblo, parcela mínima de ${fmt(r.parcela_min)} m², ${r.linderos} m a linderos, ocupación ≤ ${String(r.ocup).replace('.', ',')} % y ${r.plantas} planta(s) (art. ${r.art}). Pueden seguir exigiéndose a una vivienda vinculada: confírmalo.${S && S < r.parcela_min ? ` Con ${fmt(S)} m² no llegas.` : ''}`];
+        if (!rus) usos = ['Sin construir: agrícola, ganadero, forestal, cultural, deportivo, recreativo, turístico', 'Con licencia: construcciones de la explotación agraria o ganadera', 'Con autorización de la Comunidad: rehabilitación, usos de interés público y vivienda necesaria para otro uso'];
+      } else notas = ['En rústico solo se admiten parcelaciones rústicas; está prohibida la parcelación urbanística.', 'Lo ya construido no da derecho a una vivienda nueva: cualquier obra necesita licencia y respetar la protección.'];
     }
     if (e && e.r !== undefined) {
-      if (e.r) { const x = rus || analizaRustico(e); if (!rus && x.tipo !== 'duda') avisos.push(`Esta parcela es <b>rústica</b>: ${x.titulo.toLowerCase()}. ${x.txt}`); avisos.push(`Antes de comprar, pide <b>consulta urbanística</b> al Ayuntamiento y mira en la ficha si hay yacimiento (exige estudio arqueológico previo).${x.tipo === 'duda' && e.dm <= 100 && e.du > 100 ? ` Parte de la parcela llega a ${fmt(e.dm)} m del suelo urbano: esa franja podría tener condiciones distintas.` : ''}`); }
+      if (e.r) { const x = rus || analizaRustico(e); if (!rus) avisos.push(`Esta parcela es <b>rústica</b>: ${x.titulo.toLowerCase()}. ${x.txt}`); avisos.push(`Antes de comprar, pide <b>consulta urbanística</b> al Ayuntamiento y mira en la ficha si hay yacimiento (exige estudio arqueológico previo).${x.tipo === 'vinc' && e.dm <= 100 && e.du > 100 ? ` Parte de la parcela llega a ${fmt(e.dm)} m del suelo urbano: esa franja podría tener condiciones distintas.` : ''}`); }
       else if (!e.e) avisos.push('Solar sin edificio en el Catastro, en suelo de naturaleza urbana. Que sea <b>solar edificable</b> (acceso, agua, saneamiento, alineaciones) lo tiene que confirmar el Ayuntamiento.');
       if (!e.r && e.nd > 150) avisos.push(`Está a ${fmt(e.nd)} m de los edificios del núcleo: puede quedar fuera del suelo urbano de las Normas.`);
     }
     h += `<div class="uzone"><span class="ulabel ${conf === 'u' ? 'e' : ''}">${conf === 'u' ? 'Zona elegida' : 'Zona detectada'}</span><b>${esc(titulo)}${chip}</b><small>${art}${confTxt[1] ? ' · ' + confTxt[1] : ''}</small></div>${ex}`;
     if (rus) h += veredictoHtml(rus) + categoriasHtml(rus);
-    else if (modo === 'r') h += veredictoHtml({ tipo: '', titulo: 'En rústico no hay derecho a edificar', txt: 'Las condiciones de abajo solo valen en rústico común sin protección y siempre con autorización. Pon la referencia catastral para saber qué protección tiene.' });
-    if (grid) h += `${rus ? '<h5>Condiciones para pedir autorización de vivienda</h5>' : ''}<div class="egrid">${grid}</div>`;
+    else if (modo === 'r') h += veredictoHtml({ tipo: 'vinc', titulo: 'En rústico no cabe una vivienda aislada «suelta»', txt: 'Solo puede autorizarse la que sea necesaria para otro uso admitido, y nunca en suelo protegido. Pon la referencia catastral para saber qué protección tiene.' });
+    if (grid) h += `<div class="egrid">${grid}</div>`;
     curSim = simular(); if (curSim) { h += volHtml(curSim); est = ''; } else if (modo !== 'x' && modo !== 'r' && !(last.p)) h += '<p class="enota">💡 Con la <b>referencia catastral</b> (o desde la ficha de un edificio) dibujo tu parcela y el volumen máximo en 3D, aquí mismo.</p>';
     if (est) h += `<div class="uest">${est} <span style="color:var(--mut)">Cálculo teórico máximo.</span></div>`;
-    if (rus?.tipo === 'duda' && rus.c < 95) h += '<p class="enota">No dibujo volumen: solo una parte de la parcela es rústico común y hay que situarla sobre el plano de las Normas.</p>';
+    if (modo === 'r') h += '<p class="enota">No dibujo volumen: en rústico no hay una superficie que puedas construir como vivienda.</p>';
     if (usos.length) h += `<h5>Usos permitidos</h5><ul>${usos.map((u) => `<li>${esc(u)}</li>`).join('')}</ul><p class="enota">Prohibidos todos los demás.</p>`;
     avisos.forEach((a) => (h += `<div class="uwarn">⚠️ ${a}</div>`));
     if (notas.length) h += `<h5>Otras condiciones</h5><ul>${notas.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>`;
@@ -1390,7 +1387,7 @@ const buscarParcela = (q) => { // por referencia catastral o «polígono N parce
     existente = ex || null;
     $('#urbbody').innerHTML = `<a class="ufirma ufull" title="Abre la web del estudio en una pestaña nueva" href="https://sebastiangilarquitectos.com/${utm('simulador', 'firma')}" target="_blank" rel="noopener sponsored"><small>Un proyecto de</small><img src="img/marca/logo-horizontal-oscuro.svg" alt="Sebastián Gil Arquitectos" width="230"><em>Ir a la web del estudio ↗</em></a>
       <h4>Simulador urbanístico · ¿qué puedo construir?</h4>
-      <p class="usub">Según las Normas Subsidiarias de Sepúlveda (1998). Pon la referencia catastral o la calle y la superficie de tu parcela.</p>
+      <p class="usub">Según las Normas Subsidiarias de Sepúlveda (1998) y, en rústico, la ley de Castilla y León. Pon la referencia catastral o la calle y la superficie de tu parcela.</p>
       <label for="urbq">Referencia catastral o calle</label><input id="urbq" type="search" placeholder="Ej.: Calle San Millán, polígono 5 parcela 12, o referencia" autocomplete="off">
       <div class="urow"><div><label for="urbs">Superficie de la parcela (m²)</label><input id="urbs" type="number" min="0" inputmode="decimal" placeholder="Ej.: 250"></div>
       <div><label for="urbf">Fachada a la calle (m)</label><input id="urbf" type="number" min="0" inputmode="decimal" placeholder="Ej.: 8"></div></div>
@@ -1483,7 +1480,7 @@ async function selectParcel(rc, fly_) {
   let veredicto = '';
   if (p.r) {
     const x = analizaRustico(p);
-    veredicto = veredictoHtml(x) + categoriasHtml(x) + `<p class="enota">Categoría calculada sobre toda la parcela con el plano de la Junta; banda estimada por la distancia al pueblo (≈ ${fmt(p.du)} m). Orientativo.</p>`;
+    veredicto = veredictoHtml(x) + categoriasHtml(x) + `<p class="enota">Categoría calculada sobre toda la parcela con las capas de la Junta (planeamiento y patrimonio). Orientativo.</p>`;
   } else if (!p.e) veredicto = '<div class="pver"><b>Solar sin edificio en el Catastro</b><span>Abre el simulador para ver plantas, fondo y volumen máximo según su zona.</span></div>';
   if (!p.r) veredicto += '<div class="pver no" id="pcontra" hidden><b>Ojo: la Junta lo clasifica como suelo rústico</b><span>El Catastro la considera urbana, pero en el punto central el planeamiento recogido por la Junta dice rústico. Confírmalo en el Ayuntamiento antes de dar nada por edificable.</span></div>';
   await cargarSubastas();
@@ -1541,7 +1538,7 @@ map.on('load', () => { if (map.getLayer('pts')) initParcelas(); else map.once('i
 
 // ---------------------------------------------------------------- subastas municipales (data/subastas.json, lista manual)
 let SUBASTAS = [], subastasListas = null;
-const cargarSubastas = () => subastasListas || (subastasListas = fetch('data/subastas.json?v=20261203i').then((r) => (r.ok ? r.json() : [])).then((d) => (SUBASTAS = d)).catch(() => []));
+const cargarSubastas = () => subastasListas || (subastasListas = fetch('data/subastas.json?v=20261203j').then((r) => (r.ok ? r.json() : [])).then((d) => (SUBASTAS = d)).catch(() => []));
 const diasPlazo = (s) => { const h = new Date(); return Math.round((new Date(`${s.hasta}T00:00:00`) - new Date(h.getFullYear(), h.getMonth(), h.getDate())) / 86400000); };
 const textoPlazo = (d) => (d < 0 ? 'Plazo cerrado' : d === 0 ? 'Último día' : d === 1 ? 'Queda 1 día' : `Quedan ${d} días`);
 function bloqueSubasta(rc) {
