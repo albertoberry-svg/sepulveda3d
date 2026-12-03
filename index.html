@@ -23,7 +23,7 @@
 <link rel="apple-touch-icon" href="img/icono-180.png">
 <title>Sepúlveda 3D · Catastro de edificios</title>
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=20261203q">
+<link rel="stylesheet" href="style.css?v=20261203t">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/jsm/"}}</script>
 </head>
 <body>
@@ -92,6 +92,11 @@
   <label class="chk"><input type="checkbox" data-wms="bic"> Bienes de Interés Cultural</label>
   <label class="chk"><input type="checkbox" data-wms="bicp"> Entornos de protección BIC</label>
   <label class="chk"><input type="checkbox" data-wms="yac"> Yacimientos arqueológicos</label>
+  <div class="grp">Afecciones del suelo (Junta de CyL)</div>
+  <label class="chk"><input type="checkbox" id="af-vp"> Vías pecuarias</label>
+  <label class="chk"><input type="checkbox" id="af-mup"> Montes de utilidad pública</label>
+  <label class="chk"><input type="checkbox" id="af-rn"> Red Natura 2000</label>
+  <label class="chk"><input type="checkbox" id="af-cau"> Cauces y franja de 100 m</label>
   <div class="grp">Urbanismo (Junta de CyL)</div>
   <label class="chk"><input type="checkbox" data-wms="clas"> Clasificación del suelo</label>
   <label class="chk"><input type="checkbox" data-wms="desc"> Sectores desclasificados</label>
@@ -234,8 +239,9 @@
 
 <script src="vendor/maplibre-gl.js"></script>
 <script src="firebase-config.js"></script>
-<script type="module" src="app.js?v=20261203n"></script>
-<script type="module" src="capas.js?v=20261203l"></script>
+<script type="module" src="app.js?v=20261203t"></script>
+<script type="module" src="capas.js?v=20261203s"></script>
 <script type="module" src="futbol.js?v=20261203r"></script>
+<script type="module" src="afecciones.js?v=20261203s"></script>
 </body>
 </html>

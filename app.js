@@ -1090,8 +1090,9 @@ $('#vec').onchange = async (ev) => {
 })();
 
 // ---------------------------------------------------------------- parcelas catastrales (Catastro INSPIRE CadastralParcels; pipeline/parcelas.py)
-const PARC = { by: new Map(), list: [], ready: null, rus: null, park: null, pk: null };
-const cargarParque = () => PARC.pk || (PARC.pk = fetch('data/parque.json?v=20261203k').then((r) => (r.ok ? r.json() : null)).catch(() => null).then((d) => { if (!d) PARC.pk = null; return (PARC.park = d); }));
+const PARC = { by: new Map(), list: [], ready: null, rus: null, park: null, afec: null, pk: null };
+const cargarParque = () => PARC.pk || (PARC.pk = Promise.all(['data/parque.json?v=20261203k', 'data/afecciones.json?v=20261203t']
+  .map((u) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null))).then(([d, a]) => { if (!d || !a) PARC.pk = null; PARC.afec = a; return (PARC.park = d); }));
 const anillo = (f) => { // anillo exterior mayor de la parcela
   const g = f.geometry, rs = g.type === 'Polygon' ? [g.coordinates[0]] : g.coordinates.map((c) => c[0]);
   const A = (r) => Math.abs(r.reduce((t, a, i) => { const b = r[(i + 1) % r.length]; return t + a[0] * b[1] - b[0] * a[1]; }, 0));
@@ -1134,13 +1135,32 @@ const categoriasHtml = (a) => {
   return li.length ? `<h5>Qué admite cada parte de la parcela</h5><ul class="rcats">${li.join('')}</ul>${a.cats.reduce((t, x) => t + x[1], a.c) > 102 ? '<p class="enota">Las protecciones se solapan, por eso suman más del 100 %. Donde se solapan manda la más restrictiva.</p>' : ''}` : '';
 };
 // aviso del Parque Natural de las Hoces del Río Duratón (Ley 5/1989); datos: pipeline/parque.py -> [% en el Parque, % en la franja de 400 m]
-const parqueHtml = (rc) => {
+const parqueHtml = (rc) => soloParqueHtml(rc) + afecHtml(rc);
+const soloParqueHtml = (rc) => {
   const v = PARC.park?.[rc]; if (!v) return '';
   const [pq, fr] = v, p = PARC.by.get(rc), urb = p ? !p.properties.r : !/^40227A/.test(rc);
   const li = ['<li><b>Casi todo necesita autorización.</b> Salvo los usos agrícolas y ganaderos tradicionales compatibles, cualquier actuación requiere permiso de la Consejería de Medio Ambiente, con informe previo de la Junta Rectora; puede exigir estudio de impacto ambiental. En todo el Parque se prohíben el fuego fuera de los lugares señalados, la acampada libre y los vertidos. <small>Art. 3.2 y 3.3</small></li>'];
   if (fr >= 3) li.push(`<li><b>${fr >= 95 ? 'Está' : `Un ${fr} % está`} en la franja de 400 m del río (especial protección).</b> Se prohíben los movimientos de tierras o extracciones que modifiquen el terreno, los anuncios y vallas publicitarias, la caza y los barcos a motor. También los tendidos aéreos, los caminos nuevos y lo que rompa el paisaje, salvo que sean necesarios para gestionar el Parque y se aprueben. <small>Arts. 2.2, 3.1 y 3.4 · Franja calculada desde el eje del cauce: es aproximada</small></li>`);
   li.push('<li><b>Si se vende, la Junta tiene preferencia.</b> Tanteo (3 meses) y retracto (1 año) en las transmisiones onerosas de terrenos del interior del Parque. Hay que notificárselo: sin eso no se inscribe en el Registro de la Propiedad. <small>Art. 7.3</small></li>');
   return `<div class="pver parq"><b>${pq >= 95 ? 'Dentro del' : `Un ${pq} % está dentro del`} Parque Natural de las Hoces del Río Duratón</b><ul class="rcats">${li.join('')}</ul>${urb || pq < 95 ? `<p class="enota">${urb ? 'El Catastro la da como urbana. ' : ''}Confirma con la Junta o el Ayuntamiento por dónde pasa exactamente el límite y si estas reglas afectan a tu parcela.</p>` : ''}<p class="enota"><a target="_blank" rel="noopener" href="https://www.boe.es/buscar/act.php?id=BOE-A-1989-17980">Ley 5/1989 (BOE) ↗</a> · Límite según la Junta. El nuevo plan de ordenación del Parque (PORN) no está aprobado.</p></div>`;
+};
+// otras afecciones del suelo (pipeline/afecciones.py): vías pecuarias, montes de utilidad pública, Red Natura 2000 y cauces
+const afecHtml = (rc) => {
+  const a = PARC.afec?.[rc]; if (!a) return '';
+  const p = PARC.by.get(rc), urb = p ? !p.properties.r : !/^\d{5}[A-Z]\d/.test(rc), caja = (cl, tit, li) => `<div class="pver ${cl}"><b>${tit}</b><ul class="rcats">${li}</ul></div>`;
+  const boe = (id, t) => `<a target="_blank" rel="noopener" href="https://www.boe.es/buscar/act.php?id=${id}">${t} ↗</a>`;
+  let h = '';
+  if (a.m) h += caja('afm', 'Monte de utilidad pública', a.m.map(([n, nom, tit, pc]) => `<li><b>${pc >= 95 ? 'Está dentro del' : `Un ${pc} % está en el`} monte n.º ${esc(n)} «${esc(nom)}»</b> (${esc(tit)}).</li>`).join('') +
+    `<li>Es dominio público forestal: no se puede apropiar ni prescribe, y cualquier ocupación o uso privativo necesita concesión o autorización. Si una parcela privada aparece aquí, comprueba los límites en el deslinde. <small>${boe('BOE-A-2003-21339', 'Ley 43/2003 de Montes')} y Ley 3/2009 de Montes de Castilla y León</small></li>`);
+  if (a.v) h += caja('afv', a.v.some((x) => x[3]) ? 'La cruza o la toca una vía pecuaria' : 'Tiene una vía pecuaria muy cerca', a.v.map(([n, cat, w, d, m]) => `<li><b>${esc(n)}</b> (${esc(cat.toLowerCase())}, ${String(w).replace('.', ',')} m de ancho): ${d ? 'su franja pisa la parcela' : `a unos ${m} m`}.</li>`).join('') +
+    `<li>El terreno de la vía es dominio público: no se puede edificar, cerrar ni ocupar sin autorización. La franja dibujada es orientativa; el límite real lo fija el deslinde.${urb ? ' En suelo urbano hay tramos desafectados o desviados que pueden seguir apareciendo.' : ''} <small>${boe('BOE-A-1995-7241', 'Ley 3/1995 de Vías Pecuarias')}</small></li>`);
+  if (a.n) {
+    const g = new Map(); a.n.forEach(([t, n, c, pc]) => { const x = g.get(n) || { t: [], pc: 0 }; x.t.push(`${t} ${c}`); x.pc = Math.max(x.pc, pc); g.set(n, x); });
+    h += caja('afn', 'Red Natura 2000', [...g].map(([n, x]) => `<li><b>${x.pc >= 95 ? 'Está dentro de' : `Un ${x.pc} % está en`} «${esc(n)}»</b> (${esc(x.t.join(' · '))}).</li>`).join('') +
+      `<li>Un plan o proyecto que pueda afectar apreciablemente al espacio necesita antes una evaluación de sus repercusiones. No prohíbe construir por sí sola, pero puede condicionarlo o impedirlo. <small>${boe('BOE-A-2007-21490', 'Ley 42/2007')}, art. 46</small></li>`);
+  }
+  if (a.c) { const [n, d] = a.c; h += caja('afc', 'Cerca de un cauce', `<li><b>${esc(n)}</b>: ${d < 1 ? 'su eje toca la parcela' : `su eje pasa a unos ${d} m`}.</li><li>En los 100 m desde cada orilla (zona de policía), construir o mover tierras requiere autorización de la Confederación Hidrográfica del Duero; los 5 m junto a la orilla son zona de servidumbre y deben quedar libres. La distancia está medida al eje: confirma dónde está la orilla. <small>${boe('BOE-A-2001-14276', 'Ley de Aguas')}, art. 6</small></li><li>No hay zonas inundables en el mapa oficial de esta zona, pero <b>eso no significa que no haya riesgo</b>.</li>`); }
+  return `${h}<p class="enota">Cruce automático con capas de la Junta de Castilla y León (descargadas el 03/12/2026). Orientativo: no sustituye una consulta al organismo competente.</p>`;
 };
 const buscarParcela = (q) => { // por referencia catastral o «polígono N parcela M»
   const t = norm(q.trim()), rc = t.replace(/\s/g, '').toUpperCase();

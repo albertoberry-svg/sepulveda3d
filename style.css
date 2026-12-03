@@ -367,3 +367,4 @@ body{position:relative}
 .futwin nav{display:flex;flex-wrap:wrap;gap:5px;padding:4px 14px 8px;flex:none}.futwin nav button{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font:600 12.5px Inter,sans-serif;color:var(--ink);cursor:pointer}.futwin nav button.on{background:var(--acc);border-color:var(--acc);color:#fff}
 .futbody{flex:1;min-height:0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;border-top:1px solid var(--line)}.futbody iframe{display:block;border:0;width:100%;height:100%}
 .futwin footer{padding:7px 14px 9px;font-size:11px;color:var(--mut);border-top:1px solid var(--line)}
+.pver.afm{border-left-color:#7a5c1e}.pver.afv{border-left-color:#c2185b}.pver.afn{border-left-color:#2e8b57}.pver.afc{border-left-color:#2b7bbb}.pver[class*=" af"] .rcats{margin:6px 0 0}.pver[class*=" af"] li b{display:inline}
