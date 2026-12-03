@@ -306,3 +306,38 @@ a.ufirma{text-decoration:none;margin:0 0 10px}a.ufirma:hover{background:#E4DCCF}
 .uwin{padding-top:44px}.uwin .eclose2{top:6px;right:12px;width:34px;height:34px;line-height:30px;border-radius:50%;background:#f1ece4;font-size:22px;text-align:center;padding:0;z-index:2}.uwin .eclose2:hover{background:#e4dccf}
 
 .uwin .ulabel{display:inline-block;font:700 10px/1 Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;background:#14130F;color:#fff;border-radius:4px;padding:4px 8px;margin-bottom:7px}.uwin .ulabel.e{background:#A98A5B}
+
+/* ficha de parcela */
+#fparc{display:none}
+#ficha.parc #fparc{display:block}
+#ficha.parc .fbody>*:not(#fcrumb):not(#ftitle):not(#frc):not(#fcenter):not(#furb):not(.ufirma):not(#fparc):not(#fstreet):not(#fsede){display:none!important}
+.pver{margin:12px 0;padding:10px 12px;border:1px solid var(--line);border-left:4px solid #A98A5B;border-radius:8px;background:#fff}
+.pver.si{border-left-color:#3f7a3a}.pver.no{border-left-color:#b23a22}
+.pver b{display:block}.pver span{display:block;font-size:12.5px;color:var(--mut);margin-top:3px}
+.pcro{background:#fff;border:1px solid var(--line);border-radius:8px;margin-top:12px}
+.pcro svg{display:block;width:100%;height:auto}
+.pcro polygon{fill:rgba(232,163,23,.22);stroke:#b57d0c;stroke-width:2;stroke-linejoin:round}
+.pcro text{font:600 11px system-ui,sans-serif;fill:#1f1b18;text-anchor:middle;paint-order:stroke;stroke:#fff;stroke-width:3px}
+.pres{border:1px solid var(--line);border-radius:8px;background:#fff;padding:8px 10px;margin:6px 0;font-size:13px}
+.pres .sec{padding:0;border:0}
+.pbtn{width:100%;margin:10px 0 0}
+.plnk{display:block;margin:10px 0}
+
+/* subastas municipales */
+.submk{background:none;border:0;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;z-index:3;font-family:inherit}
+.submk span{display:block;background:#c0261a;color:#fff;border:2px solid #fff;border-radius:10px;padding:5px 10px;box-shadow:0 4px 14px rgba(0,0,0,.3);text-align:center;line-height:1.25}
+.submk b{display:block;font-size:12.5px;white-space:nowrap}.submk small{display:block;font-size:11px;white-space:nowrap;opacity:.95}
+.submk i{width:2px;height:20px;background:#c0261a;position:relative}
+.submk i::after{content:"";position:absolute;left:-5px;bottom:-6px;width:12px;height:12px;border-radius:50%;background:#c0261a;border:2px solid #fff;box-sizing:border-box;animation:subpulso 1.6s ease-out infinite}
+@keyframes subpulso{0%{box-shadow:0 0 0 0 rgba(192,38,26,.65)}100%{box-shadow:0 0 0 14px rgba(192,38,26,0)}}
+@media(prefers-reduced-motion:reduce){.submk i::after{animation:none}}
+.submk.cerrada span,.submk.cerrada i,.submk.cerrada i::after{background:#777}.submk.cerrada i::after{animation:none}
+body.fopen .submk span small{display:none}
+.subasta{margin:12px 0;padding:12px;border:2px solid #c0261a;border-radius:10px;background:#fff}
+.subasta.cerrada{border-color:#999}
+.subtag{display:inline-block;background:#c0261a;color:#fff;border-radius:6px;padding:3px 8px;font-size:12px;font-weight:700}
+.subasta.cerrada .subtag{background:#777}
+.subasta h4{margin:8px 0 4px}.subasta p{margin:0 0 8px;font-size:13.5px}
+.subasta details{border-top:1px solid var(--line);padding:8px 0}.subasta summary{cursor:pointer;font-weight:600}
+.subasta ul{margin:8px 0 0;padding-left:18px;font-size:13px}.subasta li{margin:4px 0}
+.subasta .plnk{font-size:13.5px;margin:8px 0}

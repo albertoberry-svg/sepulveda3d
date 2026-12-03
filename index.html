@@ -23,7 +23,7 @@
 <link rel="apple-touch-icon" href="img/icono-180.png">
 <title>Sepúlveda 3D · Catastro de edificios</title>
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=20261203b">
+<link rel="stylesheet" href="style.css?v=20261203h">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/jsm/"}}</script>
 </head>
 <body>
@@ -82,6 +82,7 @@
   <p class="tip">💡 Marca una capa y <b>pincha en el mapa</b>: se abre una ventana con la información ampliada de lo que hay en ese punto (patrimonio, urbanismo, suelo y parcelas).</p>
   <button id="layreset" class="outline" style="width:100%;margin:2px 0 4px">✕ Quitar todos los filtros</button>
   <div class="grp">Relieve y fondo</div>
+  <label class="chk"><input type="checkbox" id="parcels" checked> Parcelas del Catastro <small style="color:var(--mut)">(acerca y pincha)</small></label>
   <label class="chk"><input type="checkbox" id="relief" checked> Relieve 3D (MDT 5 m)</label>
   <label class="chk"><input type="checkbox" id="hill"> Sombreado del relieve</label>
   <label class="chk"><input type="checkbox" id="ortho"> Ortofoto PNOA</label>
@@ -126,8 +127,10 @@
     <h2 id="ftitle"></h2>
     <div id="frc"></div>
     <button id="fcenter" class="outline">Centrar en el mapa</button>
+    <button id="fverp" class="outline">Ver la parcela</button>
     <button id="furb" class="outline ubtn"><span>🏗️ ¿Qué puedo construir aquí?</span><small>Abre el simulador urbanístico con este edificio</small></button>
     <a class="ufirma ufull" href="https://sebastiangilarquitectos.com/?utm_source=sepulveda3d&amp;utm_medium=ficha&amp;utm_campaign=firma" target="_blank" rel="noopener sponsored" title="Abre la web del estudio en una pestaña nueva"><small>Un proyecto de</small><img src="img/marca/logo-horizontal-oscuro.svg" alt="Sebastián Gil Arquitectos" width="200"><em>Ir a la web del estudio ↗</em></a>
+    <div id="fparc"></div>
     <div id="fcom"></div>
     <div id="fpreview"></div>
     <div class="cap">Volumen catastral · vista 3D</div>
@@ -159,6 +162,7 @@
         <li><b>Moverte por el mapa en 3D:</b> arrastrar, girar e inclinar. Los botones «Orientar» (norte arriba) y «2D/3D» (vista plana), el zoom y <b>«Centrar»</b> (abajo a la izquierda, vuelve a la vista inicial). Al alejar, cada edificio se ve como un punto.</li>
         <li><b>Buscar</b> por calle, referencia catastral, barrio, pedanía o dirección. El menú <b>«Cobertura»</b> (abajo a la izquierda, se despliega) lista las pedanías con su número de edificios y un botón «Ir».</li>
         <li><b>Ver la ficha de cada edificio</b> al pinchar en él: dirección, plantas, altura estimada (3 m por planta), uso, año de construcción, viviendas, superficie, estado, foto de fachada del Catastro, vista 3D, enlace a la Sede del Catastro y a Google Street View. Junto a la referencia catastral hay un icono para <b>copiarla</b>.</li>
+        <li><b>Consultar cualquier parcela del Catastro</b> (urbana o rústica): acerca el mapa y pincha en ella, o búscala por referencia catastral o «polígono 5 parcela 12». Su ficha da superficie, croquis, protecciones y uso del suelo, y abre el simulador sobre esa parcela. En rústico, la banda respecto al núcleo es una estimación por distancia.</li>
         <li><b>Abrir el modelo individual</b> de un edificio («Ver modelo y descargar»): girarlo, ver la planta, el entorno o la foto de fachada pegada en su pared, y <b>descargarlo en IFC</b> (por plantas y georreferenciado), <b>GLB y JSON</b>. En la barra inferior de la página se puede bajar todo el pueblo en GLB.</li>
         <li><b>Colorear los edificios</b> en «Capas → Colorear edificios por»: Uniforme, <b>Clasificación edificios</b> (edificios públicos —ayuntamiento, iglesias, colegios, Guardia Civil, servicios públicos— y comercios —alojamientos, restaurantes, bares, tiendas y servicios—), Uso, Plantas, Año o Estado de conservación, siempre con su leyenda.</li>
         <li><b>Consultar comercios:</b> al pinchar un edificio con comercio, su ficha muestra cómo está catalogado, horario, dirección, teléfono, web y email; «Sin datos» donde no se han encontrado.</li>
@@ -177,7 +181,7 @@
       <p>Cada edificio es su huella catastral elevada <b>3 m por planta</b> (plantas del Catastro). No incluye fachadas, cubiertas ni interiores, así que las alturas son aproximadas. Las pedanías no vienen en el Catastro: se han <b>deducido</b> agrupando edificios cercanos y poniéndoles el nombre del lugar más próximo en OpenStreetMap; los edificios sueltos figuran como «Diseminado» junto a su pedanía. Está hecho con Python (shapely, pyproj, IfcOpenShell), MapLibre y Three.js.</p>
       <h4>Capas y fuentes de datos</h4>
       <ul>
-        <li><b>Edificios y direcciones</b>: Dirección General del Catastro (INSPIRE, municipio 40227), CC BY 4.0. Las fotos de fachada se cargan en directo desde el servidor del Catastro.</li>
+        <li><b>Edificios, parcelas y direcciones</b>: Dirección General del Catastro (INSPIRE, municipio 40227), CC BY 4.0. Las fotos de fachada se cargan en directo desde el servidor del Catastro.</li>
         <li><b>Mapa base</b> y nombres de lugares: © colaboradores de OpenStreetMap, ODbL.</li>
         <li><b>Relieve 3D y sombreado</b>: Modelo Digital del Terreno MDT05 (malla de 5 m, obtenido del vuelo LiDAR del PNOA), © Instituto Geográfico Nacional / CNIG, CC BY 4.0. Se ha convertido a teselas para este visor; no es un levantamiento topográfico.</li>
         <li><b>Ortofoto</b>: PNOA, © Instituto Geográfico Nacional, CC BY 4.0.</li>
@@ -229,6 +233,6 @@
 
 <script src="vendor/maplibre-gl.js"></script>
 <script src="firebase-config.js"></script>
-<script type="module" src="app.js?v=20261203b"></script>
+<script type="module" src="app.js?v=20261203h"></script>
 </body>
 </html>

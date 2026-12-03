@@ -181,6 +181,10 @@ q.addEventListener('input', () => {
       if (out.length >= 40) break;
     }
   }
+  const ya = new Set(out.map((o) => o.rc)), item = (p) => ({ t: 'p', rc: p.rc, title: p.d || 'Parcela sin dirección', sub: `${p.r ? 'Parcela rústica' : p.e ? 'Parcela urbana' : 'Solar sin edificio'} · ${fmt(p.a)} m² · ${p.n} · ${p.rc}` });
+  const exactas = buscarParcela(q.value).filter((p) => !ya.has(p.rc)).map(item);
+  if (!exactas.length) { let k = 0; for (const p of PARC.list) { if (p.e || ya.has(p.rc)) continue; if (words.every((w) => norm(p.d + ' ' + p.rc + ' ' + p.n).includes(w))) { out.push(item(p)); if (++k >= 15) break; } } }
+  out.unshift(...exactas);
   hits = out; cursor = -1;
   results.innerHTML = out.map((o, k) => `<li data-k="${k}"><b>${o.title}</b><small>${o.sub}</small></li>`).join('') || '<li><small>Sin resultados</small></li>';
   results.hidden = false;
@@ -197,7 +201,7 @@ q.addEventListener('keydown', (e) => {
 });
 function choose(o) {
   if (!o) return; results.hidden = true; q.value = o.title;
-  if (o.t === 'n') fly((i) => i.n === o.n, 16.5); else if (o.t === 'b') fly((i) => i.b === o.b, 17.5); else select(o.rc, true);
+  if (o.t === 'n') fly((i) => i.n === o.n, 16.5); else if (o.t === 'b') fly((i) => i.b === o.b, 17.5); else if (o.t === 'p') selectParcel(o.rc, true); else select(o.rc, true);
 }
 document.addEventListener('click', (e) => { if (!e.target.closest('#searchbox')) results.hidden = true; });
 
@@ -242,8 +246,11 @@ async function loadGlb(rc) {
 // ---------------------------------------------------------------- ficha
 let preview, info = null;
 async function select(rc, fly_, pid) {
+  if (!index.some((i) => i.rc === rc)) return selectParcel(rc, fly_);
+  fichaModo(false);
   selectedRc = rc; selectedPid = pid || null;
   location.hash = rc;
+  marcarParcela(rc);
   if (map.getLayer('bld-sel')) map.setFilter('bld-sel', ['==', ['get', 'rc'], rc]);
   const inf = JSON.parse(new TextDecoder().decode(await getFile(rc, 'json')));
   if (selectedRc !== rc) return;
@@ -271,11 +278,12 @@ async function select(rc, fly_, pid) {
   const g = await loadGlb(rc); if (selectedRc === rc) preview.setModel(g, 0xc98a5e);
 }
 function closeFicha() {
-  $('#ficha').classList.remove('open'); document.body.classList.remove('fopen'); selectedRc = null;
+  $('#ficha').classList.remove('open'); document.body.classList.remove('fopen'); selectedRc = null; marcarParcela('');
   history.replaceState(null, '', location.pathname); map.setFilter('bld-sel', ['==', ['get', 'rc'], '']); map.easeTo({ padding: { right: 0 }, duration: 250 });
 }
 $('#fclose').onclick = closeFicha;
-$('#fcenter').onclick = () => info && map.flyTo({ center: [info.lon, info.lat], zoom: 18.4, pitch: 62, duration: 1200 });
+$('#fverp').onclick = () => selectedRc && selectParcel(selectedRc, true);
+$('#fcenter').onclick = () => info && info.parcela ? encuadrar(info.rc) : info && map.flyTo({ center: [info.lon, info.lat], zoom: 18.4, pitch: 62, duration: 1200 });
 
 // ---------------------------------------------------------------- modal: modelo individual
 let mv, parts = null, envGroup = null, envOn = false;
@@ -1080,6 +1088,23 @@ $('#vec').onchange = async (ev) => {
   } catch (e) { console.warn('contador de conectados no disponible', e); }
 })();
 
+// ---------------------------------------------------------------- parcelas catastrales (Catastro INSPIRE CadastralParcels; pipeline/parcelas.py)
+const PARC = { by: new Map(), list: [], ready: null };
+const anillo = (f) => { // anillo exterior mayor de la parcela
+  const g = f.geometry, rs = g.type === 'Polygon' ? [g.coordinates[0]] : g.coordinates.map((c) => c[0]);
+  const A = (r) => Math.abs(r.reduce((t, a, i) => { const b = r[(i + 1) % r.length]; return t + a[0] * b[1] - b[0] * a[1]; }, 0));
+  return rs.reduce((a, b) => (A(b) > A(a) ? b : a));
+};
+const cargarParcelas = () => PARC.ready || (PARC.ready = fetch('data/parcelas.geojson?v=20261203h').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((d) => {
+  d.features.forEach((f) => PARC.by.set(f.properties.rc, f)); PARC.list = d.features.map((f) => f.properties); return d;
+}).catch((e) => { PARC.ready = null; throw e; }));
+const buscarParcela = (q) => { // por referencia catastral o «polígono N parcela M»
+  const t = norm(q.trim()), rc = t.replace(/\s/g, '').toUpperCase();
+  if (rc.length >= 14 && PARC.by.has(rc.slice(0, 14))) return [PARC.by.get(rc.slice(0, 14)).properties];
+  const m = /^(?:pol(?:igono|\.)?\s*)(\d+)\D+?(\d+)$/.exec(t);
+  return m ? PARC.list.filter((p) => p.r && p.pg === +m[1] && p.pc === +m[2]) : [];
+};
+
 // ---------------------------------------------------------------- simulador urbanístico (NN.SS. de Sepúlveda, 1998)
 (() => {
   let U = null, existente = null, parc = {}, dirty = {}, st = null, side = -1, last = null, curSim = null;
@@ -1096,6 +1121,7 @@ $('#vec').onchange = async (ev) => {
     q = q.trim(); if (!q) return null;
     const rc = index.find((x) => x.rc.toLowerCase() === q.toLowerCase().slice(0, 14));
     if (rc && q.length >= 14) return rc;
+    const pa = buscarParcela(q)[0]; if (pa) return index.find((x) => x.rc === pa.rc) || pa;
     const nq = norm(q), hit = index.filter((x) => norm(x.c).includes(nq) || norm(x.d).includes(nq));
     if (!hit.length) return null;
     const cnt = {}; hit.forEach((x) => (cnt[x.c] = (cnt[x.c] || 0) + 1));
@@ -1135,6 +1161,8 @@ $('#vec').onchange = async (ev) => {
   const areaP = (p) => Math.abs(p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0)) / 2;
   async function parcela(rc) {
     if (parc[rc] !== undefined) return parc[rc];
+    const loc = PARC.by.get(rc);
+    if (loc) { const m = medir(anillo(loc).map(([lo, la]) => [la, lo])); if (m) return (parc[rc] = { area: loc.properties.a, frente: m.w, fondo: m.h, fr: m.fr, ring: m.ring }); }
     try {
       const r = await fetch(`https://ovc.catastro.meh.es/INSPIRE/wfsCP.aspx?service=wfs&version=2&request=getfeature&STOREDQUERY_ID=GetParcel&refcat=${rc}&srsname=EPSG::4258`);
       const x = new DOMParser().parseFromString(await r.text(), 'text/xml');
@@ -1145,8 +1173,8 @@ $('#vec').onchange = async (ev) => {
     } catch (e) { return (parc[rc] = null); }
   }
   async function autoParcela() {
-    const q = $('#urbq')?.value.trim(); if (!q || q.length < 14) return;
-    const e = index.find((x) => x.rc.toLowerCase() === q.toLowerCase().slice(0, 14)); if (!e) return;
+    const q = $('#urbq')?.value.trim(); if (!q) return;
+    const e = buscar(q); if (!e || !(q.length >= 14 || buscarParcela(q).length)) return;
     if ($('#urbpar') && parc[e.rc] === undefined) { $('#urbpar').className = 'n load'; $('#urbpar').innerHTML = '<span class="uspin"></span><span>Descargando los datos de la parcela del <b>Catastro</b>…<i class="ubar"></i></span>'; }
     const p = await parcela(e.rc), nota = $('#urbpar'); if (!nota || $('#urbq').value.trim() !== q) return;
     if (!p) { nota.className = 'n'; nota.textContent = 'No he podido leer la parcela del Catastro: escribe tú la superficie y la fachada.'; return; }
@@ -1155,6 +1183,10 @@ $('#vec').onchange = async (ev) => {
     nota.className = ''; nota.textContent = `📐 Catastro: parcela de ${fmt(Math.round(p.area))} m²${p.frente ? ` · fachada estimada ≈ ${String(Math.round(p.frente * 10) / 10).replace('.', ',')} m (ancho de la parcela; corrígela si no es la que da a la calle)` : ''}.`;
     calc();
   }
+  const zonaCercana = (e) => { // parcela sin edificio: zona del edificio con zona más cercano (hasta 90 m)
+    let b = null, bd = 90; index.forEach((o) => { const r = ZR[o.rc]; if (!r || r.z === 'ped') return; const d = Math.hypot((o.lo - e.lo) * 83000, (o.la - e.la) * 111000); if (d < bd) { bd = d; b = r; } });
+    return b ? b.z : null;
+  };
   // modo «Zonas (NN.SS.)»: colorea los edificios por la zona deducida y permite elegir una pinchando
   const ZR = {}; // rc -> { z: id de zona | 'ped', c: 'd' directa | 'v' por vecindad }
   const grupoDe = (e) => { const r = ZR[e.rc]; return r ? (r.z === 'ped' ? 'ped' : r.z.split('-')[0]) : ''; };
@@ -1259,14 +1291,15 @@ $('#vec').onchange = async (ev) => {
     let e = buscar(q), modo = null, id = null, conf = null, donde = '';
     if (e) donde = `${esc(e.d)}${e.b ? ' · ' + esc(e.b) : ''} · ${esc(e.n)}`;
     if (sel !== 'auto') { [modo, id] = sel === 'ped' ? ['ped', ''] : sel.split(':'); conf = 'u'; }
+    else if (e && e.r) { modo = 'r'; id = e.du <= 50 ? 'banda50' : e.du <= 100 ? 'banda100' : 'rural'; conf = 'd'; }
     else if (e) {
       if (e.n !== 'Sepúlveda') { modo = 'ped'; conf = 'a'; }
-      else { const r = zonaPorCalle(e); if (r) { modo = 'z'; id = r[0]; conf = r[1]; } else if (ZR[e.rc] && ZR[e.rc].z !== 'ped') { modo = 'z'; id = ZR[e.rc].z; conf = 'v'; } }
+      else { const r = zonaPorCalle(e); if (r) { modo = 'z'; id = r[0]; conf = r[1]; } else { const z = ZR[e.rc] ? ZR[e.rc].z : zonaCercana(e); if (z && z !== 'ped') { modo = 'z'; id = z; conf = 'v'; } } }
     }
-    if (!modo) { out.innerHTML = e ? `<p class="uzone"><b>${donde}</b><small>No he podido deducir su zona con seguridad. Elígela arriba (la zona de cada parcela figura en los planos de las Normas).</small></p>` : '<p class="enota">Escribe una referencia catastral o una calle, o elige directamente una zona.</p>'; return; }
-    const esRc = !!e && q.trim().length >= 14; last = { modo, id, S, F, e, p: esRc ? parc[e.rc] : null };
-    const confTxt = { a: ['', 'Zona deducida por la calle (fiabilidad alta)'], m: ['m', 'Zona deducida por la calle (fiabilidad media: confírmala)'], u: ['', 'Zona elegida por ti'], v: ['n', 'Zona deducida por vecindad (fiabilidad baja: confírmala pinchando en el mapa)'] }[conf] || ['', ''];
-    const chip = `<span class="uconf ${confTxt[0]}">${conf === 'm' ? 'Media' : conf === 'u' ? 'Elegida' : conf === 'v' ? 'Baja' : 'Alta'}</span>`;
+    if (!modo) { out.innerHTML = e ? `<p class="uzone"><b>${donde}</b><small>No he podido deducir su zona con seguridad. Elígela arriba (la zona de cada parcela figura en los planos de las Normas).</small></p>${/r[uú]stico/i.test(e.clas || '') ? `<div class="uwarn">⚠️ La Junta clasifica el centro de esta parcela como <b>${esc(e.clas)}</b>. Si es así, elige arriba una de las opciones de «Suelo rústico».</div>` : ''}` : '<p class="enota">Escribe una referencia catastral o una calle, o elige directamente una zona.</p>'; return; }
+    const esRc = !!e && (q.trim().length >= 14 || buscarParcela(q).length > 0); last = { modo, id, S, F, e, p: esRc ? parc[e.rc] : null };
+    const confTxt = { a: ['', 'Zona deducida por la calle (fiabilidad alta)'], m: ['m', 'Zona deducida por la calle (fiabilidad media: confírmala)'], u: ['', 'Zona elegida por ti'], v: ['n', 'Zona deducida por vecindad (fiabilidad baja: confírmala pinchando en el mapa)'], d: ['n', e && e.r ? `Banda estimada: el centro de la parcela está a ${fmt(e.du)} m del suelo urbano (fiabilidad baja)` : ''] }[conf] || ['', ''];
+    const chip = `<span class="uconf ${confTxt[0]}">${conf === 'm' ? 'Media' : conf === 'u' ? 'Elegida' : conf === 'v' || conf === 'd' ? 'Baja' : 'Alta'}</span>`;
     let h = donde ? `<p class="usub" style="margin:10px 0 0">📍 ${donde}</p>` : '';
     let usos = [], grid = '', est = '', avisos = [], notas = [], titulo = '', art = '';
     const ex = existente ? `<p class="enota">Edificio actual: ${existente.plantas ?? '—'} plantas${existente.sup ? ` · ${fmt(existente.sup)} m² construidos` : ''} (Catastro).</p>` : '';
@@ -1296,6 +1329,11 @@ $('#vec').onchange = async (ev) => {
       else est = 'Indica la <b>superficie de la parcela</b> para comprobar si alcanza la mínima.';
       notas = [r.txt, ...U.rustico_comun];
     }
+    if (e && e.r !== undefined) {
+      if (e.r) avisos.push(`Parcela <b>rústica</b> en el Catastro. Antes de comprar, comprueba que no tenga <b>protección especial</b> (ver «Clasificación del suelo» en su ficha) y pide cédula o consulta urbanística al Ayuntamiento.${e.dm <= 100 && e.du > 100 ? ` Parte de la parcela llega a ${fmt(e.dm)} m del suelo urbano: esa franja podría estar en una banda más favorable.` : ''}`);
+      else if (!e.e) avisos.push('Solar sin edificio en el Catastro, en suelo de naturaleza urbana. Que sea <b>solar edificable</b> (acceso, agua, saneamiento, alineaciones) lo tiene que confirmar el Ayuntamiento.');
+      if (!e.r && e.nd > 150) avisos.push(`Está a ${fmt(e.nd)} m de los edificios del núcleo: puede quedar fuera del suelo urbano de las Normas.`);
+    }
     h += `<div class="uzone"><span class="ulabel ${conf === 'u' ? 'e' : ''}">${conf === 'u' ? 'Zona elegida' : 'Zona detectada'}</span><b>${esc(titulo)}${chip}</b><small>${art}${confTxt[1] ? ' · ' + confTxt[1] : ''}</small></div>${ex}`;
     if (grid) h += `<div class="egrid">${grid}</div>`;
     curSim = simular(); if (curSim) { h += volHtml(curSim); est = ''; } else if (modo !== 'x' && !(last.p)) h += '<p class="enota">💡 Con la <b>referencia catastral</b> (o desde la ficha de un edificio) dibujo tu parcela y el volumen máximo en 3D, aquí mismo.</p>';
@@ -1310,12 +1348,12 @@ $('#vec').onchange = async (ev) => {
     $('#urbside')?.addEventListener('click', () => { side = ((side < 0 ? fr0(last.p) : side) + 1) % 4; if (!dirty.f && last.p?.fr) $('#urbf').value = Math.round((side < 2 ? last.p.fr.w1 : last.p.fr.w2) * 10) / 10; calc(); });
   };
   async function abrir(rc, ex, restore) {
-    await load(); await zonasListas();
+    await load(); await zonasListas(); await cargarParcelas().catch(() => {});
     existente = ex || null;
     $('#urbbody').innerHTML = `<a class="ufirma ufull" title="Abre la web del estudio en una pestaña nueva" href="https://sebastiangilarquitectos.com/${utm('simulador', 'firma')}" target="_blank" rel="noopener sponsored"><small>Un proyecto de</small><img src="img/marca/logo-horizontal-oscuro.svg" alt="Sebastián Gil Arquitectos" width="230"><em>Ir a la web del estudio ↗</em></a>
       <h4>Simulador urbanístico · ¿qué puedo construir?</h4>
       <p class="usub">Según las Normas Subsidiarias de Sepúlveda (1998). Pon la referencia catastral o la calle y la superficie de tu parcela.</p>
-      <label for="urbq">Referencia catastral o calle</label><input id="urbq" type="search" placeholder="Ej.: Calle San Millán, o la referencia de 14 caracteres" autocomplete="off">
+      <label for="urbq">Referencia catastral o calle</label><input id="urbq" type="search" placeholder="Ej.: Calle San Millán, polígono 5 parcela 12, o referencia" autocomplete="off">
       <div class="urow"><div><label for="urbs">Superficie de la parcela (m²)</label><input id="urbs" type="number" min="0" inputmode="decimal" placeholder="Ej.: 250"></div>
       <div><label for="urbf">Fachada a la calle (m)</label><input id="urbf" type="number" min="0" inputmode="decimal" placeholder="Ej.: 8"></div></div>
       <div id="urbpar" class="n">Con la referencia catastral (o desde la ficha de un edificio) saco la superficie y la fachada del Catastro.</div>
@@ -1323,7 +1361,7 @@ $('#vec').onchange = async (ev) => {
       <button id="urbpick" class="outline" style="width:100%;margin:6px 0 0">🗺️ Elegir la zona pinchando en el mapa</button>
       <div id="urbout"></div>`;
     dirty = {};
-    $('#urbs').addEventListener('input', () => (dirty.s = true)); $('#urbf').addEventListener('input', () => (dirty.f = true)); $('#urbq').addEventListener('input', () => { dirty = {}; side = -1; autoParcela(); });
+    $('#urbs').addEventListener('input', () => (dirty.s = true)); $('#urbf').addEventListener('input', () => (dirty.f = true)); $('#urbq').addEventListener('input', () => { dirty = {}; side = -1; $('#urbs').value = ''; $('#urbf').value = ''; autoParcela(); });
     $('#urbpick').onclick = elegirEnMapa;
     ['urbq', 'urbs', 'urbf'].forEach((i) => $('#' + i).addEventListener('input', calc)); $('#urbz').addEventListener('change', calc);
     if (restore && st) { $('#urbq').value = st.q; $('#urbs').value = st.s; $('#urbf').value = st.f; dirty = st.d; $('#urbpar').textContent = st.par; side = st.side ?? -1; }
@@ -1337,7 +1375,7 @@ $('#vec').onchange = async (ev) => {
   document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !$('#urbmodal').hidden) cerrar(); });
   document.querySelector('#modes button[data-k="zona"]')?.addEventListener('click', async () => { await zonasListas(); setMode('zona'); });
   $('#urbbtn').onclick = () => { $('#layers').hidden = true; abrir(); };
-  $('#furb').onclick = () => abrir(info?.rc || selectedRc, info ? { plantas: info.plantas, sup: info.superficie } : null);
+  $('#furb').onclick = () => { side = -1; abrir(info?.rc || selectedRc, info && !info.parcela ? { plantas: info.plantas, sup: info.superficie } : null); };
 })();
 
 // ---------------------------------------------------------------- Capas: quitar todos los filtros
@@ -1347,3 +1385,152 @@ $('#layreset').onclick = () => {
   ['#vecmodal', '#elecmodal'].forEach((s) => { const m = $(s); if (m) m.hidden = true; });
   toast('Capas y filtros restablecidos');
 };
+
+// ---------------------------------------------------------------- parcelas en el mapa y ficha de parcela
+const PSEL = '#e8a317';
+function marcarParcela(rc) { ['par-sel-fill', 'par-sel'].forEach((l) => { if (map.getLayer(l)) map.setFilter(l, ['==', ['get', 'rc'], rc || '']); }); }
+function fichaModo(parcela) {
+  $('#ficha').classList.toggle('parc', parcela);
+  $('#ficha header span').textContent = parcela ? 'Ficha de parcela' : 'Ficha de edificio';
+  $('#furb small').textContent = parcela ? 'Abre el simulador urbanístico con esta parcela' : 'Abre el simulador urbanístico con este edificio';
+}
+const limites = (f) => { const b = new maplibregl.LngLatBounds(); anillo(f).forEach((c) => b.extend(c)); return b; };
+function encuadrar(rc) {
+  const f = PARC.by.get(rc); if (!f) return;
+  const movil = innerWidth < 761, b = limites(f), cam = map.cameraForBounds(b, { padding: movil ? { top: 90, left: 30, right: 30, bottom: 90 } : { top: 110, left: 120, right: 480, bottom: 120 } });
+  map.flyTo({ center: b.getCenter(), zoom: Math.min(18.4, Math.max(13.5, (cam?.zoom || 17) - 0.2)), pitch: 45, padding: { right: movil ? 0 : 390 }, duration: 1500 });
+}
+// croquis de la parcela (norte arriba) con la longitud de sus lados principales
+function croquis(f) {
+  const r = anillo(f), la0 = r[0][1], kx = 111320 * Math.cos(la0 * Math.PI / 180), P = r.slice(0, -1).map(([lo, la]) => [(lo - r[0][0]) * kx, -(la - la0) * 110540]);
+  const xs = P.map((p) => p[0]), ys = P.map((p) => p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0, k = Math.min(280 / (w || 1), 180 / (h || 1));
+  const Q = P.map(([x, y]) => [40 + (x - x0) * k + (280 - w * k) / 2, 24 + (y - y0) * k]), H = h * k + 48;
+  const lados = Q.map((a, i) => { const b = Q[(i + 1) % Q.length], A = P[i], B = P[(i + 1) % P.length]; return { x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, L: Math.hypot(B[0] - A[0], B[1] - A[1]), px: Math.hypot(b[0] - a[0], b[1] - a[1]) }; });
+  const txt = lados.filter((l) => l.px > 30).sort((a, b) => b.L - a.L).slice(0, 6).map((l) => `<text x="${l.x.toFixed(1)}" y="${(l.y + 4).toFixed(1)}">${fmt(Math.round(l.L))} m</text>`).join('');
+  const per = lados.reduce((t, l) => t + l.L, 0);
+  return { per, svg: `<svg viewBox="0 0 360 ${H.toFixed(0)}" role="img" aria-label="Croquis de la parcela"><polygon points="${Q.map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' ')}"/>${txt}<text class="norte" x="344" y="18">N ↑</text></svg>` };
+}
+// consulta en directo, en el punto de referencia de la parcela
+async function consultaPunto(k, p) {
+  const c = INFOLAYERS[k], v = c.v || '1.1.1', w13 = v === '1.3.0', m = mercXY({ lng: p.lo, lat: p.la }), half = 3, bbox = [m.x - half, m.y - half, m.x + half, m.y + half].join(',');
+  const url = `${c.base}?service=WMS&version=${v}&request=GetFeatureInfo&layers=${encodeURIComponent(c.layer)}&query_layers=${encodeURIComponent(c.layer)}&styles=&${w13 ? 'crs' : 'srs'}=EPSG:3857&width=101&height=101&bbox=${bbox}&${w13 ? 'i=50&j=50' : 'x=50&y=50'}&info_format=application/json&feature_count=${k === 'sigpac' ? 1 : 3}`;
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), 25000);
+  try { const r = await fetch(url, { signal: ac.signal }); if (!r.ok) throw new Error(r.status); return (await r.json()).features || []; } finally { clearTimeout(t); }
+}
+async function informes(p) {
+  const box = $('#pinf'); if (!box) return;
+  const caps = [['clas', 'Clasificación del suelo'], ['bic', 'Bien de Interés Cultural'], ['bicp', 'Entorno de protección de un BIC'], ['yac', 'Yacimiento arqueológico'], ...(p.r ? [['sigpac', 'Parcela agrícola (SIGPAC)']] : [])];
+  box.innerHTML = caps.map(([k, n]) => `<div class="pres" data-k="${k}"><small><span class="uspin"></span> ${n}: consultando…</small></div>`).join('');
+  caps.forEach(async ([k, n]) => {
+    let h;
+    try { const fs = await consultaPunto(k, p); h = fs.length ? fs.map((f) => INFOLAYERS[k].r(f)).join('') : `<small><b>${n}:</b> no aparece nada en el punto consultado.</small>`;
+      if (k === 'clas') { p.clas = [...new Set(fs.map((f) => f.properties.n_clase_sue).filter(Boolean))].join(' / '); if (!p.r && /r[uú]stico/i.test(p.clas) && selectedRc === p.rc && $('#pcontra')) $('#pcontra').hidden = false; } }
+    catch (e) { h = `<small><b>${n}:</b> el servicio no ha respondido; vuelve a abrir la ficha para reintentarlo.</small>`; }
+    const el = box.querySelector(`[data-k="${k}"]`); if (el && box.isConnected && selectedRc === p.rc) el.innerHTML = h;
+  });
+}
+async function selectParcel(rc, fly_) {
+  try { await cargarParcelas(); } catch (e) { toast('No se han podido cargar las parcelas. Recarga la página.'); return; }
+  const f = PARC.by.get(rc); if (!f) return;
+  const p = f.properties, tipo = p.r ? 'Rústica' : 'Urbana';
+  selectedRc = rc; info = { parcela: true, rc, lat: p.la, lon: p.lo }; location.hash = rc;
+  if (map.getLayer('bld-sel')) map.setFilter('bld-sel', ['==', ['get', 'rc'], '']);
+  marcarParcela(rc); fichaModo(true);
+  $('#fcrumb').textContent = [p.b, p.n].filter(Boolean).join(' · ');
+  $('#ftitle').textContent = p.d || 'Parcela sin dirección';
+  $('#frc').innerHTML = `Referencia catastral <code>${rc}</code>${COPY(rc)}`;
+  $('#fsede').href = `https://www1.sedecatastro.gob.es/CYCBienInmueble/OVCListaBienes.aspx?rc1=${rc.slice(0, 7)}&rc2=${rc.slice(7)}`;
+  $('#fstreet').href = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${p.la},${p.lo}`;
+  const c = croquis(f), row = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`, edif = index.find((i) => i.rc === rc);
+  let veredicto = '';
+  if (p.r) {
+    const min = p.du <= 50 ? 900 : p.du <= 100 ? 1500 : 60000, banda = p.du <= 50 ? 'en la banda de 50 m del núcleo' : p.du <= 100 ? 'en la segunda banda (50–100 m)' : 'en zona rural';
+    veredicto = `<div class="pver ${p.a >= min ? 'si' : 'no'}"><b>${p.a >= min ? 'Alcanza la parcela mínima para vivienda' : 'No alcanza la parcela mínima para vivienda'}</b><span>Estimada ${banda}: mínimo ${fmt(min)} m², tiene ${fmt(p.a)} m². Orientativo: puede haber protecciones que impidan edificar.</span></div>`;
+  } else if (!p.e) veredicto = '<div class="pver"><b>Solar sin edificio en el Catastro</b><span>Abre el simulador para ver plantas, fondo y volumen máximo según su zona.</span></div>';
+  if (!p.r) veredicto += '<div class="pver no" id="pcontra" hidden><b>Ojo: la Junta lo clasifica como suelo rústico</b><span>El Catastro la considera urbana, pero en el punto central el planeamiento recogido por la Junta dice rústico. Confírmalo en el Ayuntamiento antes de dar nada por edificable.</span></div>';
+  await cargarSubastas();
+  if (selectedRc !== rc) return;
+  $('#fparc').innerHTML = `${bloqueSubasta(rc)}${veredicto}
+    <div class="pcro">${c.svg}</div><div class="cap">Croquis catastral · longitudes aproximadas</div>
+    <h5>Datos de la parcela</h5><dl>${row('Naturaleza (Catastro)', tipo)}${row('Superficie', `${fmt(p.a)} m²${p.a >= 10000 ? ` (${ha(p.a)})` : ''}`)}${p.r ? row('Polígono / parcela', `${p.pg} / ${p.pc}`) : ''}${row('Perímetro', `≈ ${fmt(Math.round(c.per))} m`)}${row('Edificio registrado', p.e ? 'Sí' : 'No consta')}${row('Núcleo más cercano', `${esc(p.n)}${p.nd > 30 ? ` · a ${fmt(p.nd)} m del edificio más próximo` : ''}`)}${p.r ? row('Distancia al suelo urbano', `≈ ${fmt(p.du)} m desde el centro`) : ''}</dl>
+    ${edif ? '<button class="outline pbtn" id="pedif">Ver la ficha del edificio de esta parcela →</button>' : ''}
+    <h5>Protecciones y uso del suelo</h5><div id="pinf"></div>
+    <p class="note">Consulta en directo a la Junta de Castilla y León${p.r ? ' y al SIGPAC' : ''} en el punto central de la parcela: una protección que solo toque un borde puede no salir.</p>
+    <button class="outline pbtn" id="plink">Copiar enlace de esta parcela</button>
+    <a class="plnk" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${p.la},${p.lo}">Cómo llegar (Google Maps) ↗</a>
+    <p class="prov">Dirección General del Catastro – INSPIRE Cadastral Parcels (municipio 40227). No incluye titular ni valor catastral (datos protegidos).</p>`;
+  if (edif) $('#pedif').onclick = () => select(rc, false);
+  $('#plink').onclick = async () => { const u = `${location.origin}${location.pathname}#${rc}`; try { await navigator.clipboard.writeText(u); toast('Enlace copiado'); } catch (e) { toast(u); } };
+  $('#ficha').classList.add('open'); document.body.classList.add('fopen'); $('#ficha .fbody').scrollTop = 0;
+  if (fly_) {
+    encuadrar(rc);
+    // con relieve 3D, al abrir un enlace directo la cámara puede quedarse a cota 0 (pantalla en blanco): se reajusta cuando ya hay terreno
+    [3500, 8000].forEach((t) => setTimeout(() => { if (selectedRc === rc && map.getTerrain() && !map.isMoving() && !map.transform.elevation) map.jumpTo({ zoom: map.getZoom() - 0.01 }); }, t));
+  } else map.easeTo({ padding: { right: innerWidth < 761 ? 0 : 390 }, duration: 250 });
+  informes(p);
+}
+function pintarParcelas() {
+  const orto = $('#ortho').checked, col = ['case', ['==', ['get', 'r'], 1], orto ? '#fff27a' : '#5f7032', orto ? '#ffffff' : '#8a4b1f'];
+  if (map.getLayer('par-line')) map.setPaintProperty('par-line', 'line-color', col);
+}
+async function initParcelas() {
+  let d; try { d = await cargarParcelas(); } catch (e) { toast('No se han podido cargar las parcelas del Catastro.'); return; }
+  const antes = map.getLayer('pts') ? 'pts' : undefined, vis = { visibility: $('#parcels').checked ? 'visible' : 'none' };
+  map.addSource('parcelas', { type: 'geojson', data: d, tolerance: 0.2 });
+  map.addLayer({ id: 'par-fill', type: 'fill', source: 'parcelas', minzoom: 13, layout: vis, paint: { 'fill-color': '#000', 'fill-opacity': 0 } }, antes);
+  map.addLayer({ id: 'par-line', type: 'line', source: 'parcelas', minzoom: 13, layout: vis, paint: { 'line-color': '#8a4b1f', 'line-width': ['interpolate', ['linear'], ['zoom'], 13, 0.4, 16, 1, 19, 2], 'line-opacity': ['interpolate', ['linear'], ['zoom'], 13, 0.35, 15.5, 0.85] } }, antes);
+  map.addLayer({ id: 'par-sel-fill', type: 'fill', source: 'parcelas', filter: ['==', ['get', 'rc'], ''], paint: { 'fill-color': PSEL, 'fill-opacity': 0.35 } }, antes);
+  map.addLayer({ id: 'par-sel', type: 'line', source: 'parcelas', filter: ['==', ['get', 'rc'], ''], paint: { 'line-color': PSEL, 'line-width': 3.5 } }, antes);
+  pintarParcelas(); if (selectedRc) marcarParcela(selectedRc);
+  $('#parcels').addEventListener('change', (e) => ['par-fill', 'par-line'].forEach((l) => map.setLayoutProperty(l, 'visibility', e.target.checked ? 'visible' : 'none')));
+  $('#ortho').addEventListener('change', pintarParcelas);
+  const por = {}; PARC.list.forEach((p) => { const c = (por[p.n] = por[p.n] || [0, 0]); c[p.r]++; });
+  document.querySelectorAll('#nuclei li').forEach((li) => { const n = li.querySelector('span').textContent.replace(' (villa)', ''), c = por[n]; if (c) li.querySelector('span').insertAdjacentHTML('beforeend', `<small style="display:block;color:var(--mut)">${fmt(c[0])} parcelas urbanas · ${fmt(c[1])} rústicas</small>`); });
+  const urb = PARC.list.filter((p) => !p.r).length;
+  $('#covsum').insertAdjacentHTML('beforeend', `<br><small>${fmt(PARC.list.length)} parcelas del Catastro: ${fmt(urb)} urbanas y ${fmt(PARC.list.length - urb)} rústicas</small>`);
+  map.on('mouseenter', 'par-fill', () => { if (!map.getCanvas().style.cursor) map.getCanvas().style.cursor = 'pointer'; });
+  map.on('mouseleave', 'par-fill', () => (map.getCanvas().style.cursor = ''));
+  map.on('click', (e) => {
+    if (window.__urbPick || e.originalEvent.target !== map.getCanvas() || !map.getLayer('par-fill')) return;
+    const otras = ['bld', 'pts', 'ads', 'ads-halo', 'photos', 'bld-reh', 'bld-elec'].filter((l) => map.getLayer(l));
+    if (map.queryRenderedFeatures(e.point, { layers: otras }).length) return;
+    if (document.querySelector('[data-wms]:checked') || $('#pob').checked) return; // con capas de información activas manda su ventana
+    const hit = map.queryRenderedFeatures(e.point, { layers: ['par-fill'] })[0];
+    if (hit) selectParcel(hit.properties.rc, false);
+  });
+}
+map.on('load', () => { if (map.getLayer('pts')) initParcelas(); else map.once('idle', initParcelas); });
+
+// ---------------------------------------------------------------- subastas municipales (data/subastas.json, lista manual)
+let SUBASTAS = [], subastasListas = null;
+const cargarSubastas = () => subastasListas || (subastasListas = fetch('data/subastas.json?v=20261203h').then((r) => (r.ok ? r.json() : [])).then((d) => (SUBASTAS = d)).catch(() => []));
+const diasPlazo = (s) => { const h = new Date(); return Math.round((new Date(`${s.hasta}T00:00:00`) - new Date(h.getFullYear(), h.getMonth(), h.getDate())) / 86400000); };
+const textoPlazo = (d) => (d < 0 ? 'Plazo cerrado' : d === 0 ? 'Último día' : d === 1 ? 'Queda 1 día' : `Quedan ${d} días`);
+function bloqueSubasta(rc) {
+  const s = SUBASTAS.find((x) => x.rc === rc); if (!s) return '';
+  const d = diasPlazo(s), dl = (a) => `<dl>${a.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`, ul = (a) => `<ul>${a.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>`;
+  return `<section class="subasta${d < 0 ? ' cerrada' : ''}"><span class="subtag">🔨 En subasta · ${textoPlazo(d)}</span><h4>${esc(s.titulo)}</h4><p>${esc(s.resumen)}</p>${dl(s.claves)}
+    <details><summary>El bien</summary>${dl(s.bien)}</details>
+    <details><summary>Cómo presentar una oferta</summary>${ul(s.pasos)}</details>
+    <details><summary>Si te la adjudican</summary>${ul(s.despues)}</details>
+    ${s.enlaces.map(([t, u]) => `<a class="plnk" href="${esc(u)}" target="_blank" rel="noopener">${esc(t)} ↗</a>`).join('')}
+    <p class="note">Resumen no oficial de la información del Ayuntamiento y del pliego (expte. 386/2026), consultada el ${esc(s.consultado)}. Mandan el pliego y el anuncio del BOP: confirma el plazo en la Secretaría municipal antes de ofertar.</p></section>`;
+}
+async function initSubastas() {
+  await cargarSubastas(); if (!SUBASTAS.length) return;
+  try { await cargarParcelas(); } catch (e) { return; }
+  SUBASTAS.forEach((s) => {
+    const f = PARC.by.get(s.rc); if (!f) return;
+    const d = diasPlazo(s), el = document.createElement('button');
+    el.className = `submk${d < 0 ? ' cerrada' : ''}`; el.type = 'button';
+    el.setAttribute('aria-label', `${s.titulo}: ver ficha`);
+    el.innerHTML = `<span><b>🔨 Subasta municipal</b><small>${d < 0 ? 'Plazo cerrado' : `${esc(s.precio)} · ${textoPlazo(d).toLowerCase()}`}</small></span><i></i>`;
+    el.onclick = (ev) => { ev.stopPropagation(); selectParcel(s.rc, true); };
+    new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([f.properties.lo, f.properties.la]).addTo(map);
+    map.addSource(`sub-${s.rc}`, { type: 'geojson', data: f });
+    const antes = map.getLayer('pts') ? 'pts' : undefined, c = d < 0 ? '#777777' : '#c0261a';
+    map.addLayer({ id: `sub-fill-${s.rc}`, type: 'fill', source: `sub-${s.rc}`, paint: { 'fill-color': c, 'fill-opacity': 0.35 } }, antes);
+    map.addLayer({ id: `sub-line-${s.rc}`, type: 'line', source: `sub-${s.rc}`, paint: { 'line-color': c, 'line-width': 3 } }, antes);
+  });
+}
+map.on('load', () => { if (map.getLayer('pts')) initSubastas(); else map.once('idle', initSubastas); });
