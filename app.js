@@ -146,6 +146,7 @@ Object.entries(MODES).forEach(([k, m]) => {
   const b = document.createElement('button'); b.textContent = m.label; b.dataset.k = k; b.onclick = () => setMode(k); $('#modes').appendChild(b);
 });
 function setMode(k) {
+  window.__riesgoOff?.(); // elegir un modo de color apaga la capa de riesgo
   mode = k;
   document.querySelectorAll('#modes button').forEach((b) => b.classList.toggle('on', b.dataset.k === k));
   const m = MODES[k];
@@ -1208,7 +1209,7 @@ const pechHtml = (rc) => {
   const ficha = v.fi ? `${peFichaHtml(v.fi)}<p class="enota">${i?.ficha ? `⚠️ La ficha la marca como ${PEORD[i.ficha].nom.toLowerCase()}, distinto de lo anterior: <b>confírmalo</b>. ` : ''}Las fichas vienen de una revisión previa (emitidas en 2014); si contradicen a la Normativa, manda esta.</p>` : '';
   return `<div class="pver pech"><b>Plan Especial del Conjunto Histórico (2016)</b>${li.length ? `<ul class="rcats">${li.join('')}</ul>` : '<p class="enota">No he leído en el plano una ordenanza para esta parcela.</p>'}${lista}${ficha}${extra}<p class="enota">En el casco, además: demoler requiere autorización de la Comisión Territorial de Patrimonio (art. 28), se mantiene el parcelario (art. 18) y las obras pueden exigir estudio detallado (art. 106)${v.arq ? '' : ' e intervención arqueológica (Título 6)'}.</p><p class="enota">Lectura automática de los planos del Plan (PO-03 a PO-06), encajados sobre el Catastro: porcentajes, huellas y límites son aproximados. Orientativo.</p></div>`;
 };
-const fichaAfec = (rc) => pechHtml(rc) + parqueHtml(rc);
+const fichaAfec = (rc) => (window.__riesgoHtml?.(rc) || '') + pechHtml(rc) + parqueHtml(rc);
 // aviso del Parque Natural de las Hoces del Río Duratón (Ley 5/1989); datos: pipeline/parque.py -> [% en el Parque, % en la franja de 400 m]
 const parqueHtml = (rc) => soloParqueHtml(rc) + afecHtml(rc);
 const soloParqueHtml = (rc) => {
@@ -1220,15 +1221,23 @@ const soloParqueHtml = (rc) => {
   return `<div class="pver parq"><b>${pq >= 95 ? 'Dentro del' : `Un ${pq} % está dentro del`} Parque Natural de las Hoces del Río Duratón</b><ul class="rcats">${li.join('')}</ul>${urb || pq < 95 ? `<p class="enota">${urb ? 'El Catastro la da como urbana. ' : ''}Confirma con la Junta o el Ayuntamiento por dónde pasa exactamente el límite y si estas reglas afectan a tu parcela.</p>` : ''}<p class="enota"><a target="_blank" rel="noopener" href="https://www.boe.es/buscar/act.php?id=BOE-A-1989-17980">Ley 5/1989 (BOE) ↗</a> · Límite según la Junta. El nuevo plan de ordenación del Parque (PORN) no está aprobado.</p></div>`;
 };
 // otras afecciones del suelo (pipeline/afecciones.py): vías pecuarias, montes de utilidad pública, Red Natura 2000 y cauces
+// la capa de vías pecuarias se enciende sola cuando sale su aviso, y se apaga en la siguiente parcela sin él si la encendimos nosotros
+let viasAuto = false;
+const capaVias = (hay) => setTimeout(() => {
+  const cb = document.getElementById('af-vp'); if (!cb) return;
+  if (hay ? cb.checked : !(viasAuto && cb.checked)) { if (!hay) viasAuto = false; return; }
+  viasAuto = hay; cb.checked = hay; cb.dispatchEvent(new Event('change'));
+}, 0);
 const afecHtml = (rc) => {
-  const a = PARC.afec?.[rc]; if (!a) return '';
+  const a = PARC.afec?.[rc]; capaVias(!!a?.v); if (!a) return '';
   const p = PARC.by.get(rc), urb = p ? !p.properties.r : !/^\d{5}[A-Z]\d/.test(rc), caja = (cl, tit, li) => `<div class="pver ${cl}"><b>${tit}</b><ul class="rcats">${li}</ul></div>`;
   const boe = (id, t) => `<a target="_blank" rel="noopener" href="https://www.boe.es/buscar/act.php?id=${id}">${t} ↗</a>`;
   let h = '';
   if (a.m) h += caja('afm', 'Monte de utilidad pública', a.m.map(([n, nom, tit, pc]) => `<li><b>${pc >= 95 ? 'Está dentro del' : `Un ${pc} % está en el`} monte n.º ${esc(n)} «${esc(nom)}»</b> (${esc(tit)}).</li>`).join('') +
     `<li>Es dominio público forestal: no se puede apropiar ni prescribe, y cualquier ocupación o uso privativo necesita concesión o autorización. Si una parcela privada aparece aquí, comprueba los límites en el deslinde. <small>${boe('BOE-A-2003-21339', 'Ley 43/2003 de Montes')} y Ley 3/2009 de Montes de Castilla y León</small></li>`);
   if (a.v) h += caja('afv', a.v.some((x) => x[3]) ? 'La cruza o la toca una vía pecuaria' : 'Tiene una vía pecuaria muy cerca', a.v.map(([n, cat, w, d, m]) => `<li><b>${esc(n)}</b> (${esc(cat.toLowerCase())}, ${String(w).replace('.', ',')} m de ancho): ${d ? 'su franja pisa la parcela' : `a unos ${m} m`}.</li>`).join('') +
-    `<li>El terreno de la vía es dominio público: no se puede edificar, cerrar ni ocupar sin autorización. La franja dibujada es orientativa; el límite real lo fija el deslinde.${urb ? ' En suelo urbano hay tramos desafectados o desviados que pueden seguir apareciendo.' : ''} <small>${boe('BOE-A-1995-7241', 'Ley 3/1995 de Vías Pecuarias')}</small></li>`);
+    (a.v.some((x) => x[3] || !x[4]) ? '' : '<li><b>Según el mapa, la parcela no la pisa: este aviso, por sí solo, no impide construir en ella.</b> Conviene confirmar el límite antes de proyectar junto a ese lado.</li>') +
+    `<li>El terreno de la propia vía es dominio público: sobre él no se puede edificar, cerrar ni ocupar sin autorización. La franja dibujada es orientativa; el límite real lo fija el deslinde.${urb ? ' En suelo urbano hay tramos desafectados o desviados que pueden seguir apareciendo.' : ''} <small>${boe('BOE-A-1995-7241', 'Ley 3/1995 de Vías Pecuarias')}</small></li>`);
   if (a.n) {
     const g = new Map(); a.n.forEach(([t, n, c, pc]) => { const x = g.get(n) || { t: [], pc: 0 }; x.t.push(`${t} ${c}`); x.pc = Math.max(x.pc, pc); g.set(n, x); });
     h += caja('afn', 'Red Natura 2000', [...g].map(([n, x]) => `<li><b>${x.pc >= 95 ? 'Está dentro de' : `Un ${x.pc} % está en`} «${esc(n)}»</b> (${esc(x.t.join(' · '))}).</li>`).join('') +
@@ -1257,10 +1266,12 @@ const buscarParcela = (q) => { // por referencia catastral o «polígono N parce
 // ---------------------------------------------------------------- simulador urbanístico (NN.SS. de Sepúlveda, 1998)
 (() => {
   let U = null, existente = null, parc = {}, dirty = {}, st = null, side = -1, last = null, curSim = null;
-  const load = async () => U || (U = await (await fetch('data/urbanismo.json?v=20261204d')).json());
+  const load = async () => U || (U = await (await fetch('data/urbanismo.json?v=20261204f')).json());
   const m2 = (n) => `${fmt(Math.round(n))} m²`;
   const cell = (k, v) => `<div><span>${k}</span><b>${v}</b></div>`;
   const zonaPorCalle = (e) => {
+    if (U.sector_parcelas?.[e.rc]) return null;
+    if (U.parcelas?.[e.rc]) return [U.parcelas[e.rc], 'p']; // leída en los planos de las Normas
     const c = norm(e.c || '');
     for (const [k, z, cf] of U.calles) if (c.includes(k)) return [z, cf];
     if (U.barrios[e.b]) return U.barrios[e.b];
@@ -1345,7 +1356,7 @@ const buscarParcela = (q) => { // por referencia catastral o «polígono N parce
     index.forEach((e) => { if (e.n !== 'Sepúlveda') ZR[e.rc] = { z: 'ped', c: 'd' }; else { const r = zonaPorCalle(e); if (r) ZR[e.rc] = { z: r[0], c: 'd' }; } });
     // las que no tienen zona por calle heredan la del edificio con zona más cercano (hasta 90 m)
     const con = index.filter((e) => ZR[e.rc] && ZR[e.rc].z !== 'ped'), kx = 83000, ky = 111000;
-    index.filter((e) => e.n === 'Sepúlveda' && !ZR[e.rc]).forEach((e) => {
+    index.filter((e) => e.n === 'Sepúlveda' && !ZR[e.rc] && !U.sector_parcelas?.[e.rc]).forEach((e) => {
       let b = null, bd = 90; con.forEach((o) => { const d = Math.hypot((o.lo - e.lo) * kx, (o.la - e.la) * ky); if (d < bd) { bd = d; b = o; } });
       if (b) ZR[e.rc] = { z: ZR[b.rc].z, c: 'v' };
     });
@@ -1381,6 +1392,101 @@ const buscarParcela = (q) => { // por referencia catastral o «polígono N parce
     if (zona) { $('#urbz').value = zona; } else if (st?.z) $('#urbz').value = st.z;
     calc();
   }
+  // ---- capa «Riesgo construcción»: índice orientativo propio (1 = más fácil … 4 = muy difícil; 'no' = no se puede)
+  const RNIV = [['f', 'Más fácil', '#1a9850'], ['c', 'Fácil, con condiciones', '#91cf60'], ['m', 'Condicionada', '#fee08b'], ['d', 'Difícil', '#fdae61'], ['md', 'Muy difícil', '#f4693a'], ['no', 'No se puede construir', '#b5001f'], ['sd', 'Sin datos suficientes', '#bdbdbd']];
+  const RZONA = { 'AX-1': 4, 'SM-1': 4, 'AE-1': 3.2, 'CB-4': 3.2, 'CB-3': 2.6, 'CB-6': 2.4, 'CB-5': 2.2, 'BS-3': 1.7, 'BH': 1.3 };
+  function riesgo(p) {
+    const rc = p.rc, m = []; let base = null, extra = 0, no = false;
+    const veto = (t) => { no = true; m.unshift(t); }, suma = (n, t) => { extra += n; m.push(t); };
+    if (p.r) {
+      const x = analizaRustico(p);
+      if (x.tipo === 'no') veto('Suelo rústico protegido: no cabe una vivienda nueva');
+      else if (x.tipo === 'vinc') { base = 4; m.push('Suelo rústico: vivienda solo si es necesaria para otro uso, con autorización de la Comunidad'); }
+      else return { k: 'sd', m: [x.titulo] };
+    } else {
+      const v = PARC.pech?.[rc], pe = v ? pechInfo(rc) : null, a0 = v?.arq?.[0];
+      if (v) {
+        if (peFuera(v)) veto('Fuera de ordenación expresa (Plan Especial)');
+        if (a0 === 'AR' || a0 === 'AI') veto(`${PEARQ[a0][0]}: sin obra nueva`);
+        if (a0 === 'B1') suma(0.7, 'Estudio arqueológico previo (nivel 1)');
+        if (a0 === 'B2') suma(0.4, 'Estudio arqueológico previo (nivel 2)');
+        if (v.fo === 3) suma(1.5, 'Rayada como fuera de ordenación en el plano (a confirmar)');
+        if (v.ent?.length) suma(0.6, 'Entorno de un Bien de Interés Cultural: autoriza Patrimonio');
+        if (v.mur) suma(0.4, 'Zona de protección de la muralla');
+        if (v.al?.includes('azul')) suma(0.3, 'Alineación con altura máxima de 3 m');
+      }
+      if (pe) {
+        const nueva = pe.partes.some(([k, x]) => (k === 'R1' || k === 'R2') && x >= 15), nom = PEORD[pe.main].nom;
+        if (['I', 'MU', 'LP', 'LPP', 'LPU'].includes(pe.main)) { if (nueva) { base = 3; m.push(`${nom} en la mayor parte; el resto admite obra`); } else veto(`${nom} (Plan Especial): no admite obra nueva`); }
+        else { base = { E: 3.5, A: 3, R1: 2.4, R2: 1.8 }[pe.main] ?? 2; m.push(`${nom} (Plan Especial)`); }
+        if (pe.dudosa) suma(0.2, 'Ordenanza a confirmar');
+      } else if (U.sector_parcelas?.[rc]) { base = 4; m.push(`Sector urbanizable ${U.sector_parcelas[rc]}: sin Plan Parcial no hay licencia`); }
+      else if (p.n !== 'Sepúlveda') {
+        if (/^ds /i.test(p.c || '')) { base = 4; m.push('Diseminado: probablemente suelo rústico'); } else { base = 1; m.push('Núcleo urbano de pedanía'); }
+      } else {
+        let z = zonaPorCalle(p)?.[0], vec = false;
+        if (!z) { z = ZR[rc]?.z || zonaCercana(p); vec = true; }
+        if (!z || z === 'ped') return no ? { k: 'no', m } : { k: 'sd', m: ['No he podido deducir su zona de las Normas', ...m] };
+        if (z === 'ELUP') veto('Espacio libre de uso público: prácticamente no edificable');
+        else {
+          base = RZONA[z] ?? 1.2; m.push(`Zona ${z} de las Normas${/^(CB-[56])$/.test(z) ? ' (uso industrial)' : z === 'AX-1' ? ' (sin ampliaciones)' : ''}`);
+          if (vec) suma(0.2, 'Zona deducida por vecindad');
+          if (U.zonas[z]?.ch) suma(0.4, 'En el casco histórico o junto a él');
+        }
+      }
+      if (!p.e && p.nd > 150) suma(1, 'Solar lejos de los edificios del núcleo');
+    }
+    const q = PARC.park?.[rc], a = PARC.afec?.[rc];
+    if (q) { if (q[1] >= 50) suma(1.5, 'Parque Natural: franja de 400 m del río'); else if (q[0] >= 20) suma(0.8, 'Parque Natural: casi todo necesita autorización'); }
+    if (a?.m) { const t = Math.max(...a.m.map((x) => x[3])); if (t >= 50) veto('Monte de utilidad pública'); else if (t >= 5) suma(1, 'Parte en monte de utilidad pública'); }
+    if (a?.v) { if (a.v.some((x) => x[3])) suma(1.5, 'La pisa una vía pecuaria'); else suma(0.15, 'Vía pecuaria muy cerca'); }
+    if (a?.n?.some((x) => x[3] >= 20)) suma(0.5, 'Red Natura 2000');
+    if (a?.c) { if (a.c[1] <= 5) suma(1, 'Cauce en la parcela o a menos de 5 m'); else if (a.c[1] <= 100) suma(0.4, 'Cauce a menos de 100 m: autoriza la Confederación'); }
+    if (a?.r) { if (a.r[0][2] <= 22) suma(0.6, 'Pegada a una carretera'); else suma(0.25, 'Cerca de una carretera'); }
+    if (no) return { k: 'no', m };
+    const n = Math.min(4, (base ?? 2) + extra);
+    return { k: n < 1.5 ? 'f' : n < 2.25 ? 'c' : n < 3 ? 'm' : n < 3.6 ? 'd' : 'md', m, n };
+  }
+  let RSG = null, rsgOn = false;
+  const leyenda = document.createElement('div'); leyenda.id = 'rsgleg'; leyenda.hidden = true;
+  leyenda.innerHTML = `<header><b>Riesgo construcción</b><span><button type="button" class="ribtn" aria-label="Qué es el riesgo construcción">i</button><button id="rsgx" aria-label="Quitar la capa">✕</button></span></header>${RNIV.map(([, n, c]) => `<div><i style="background:${c}"></i>${n}</div>`).join('')}<small>Índice orientativo según las restricciones leídas. Pincha una parcela para ver los motivos.</small>`;
+  document.body.appendChild(leyenda);
+  const apagar = () => {
+    if (!rsgOn) return false;
+    rsgOn = false; leyenda.hidden = true; $('#riesgo').checked = false;
+    if (map.getLayer('par-riesgo')) map.setLayoutProperty('par-riesgo', 'visibility', 'none');
+    return true;
+  };
+  window.__riesgoOff = apagar;
+  window.__riesgoHtml = (rc) => {
+    if (!rsgOn) return '';
+    const p = PARC.by.get(rc)?.properties; if (!p) return '';
+    const r = riesgo(p), [, n, c] = RNIV.find(([k]) => k === r.k);
+    return `<div class="pver" style="border-left-color:${c}"><b><i class="ldot" style="background:${c}"></i> Riesgo construcción: ${n}</b><ul class="rcats">${r.m.map((t) => `<li>${esc(t)}</li>`).join('') || '<li>Sin restricciones leídas.</li>'}</ul><span>Índice orientativo propio: no sustituye la consulta urbanística.</span></div>`;
+  };
+  async function encender() {
+    toast('Calculando el riesgo de cada parcela…');
+    try { await load(); await cargarParcelas(); await zonasListas(); } catch (e) { $('#riesgo').checked = false; toast('No se ha podido calcular la capa. Recarga la página.'); return; }
+    if (!PARC.afec || !PARC.pech || !PARC.park) { $('#riesgo').checked = false; toast('Faltan datos de afecciones. Recarga la página.'); return; }
+    for (let i = 0; i < 100 && !map.getLayer('par-line'); i++) await new Promise((r) => setTimeout(r, 200));
+    if (!$('#riesgo').checked || !map.getLayer('par-line')) return;
+    if (!RSG) {
+      const por = {}; new Map(PARC.list.map((p) => [p.rc, p])).forEach((p, rc) => { const k = riesgo(p).k; (por[k] = por[k] || []).push(rc); }); // el Catastro repite alguna referencia
+      RSG = ['match', ['get', 'rc']]; RNIV.forEach(([k, , c]) => { if (por[k]) RSG.push(por[k], c); }); RSG.push('#bdbdbd');
+    }
+    if (!map.getLayer('par-riesgo')) map.addLayer({ id: 'par-riesgo', type: 'fill', source: 'parcelas', paint: { 'fill-color': RSG, 'fill-opacity': 0.72 } }, 'par-line');
+    map.setLayoutProperty('par-riesgo', 'visibility', 'visible');
+    if (map.getLayer('bld')) map.setPaintProperty('bld', 'fill-extrusion-color', RSG);
+    if (map.getLayer('pts')) map.setPaintProperty('pts', 'circle-color', RSG);
+    rsgOn = true; leyenda.hidden = false;
+    if (selectedRc && $('#ficha').classList.contains('open')) (info?.parcela ? selectParcel : select)(selectedRc, false);
+  }
+  $('#riesgo').addEventListener('change', (ev) => { if (ev.target.checked) encender(); else if (apagar()) setMode(mode); });
+  $('#rsgx').onclick = () => { if (apagar()) setMode(mode); };
+  document.querySelectorAll('.ribtn').forEach((b) => (b.onclick = () => ($('#rinfo').hidden = false)));
+  $('#rclose').onclick = () => ($('#rinfo').hidden = true);
+  $('#rinfo').addEventListener('click', (ev) => { if (ev.target.id === 'rinfo') $('#rinfo').hidden = true; });
+  document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') $('#rinfo').hidden = true; });
   // ---- volumen máximo edificable sobre la parcela (indicativo)
   const fr0 = (p) => (p.fr.w1 <= p.fr.w2 ? 0 : 2);
   function simular() {
@@ -1464,6 +1570,7 @@ const buscarParcela = (q) => { // por referencia catastral o «polígono N parce
     if (e) donde = `${esc(e.d)}${e.b ? ' · ' + esc(e.b) : ''} · ${esc(e.n)}`;
     if (sel !== 'auto') { [modo, id] = sel === 'ped' ? ['ped', ''] : sel.split(':'); conf = 'u'; }
     else if (e && e.r) { modo = 'r'; id = e.du <= 50 ? 'banda50' : e.du <= 100 ? 'banda100' : 'rural'; conf = 'd'; }
+    else if (e && U.sector_parcelas?.[e.rc]) { modo = 'sec'; id = U.sector_parcelas[e.rc]; conf = 'p'; }
     else if (e) {
       if (e.n !== 'Sepúlveda') { modo = 'ped'; conf = 'a'; }
       else { const r = zonaPorCalle(e); if (r) { modo = 'z'; id = r[0]; conf = r[1]; } else { const z = ZR[e.rc] ? ZR[e.rc].z : zonaCercana(e); if (z && z !== 'ped') { modo = 'z'; id = z; conf = 'v'; } } }
@@ -1472,8 +1579,8 @@ const buscarParcela = (q) => { // por referencia catastral o «polígono N parce
     if (pe) { modo = 'pe'; id = pe.main; conf = 'pe'; }
     if (!modo) { out.innerHTML = e ? `<p class="uzone"><b>${donde}</b><small>No he podido deducir su zona con seguridad. Elígela arriba (la zona de cada parcela figura en los planos de las Normas).</small></p>${/r[uú]stico/i.test(e.clas || '') ? `<div class="uwarn">⚠️ La Junta clasifica el centro de esta parcela como <b>${esc(e.clas)}</b>. Si es así, elige arriba una de las opciones de «Suelo rústico».</div>` : ''}${q.trim().length >= 14 || buscarParcela(q).length ? parqueHtml(e.rc) : ''}` : '<p class="enota">Escribe una referencia catastral o una calle, o elige directamente una zona.</p>'; return; }
     const esRc = !!e && (q.trim().length >= 14 || buscarParcela(q).length > 0); const rus = modo === 'r' && e && e.r ? analizaRustico(e, id) : null; last = { modo, id, S, F, e, rus, pe, p: esRc ? parc[e.rc] : null };
-    const confTxt = { a: ['', 'Zona deducida por la calle (fiabilidad alta)'], m: ['m', 'Zona deducida por la calle (fiabilidad media: confírmala)'], u: ['', 'Zona elegida por ti'], v: ['n', 'Zona deducida por vecindad (fiabilidad baja: confírmala pinchando en el mapa)'], d: ['n', e && e.r ? `Banda estimada: el centro de la parcela está a ${fmt(e.du)} m del suelo urbano (fiabilidad baja)` : ''] , pe: [pe?.dudosa ? 'm' : '', pe?.dudosa ? 'Varias ordenanzas o dato a confirmar' : 'Leída en el plano del Plan Especial'] }[conf] || ['', ''];
-    const chip = `<span class="uconf ${confTxt[0]}">${conf === 'pe' ? (pe.dudosa ? 'Confirmar' : 'Plano') : conf === 'm' ? 'Media' : conf === 'u' ? 'Elegida' : conf === 'v' || conf === 'd' ? 'Baja' : 'Alta'}</span>`;
+    const confTxt = { a: ['', 'Zona deducida por la calle (fiabilidad alta)'], m: ['m', 'Zona deducida por la calle (fiabilidad media: confírmala)'], u: ['', 'Zona elegida por ti'], v: ['n', 'Zona deducida por vecindad (fiabilidad baja: confírmala pinchando en el mapa)'], d: ['n', e && e.r ? `Banda estimada: el centro de la parcela está a ${fmt(e.du)} m del suelo urbano (fiabilidad baja)` : ''] , p: ['', 'Leída en los planos de las Normas'], pe: [pe?.dudosa ? 'm' : '', pe?.dudosa ? 'Varias ordenanzas o dato a confirmar' : 'Leída en el plano del Plan Especial'] }[conf] || ['', ''];
+    const chip = `<span class="uconf ${confTxt[0]}">${conf === 'pe' ? (pe.dudosa ? 'Confirmar' : 'Plano') : conf === 'm' ? 'Media' : conf === 'p' ? 'Plano' : conf === 'u' ? 'Elegida' : conf === 'v' || conf === 'd' ? 'Baja' : 'Alta'}</span>`;
     let h = donde ? `<p class="usub" style="margin:10px 0 0">📍 ${donde}</p>` : '';
     let usos = [], grid = '', est = '', avisos = [], notas = [], titulo = '', art = '';
     const ex = existente ? `<p class="enota">Edificio actual: ${existente.plantas ?? '—'} plantas${existente.sup ? ` · ${fmt(existente.sup)} m² construidos` : ''} (Catastro).</p>` : '';
@@ -1494,6 +1601,10 @@ const buscarParcela = (q) => { // por referencia catastral o «polígono N parce
       }
       if (F && F <= U.comun.parcela_min_fachada) avisos.push(`Con una fachada de ${F} m no cumples la parcela mínima (fachada > ${U.comun.parcela_min_fachada} m).`);
       if (z.ch) avisos.push(esRef ? 'En nuestra lectura del plano, esta parcela <b>no tiene ordenanza del Plan Especial del Conjunto Histórico</b>. Al estar en el casco o muy cerca, compruébalo en el Ayuntamiento.' : 'En el casco histórico manda el <b>Plan Especial del Conjunto Histórico (2016)</b>: pon la <b>referencia catastral</b> para ver la ordenanza de tu parcela.');
+    } else if (modo === 'sec') {
+      const x = U.sectores[id]; titulo = `Suelo urbanizable · sector ${id} ${x.nombre}`; art = `NN.SS. art. ${x.art}`; usos = x.usos;
+      grid = cell('Plantas', x.plantas_txt) + cell('Edificabilidad del sector', x.edif) + cell('Fondo máx.', x.fondo);
+      avisos.push('<b>Hoy no se puede pedir licencia sin un Plan Parcial aprobado</b>: mientras no exista, rige como suelo no urbanizable (art. 6.1.2). Las cifras son las que las Normas fijan para ese futuro Plan. No he comprobado en el Ayuntamiento si se ha tramitado.');
     } else if (modo === 'ped') {
       const p = U.pedania; titulo = 'Núcleo urbano de pedanía'; art = `Título 12 de las NN.SS. (art. ${p.art})`; usos = p.usos;
       grid = cell('Plantas', esc(p.plantas_txt)) + cell('Altura máx.', `${p.alt} m`) + cell('Fondo máx. edificable', `${p.fondo} m`) + cell('Ocupación (no vivienda)', `${p.ocup_otros} % del solar`) + cell('Retranqueos', 'No (salvo costumbre en la calle)');

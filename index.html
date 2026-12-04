@@ -23,7 +23,7 @@
 <link rel="apple-touch-icon" href="img/icono-180.png">
 <title>Sepúlveda 3D · Catastro de edificios</title>
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=20261204d">
+<link rel="stylesheet" href="style.css?v=20261204g">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/jsm/"}}</script>
 </head>
 <body>
@@ -81,6 +81,7 @@
   <a class="ufirma ufull" href="https://sebastiangilarquitectos.com/?utm_source=sepulveda3d&amp;utm_medium=capas&amp;utm_campaign=firma" target="_blank" rel="noopener sponsored" title="Abre la web del estudio en una pestaña nueva"><small>Un proyecto de</small><img src="img/marca/logo-horizontal-oscuro.svg" alt="Sebastián Gil Arquitectos" width="200"><em>Ir a la web del estudio ↗</em></a>
   <p class="tip">💡 Marca una capa y <b>pincha en el mapa</b>: se abre una ventana con la información ampliada de lo que hay en ese punto (patrimonio, urbanismo, suelo y parcelas).</p>
   <button id="layreset" class="outline" style="width:100%;margin:2px 0 4px">✕ Quitar todos los filtros</button>
+  <div class="rfila"><label class="chk"><input type="checkbox" id="riesgo"> <b>Riesgo construcción</b> <small style="color:var(--mut)">(de verde a rojo, parcela a parcela)</small></label><button type="button" class="ribtn" aria-label="Qué es el riesgo construcción">i</button></div>
   <div class="grp">Relieve y fondo</div>
   <label class="chk"><input type="checkbox" id="parcels" checked> Parcelas del Catastro <small style="color:var(--mut)">(acerca y pincha)</small></label>
   <label class="chk"><input type="checkbox" id="relief" checked> Relieve 3D (MDT 5 m)</label>
@@ -243,9 +244,35 @@
   </div>
 </div>
 
+<div id="rinfo" hidden>
+  <div class="iwin">
+    <header><b>Riesgo construcción</b><button id="rclose" aria-label="Cerrar">×</button></header>
+    <div class="ibody">
+      <h4>¿Qué es?</h4>
+      <p>Una capa que pinta cada parcela de <b>verde a rojo</b> según lo complicado que parece construir en ella, para comparar zonas de un vistazo. Es un <b>índice orientativo propio</b>: no es una calificación oficial ni mide la estabilidad del terreno, el coste de la obra o el plazo de la licencia.</p>
+      <h4>Los colores</h4>
+      <ul class="rcolores">
+        <li><i style="background:#1a9850"></i><span><b>Más fácil:</b> suelo urbano sin apenas restricciones leídas.</span></li>
+        <li><i style="background:#91cf60"></i><span><b>Fácil, con condiciones:</b> alguna restricción de poco peso.</span></li>
+        <li><i style="background:#fee08b"></i><span><b>Condicionada:</b> varias condiciones que hay que cumplir.</span></li>
+        <li><i style="background:#fdae61"></i><span><b>Difícil:</b> protecciones o limitaciones importantes.</span></li>
+        <li><i style="background:#f4693a"></i><span><b>Muy difícil:</b> solo en casos tasados o tras un trámite previo (rústico común, sector sin Plan Parcial, acumulación de afecciones).</span></li>
+        <li><i style="background:#b5001f"></i><span><b>No se puede construir:</b> según lo leído, no cabe obra nueva (en rústico, una vivienda nueva). En edificios protegidos sí pueden caber obras de restauración o mantenimiento.</span></li>
+        <li><i style="background:#bdbdbd"></i><span><b>Sin datos suficientes:</b> no he podido saber la zona o la categoría. No significa que se pueda.</span></li>
+      </ul>
+      <h4>Cómo se calcula</h4>
+      <p>Cada parcela parte de un valor según su <b>zona u ordenanza</b> (Normas Subsidiarias de 1998, Plan Especial del Conjunto Histórico de 2016, pedanías o suelo rústico) y empeora con cada <b>afección</b>: arqueología, entorno de un Bien de Interés Cultural, muralla, Parque Natural, Red Natura 2000, montes de utilidad pública, vías pecuarias, cauces y carreteras.</p>
+      <p><b>Dejan la parcela en rojo intenso:</b> suelo rústico protegido, espacio libre o protección integral del Plan Especial, fuera de ordenación expresa, reserva o protección arqueológica integral, espacio libre de uso público y monte de utilidad pública en la mitad o más de la parcela.</p>
+      <p><b>Pincha una parcela</b> con la capa activa: la ficha dice los motivos de su color.</p>
+      <h4>Antes de decidir nada</h4>
+      <p>Los planos se leen de forma automática o a partir de escaneos y puede haber errores. No incluye toda la normativa sectorial ni el Código Técnico. Antes de comprar, proyectar o pedir licencia, consulta al Ayuntamiento y a un técnico.</p>
+    </div>
+  </div>
+</div>
+
 <script src="vendor/maplibre-gl.js"></script>
 <script src="firebase-config.js"></script>
-<script type="module" src="app.js?v=20261204d"></script>
+<script type="module" src="app.js?v=20261204g"></script>
 <script type="module" src="capas.js?v=20261203x"></script>
 <script type="module" src="futbol.js?v=20261203r"></script>
 <script type="module" src="afecciones.js?v=20261203s"></script>
