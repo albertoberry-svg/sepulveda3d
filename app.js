@@ -1091,7 +1091,7 @@ $('#vec').onchange = async (ev) => {
 
 // ---------------------------------------------------------------- parcelas catastrales (Catastro INSPIRE CadastralParcels; pipeline/parcelas.py)
 const PARC = { by: new Map(), list: [], ready: null, rus: null, park: null, afec: null, pech: null, pk: null };
-const cargarParque = () => PARC.pk || (PARC.pk = Promise.all(['data/parque.json?v=20261203k', 'data/afecciones.json?v=20261203t', 'data/pech.json?v=20261204c']
+const cargarParque = () => PARC.pk || (PARC.pk = Promise.all(['data/parque.json?v=20261203k', 'data/afecciones.json?v=20261204d', 'data/pech.json?v=20261204c']
   .map((u) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null))).then(([d, a, pe]) => { if (!d || !a || !pe) PARC.pk = null; PARC.afec = a; PARC.pech = pe; return (PARC.park = d); }));
 const anillo = (f) => { // anillo exterior mayor de la parcela
   const g = f.geometry, rs = g.type === 'Polygon' ? [g.coordinates[0]] : g.coordinates.map((c) => c[0]);
@@ -1235,7 +1235,17 @@ const afecHtml = (rc) => {
       `<li>Un plan o proyecto que pueda afectar apreciablemente al espacio necesita antes una evaluación de sus repercusiones. No prohíbe construir por sí sola, pero puede condicionarlo o impedirlo. <small>${boe('BOE-A-2007-21490', 'Ley 42/2007')}, art. 46</small></li>`);
   }
   if (a.c) { const [n, d] = a.c; h += caja('afc', 'Cerca de un cauce', `<li><b>${esc(n)}</b>: ${d < 1 ? 'su eje toca la parcela' : `su eje pasa a unos ${d} m`}.</li><li>En los 100 m desde cada orilla (zona de policía), construir o mover tierras requiere autorización de la Confederación Hidrográfica del Duero; los 5 m junto a la orilla son zona de servidumbre y deben quedar libres. La distancia está medida al eje: confirma dónde está la orilla. <small>${boe('BOE-A-2001-14276', 'Ley de Aguas')}, art. 6</small></li><li>No hay zonas inundables en el mapa oficial de esta zona, pero <b>eso no significa que no haya riesgo</b>.</li>`); }
-  return `${h}<p class="enota">Cruce automático con capas de la Junta de Castilla y León (descargadas el 03/12/2026). Orientativo: no sustituye una consulta al organismo competente.</p>`;
+  if (a.r) { // distancias al EJE: 22 m ≈ línea de edificación (18 m desde la calzada); hasta 40 m puede haber zona de afección
+    const cerca = a.r[0][2] <= 22, quien = { 'Comunidad Autónoma': 'Junta de Castilla y León', 'Diputación Provincial': 'Diputación de Segovia', 'Administración General del Estado': 'Estado' };
+    const li = a.r.map(([n, t, d]) => `<li><b>${esc(n)}</b> (${esc(quien[t] || t)}): ${d < 1 ? 'en el mapa, su eje toca la parcela' : `su eje pasa a unos ${d} m`}.</li>`);
+    li.push(cerca ? '<li><b>Parte de la parcela puede quedar dentro de la línea límite de edificación</b> (18 m desde el borde de la calzada): entre esa línea y la carretera no se puede construir, reconstruir ni ampliar, salvo lo imprescindible para conservar lo existente. <small>art. 26</small></li>'
+      : '<li>Queda probablemente fuera de la línea límite de edificación (18 m desde el borde de la calzada), pero cerca de ella. <small>art. 26</small></li>');
+    li.push(urb ? '<li><b>En travesías y tramos urbanos cambia:</b> el planeamiento puede fijar una línea de edificación menor, y fuera del dominio público las licencias las da el Ayuntamiento. En el pueblo, pregúntalo allí antes de dar nada por prohibido. <small>arts. 26.4 y 36</small></li>'
+      : '<li>Fuera de poblado, hasta 30 m desde el borde de la explanación (zona de afección) cualquier obra, cambio de uso, plantación o tala necesita autorización del titular de la carretera, y en los primeros 8 m (servidumbre) no se permiten obras. <small>arts. 24 y 25</small></li>');
+    li.push(`<li>Distancia aproximada, medida al eje en un mapa 1:25.000; la ley mide desde el borde. <small>${boe('BOE-A-2009-809', 'Ley 10/2008 de Carreteras de Castilla y León')}</small></li>`);
+    h += caja('afr', cerca ? 'Pegada a una carretera' : 'Cerca de una carretera', li.join(''));
+  }
+  return `${h}<p class="enota">Cruce automático con capas de la Junta de Castilla y León (descargadas el 03 y el 04/12/2026). Orientativo: no sustituye una consulta al organismo competente.</p>`;
 };
 const buscarParcela = (q) => { // por referencia catastral o «polígono N parcela M»
   const t = norm(q.trim()), rc = t.replace(/\s/g, '').toUpperCase();
@@ -1247,7 +1257,7 @@ const buscarParcela = (q) => { // por referencia catastral o «polígono N parce
 // ---------------------------------------------------------------- simulador urbanístico (NN.SS. de Sepúlveda, 1998)
 (() => {
   let U = null, existente = null, parc = {}, dirty = {}, st = null, side = -1, last = null, curSim = null;
-  const load = async () => U || (U = await (await fetch('data/urbanismo.json?v=20261204c')).json());
+  const load = async () => U || (U = await (await fetch('data/urbanismo.json?v=20261204d')).json());
   const m2 = (n) => `${fmt(Math.round(n))} m²`;
   const cell = (k, v) => `<div><span>${k}</span><b>${v}</b></div>`;
   const zonaPorCalle = (e) => {
