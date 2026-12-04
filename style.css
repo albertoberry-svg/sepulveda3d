@@ -385,3 +385,7 @@ body{position:relative}
 .cauver{width:100%;margin-top:10px}
 @media(max-width:760px){#vivochips{top:118px}body.fopen #vivochips{right:12px}.vcaja,body.fopen .vcaja{top:auto;bottom:96px;right:12px;left:12px;width:auto;max-height:55%}}
 @media(max-width:760px){#isscaja,body.fopen #isscaja{max-height:42%}}
+
+.pver.pech{border-left-color:#8a4526}.pver.pech .rcats{margin:6px 0 0}.pver.pech li b{display:inline}.pver.pech .enota{margin:6px 0 0}
+
+.pver.pech li.grave{color:#a3271c}
