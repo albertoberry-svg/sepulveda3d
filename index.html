@@ -23,7 +23,7 @@
 <link rel="apple-touch-icon" href="img/icono-180.png">
 <title>Sepúlveda 3D · Catastro de edificios</title>
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=20261204g">
+<link rel="stylesheet" href="style.css?v=20261205a">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/jsm/"}}</script>
 </head>
 <body>
@@ -114,6 +114,8 @@
   <div id="adslegend" hidden><span><i style="background:#d9382a"></i>En venta</span><span><i style="background:#2f5fb8"></i>En alquiler</span><span><i class="ring"></i>Ubicación aproximada</span><b id="adsdate" style="flex-basis:100%"></b></div>
   <div class="grp">Rehabilitación</div>
   <label class="chk"><input type="checkbox" id="reh"> Potencial de rehabilitación <small class="pub">Publicidad</small></label>
+  <div class="grp">Movilidad</div>
+  <label class="chk"><input type="checkbox" id="recarga" checked> ⚡ Puntos de recarga eléctrica</label>
   <div class="grp">En directo</div>
   <label class="chk"><input type="checkbox" id="aviones" checked> Aviones sobre Sepúlveda <small style="color:var(--mut)">(salen al cruzar el término)</small></label>
   <label class="chk"><input type="checkbox" id="iss" checked> Estación Espacial <small style="color:var(--mut)">(sale al sobrevolar España)</small></label>
@@ -272,7 +274,7 @@
 
 <script src="vendor/maplibre-gl.js"></script>
 <script src="firebase-config.js"></script>
-<script type="module" src="app.js?v=20261204g"></script>
+<script type="module" src="app.js?v=20261205a"></script>
 <script type="module" src="capas.js?v=20261203x"></script>
 <script type="module" src="futbol.js?v=20261203r"></script>
 <script type="module" src="afecciones.js?v=20261203s"></script>

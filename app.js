@@ -1836,3 +1836,40 @@ async function initSubastas() {
   });
 }
 map.on('load', () => { if (map.getLayer('pts')) initSubastas(); else map.once('idle', initSubastas); });
+
+// ---- puntos de recarga de vehículos eléctricos (REVE) ----
+(async () => {
+  let D;
+  try { D = await (await fetch('data/recarga.json?v=20261205a')).json(); } catch (e) { return; }
+  let pop = null;
+  const reve = (id) => `https://www.mapareve.es/mapa-puntos-recarga/emplazamiento/${encodeURIComponent(id)}`;
+  const ficha = (p) => `<div class="rec"><small class="rk">⚡ Punto de recarga eléctrica</small><b>${esc(p.nombre)}</b><div class="rdir">${esc(p.direccion)}</div>
+    <ul>${p.tomas.map((t) => `<li><strong>${esc(t.kw)} · ${esc(t.tipo)}</strong><span class="${t.ok ? 'ok' : 'ko'}">${esc(t.estado)}</span></li>`).join('')}</ul>
+    <dl><dt>Precio</dt><dd>${esc(p.tarifa)}</dd><dt>Horario</dt><dd>${esc(p.horario)}</dd><dt>Pago</dt><dd>${esc(p.pago)}</dd>
+    <dt>Red</dt><dd>${esc(p.red)} · <a href="tel:+34${p.telefono.replace(/\s/g, '')}">${esc(p.telefono)}</a></dd>${p.titular ? `<dt>Titular</dt><dd>${esc(p.titular)}</dd>` : ''}</dl>
+    <p class="rlinks"><a href="${reve(p.id)}" target="_blank" rel="noopener">Estado en directo</a><a href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank" rel="noopener">Cómo llegar</a></p>
+    <small>Estado y precios consultados el ${esc(D.consultado)} en ${esc(D.fuente)}. Pueden haber cambiado.</small></div>`;
+  const marcas = D.puntos.map((p) => {
+    const el = document.createElement('button'); el.type = 'button'; el.className = 'recmk';
+    el.title = `Recarga eléctrica: ${p.nombre}`; el.setAttribute('aria-label', el.title);
+    el.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 5 13.5h5.2L9.5 22 19 9.8h-5.6z"/></svg>';
+    el.onclick = (ev) => { ev.stopPropagation(); pop?.remove(); pop = new maplibregl.Popup({ anchor: 'top', offset: 16, maxWidth: '300px', className: 'infopop recpop' }).setLngLat([p.lon, p.lat]).setHTML(ficha(p)).addTo(map);
+      map.easeTo({ center: [p.lon, p.lat], offset: [0, -map.getContainer().clientHeight * 0.3], duration: 600 }); };
+    return new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat([p.lon, p.lat]).addTo(map);
+  });
+  // de lejos los puntos se pisan: un solo icono con el número, que al pulsarlo acerca el mapa
+  const medio = [D.puntos.reduce((s, p) => s + p.lon, 0) / D.puntos.length, D.puntos.reduce((s, p) => s + p.lat, 0) / D.puntos.length];
+  const ge = document.createElement('button'); ge.type = 'button'; ge.className = 'recmk';
+  ge.title = `${D.puntos.length} puntos de recarga eléctrica: pulsa para acercarte`; ge.setAttribute('aria-label', ge.title);
+  ge.innerHTML = `${marcas[0].getElement().innerHTML}<em>${D.puntos.length}</em>`;
+  ge.onclick = (ev) => { ev.stopPropagation(); map.easeTo({ center: medio, zoom: 17, duration: 900 }); };
+  const grupo = new maplibregl.Marker({ element: ge, anchor: 'center' }).setLngLat(medio).addTo(map);
+  const ver = () => {
+    const on = $('#recarga').checked, a = marcas[0].getLngLat(), b = marcas[marcas.length - 1].getLngLat(), pa = map.project(a), pb = map.project(b);
+    const juntos = Math.hypot(pa.x - pb.x, pa.y - pb.y) < 26;
+    marcas.forEach((m) => { m.getElement().style.display = on && !juntos ? '' : 'none'; });
+    grupo.getElement().style.display = on && juntos ? '' : 'none';
+    if (!on) pop?.remove();
+  };
+  $('#recarga').addEventListener('change', ver); map.on('move', ver); ver();
+})();
