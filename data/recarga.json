@@ -1,0 +1,35 @@
+{
+  "fuente": "REVE · Red Eléctrica (datos remitidos por los operadores)",
+  "consultado": "05-12-2026",
+  "puntos": [
+    {
+      "id": "2a915d20-b380-4b66-8d33-23211ebfd406",
+      "nombre": "Casa del Parque «Antigua iglesia de Santiago»",
+      "direccion": "Calle Comunidad de Villa y Tierra, 1",
+      "lat": 41.297072, "lon": -3.751442,
+      "titular": "Patrimonio Natural de Castilla y León",
+      "red": "Zunder", "telefono": "979 300 500",
+      "horario": "24 horas, todos los días",
+      "pago": "Tarjeta o llavero RFID",
+      "tarifa": "0,25 €/kWh",
+      "tomas": [
+        { "tipo": "Tipo 2", "kw": "7,4 kW", "estado": "Disponible", "ok": true },
+        { "tipo": "Enchufe doméstico (Schuko)", "kw": "3,6 kW", "estado": "Fuera de servicio desde el 13-11-2026", "ok": false }
+      ]
+    },
+    {
+      "id": "62196e66-7e21-4f51-99d0-4589bc3f4cdf",
+      "nombre": "Restaurante Cristóbal",
+      "direccion": "Calle Conde de Sepúlveda, 9",
+      "lat": 41.29692, "lon": -3.75092,
+      "titular": "",
+      "red": "EDP Charge", "telefono": "900 922 212",
+      "horario": "24 horas, todos los días",
+      "pago": "Tarjeta o llavero RFID",
+      "tarifa": "0,38 €/kWh, más 1,80 €/h de estacionamiento (desde el 30-11-2026)",
+      "tomas": [
+        { "tipo": "Tipo 2", "kw": "7,4 kW", "estado": "Disponible", "ok": true }
+      ]
+    }
+  ]
+}
