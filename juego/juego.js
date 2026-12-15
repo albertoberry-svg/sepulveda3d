@@ -6,9 +6,9 @@ import { rank } from './ranking.js?v=54';
 import { crearFX } from './fx.js?v=54';
 import { crearFuegos } from './fuegos.js?v=54';
 import { crearSonido } from './sound.js?v=55';
-import { CARS, STAT_NAMES, buildCar } from './cars.js?v=58';
+import { CARS, STAT_NAMES, buildCar } from './cars.js?v=61';
 import { REAL, lamb, filtros } from './estilo.js?v=54';
-import { buildAmbiente } from './ambiente.js?v=58';
+import { buildAmbiente } from './ambiente.js?v=61';
 document.body.classList.add(REAL ? 'real' : 'pixel');
 
 const $ = (id) => document.getElementById(id);
@@ -305,11 +305,26 @@ async function guardarNombre() {
 }
 const fmt = (t) => { const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s.toFixed(2).padStart(5, '0')}`; };
 
+// saltos en los cambios de rasante: si el terreno cae más deprisa que una trayectoria balística, el coche despega.
+// st.vfly = trayectoria balística en curso; st.fly = en el aire de verdad (>25 cm): solo entonces pierde control y cabecea.
+const GSALTO = 18;
+function vert(dt, gy) {
+  if (!(dt > 0) || st.phase !== 'race' || st.paused || st.gyp === undefined || Math.abs(gy - st.gyp) > 3) { st.gyp = gy; st.ya = gy; st.vfly = false; st.fly = false; st.vy = 0; st.gvs = 0; st.air = 0; return; }
+  const gv = (gy - st.gyp) / dt; st.gyp = gy;
+  if (st.vfly) {
+    const air = st.ya - gy; st.vy -= GSALTO * (air > 1.6 ? 2.2 : 1) * dt; st.ya += st.vy * dt; st.peak = Math.max(st.peak || 0, st.ya - gy);
+    if (st.ya <= gy) { const imp = Math.max(0, gv - st.vy), big = st.peak > 0.4; st.vfly = false; st.ya = gy; st.gvs = gv; if (big && imp > 2.5) { if (st.fx) st.fx.hit = Math.max(st.fx.hit || 0, imp * 0.5); snd.thump(Math.min(8, imp * 0.5)); fx.puff(st.x, gy, st.z); st.vx *= 0.97; st.vz *= 0.97; st.saltos = (st.saltos || 0) + 1; } }
+  } else {
+    const yb = st.ya + st.gvs * dt - 0.5 * GSALTO * dt * dt;
+    if (Math.hypot(st.vx, st.vz) > 13 && gy < yb - 0.004) { st.vfly = true; st.vy = Math.min(st.gvs, 8); st.ya = yb; st.peak = 0; } else { st.ya = gy; st.gvs += (gv - st.gvs) * Math.min(1, 25 * dt); }
+  }
+  st.air = st.vfly ? Math.max(0, st.ya - gy) : 0; st.fly = st.air > 0.25;
+}
 function step(dt) {
   const f = [Math.cos(st.th), Math.sin(st.th)];
   let thr = (keys.ArrowUp || keys.w || touch.g) ? 1 : 0, brk = (keys.ArrowDown || keys.s || touch.b) ? 1 : 0;
-  const str = ((keys.ArrowRight || keys.d || touch.r) ? 1 : 0) - ((keys.ArrowLeft || keys.a || touch.l) ? 1 : 0);
-  if (st.phase !== 'race') { thr = brk = 0; }
+  const str = (((keys.ArrowRight || keys.d || touch.r) ? 1 : 0) - ((keys.ArrowLeft || keys.a || touch.l) ? 1 : 0)) * (st.fly ? 0.25 : 1);
+  if (st.phase !== 'race' || st.fly) { thr = brk = 0; }
   st.steer += (str - st.steer) * Math.min(1, 7 * dt);
   const road = onRoad(st.x, st.z), vf = st.vx * f[0] + st.vz * f[1];
   const vmax = road ? CFG.vmax : CFG.vmaxOff;
@@ -467,9 +482,10 @@ function frame(now) {
   if (!st.paused && (st.phase === 'race' || st.phase === 'count' || st.phase === 'done')) step(dt);
   if (flashT > 0) { flashT -= dt; if (flashT <= 0 && st.phase === 'race') $('sub').textContent = ''; }
   // coche: posición y orientación sobre el terreno
-  const y = ground(st.x, st.z), e = 2.2;
+  const gy = ground(st.x, st.z), e = 2.2; vert(dt, gy); const y = st.vfly ? Math.max(gy, st.ya) : gy;
   tmpA.set(-(ground(st.x + e, st.z) - ground(st.x - e, st.z)) / (2 * e), 1, -(ground(st.x, st.z + e) - ground(st.x, st.z - e)) / (2 * e)).normalize();
-  st.pitchUp.lerp(tmpA, Math.min(1, 10 * dt)).normalize();
+  if (st.fly) { const hs = Math.max(8, Math.hypot(st.vx, st.vz)), m = st.vy / hs; tmpA.set(-Math.cos(st.th) * m, 1, -Math.sin(st.th) * m).normalize(); } // en el aire cabecea según la trayectoria
+  st.pitchUp.lerp(tmpA, Math.min(1, (st.fly ? 5 : 10) * dt)).normalize();
   const fw = tmpB.set(Math.cos(st.th), 0, Math.sin(st.th)); fw.addScaledVector(st.pitchUp, -fw.dot(st.pitchUp)).normalize();
   const rt = new THREE.Vector3().crossVectors(fw, st.pitchUp).normalize();
   mat4.makeBasis(fw, st.pitchUp, rt); car.quaternion.setFromRotationMatrix(mat4); car.position.set(st.x, y + 0.1, st.z);

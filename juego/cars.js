@@ -7,7 +7,7 @@ export const CARS = [
   { id: 'rally', nombre: 'RALLY', desc: 'Equilibrado: el que mejor entiende las curvas del casco.', color: 0xd8261c, acento: 0xf4f4f4, vmax: 38, vmaxOff: 17, acc: 24, grip: 7.5, gripOff: 4.2, dragOff: 1.7, giro: 1.0, stats: [4, 4, 4, 3], tipo: 'rally', num: '08' },
   { id: 'utilitario', nombre: 'UTILITARIO', desc: 'Pequeño y ágil: poca punta, mucho agarre en las calles estrechas.', color: 0xe8c230, acento: 0x222222, vmax: 31, vmaxOff: 15, acc: 19, grip: 8.8, gripOff: 4.6, dragOff: 1.8, giro: 1.15, stats: [2, 2, 5, 3], tipo: 'hatch', num: '06' },
   { id: 'todoterreno', nombre: 'TODOTERRENO', desc: 'Aguanta el campo: sale de la pista casi sin perder velocidad.', color: 0x3f8f4a, acento: 0xefeae2, vmax: 33, vmaxOff: 27, acc: 21, grip: 6.2, gripOff: 5.6, dragOff: 0.8, giro: 0.9, stats: [3, 3, 3, 5], tipo: 'suv', num: '04' },
-  { id: 'deportivo', nombre: 'DEPORTIVO', desc: 'El más rápido en recta, pero se escapa de atrás: hay que domarlo.', color: 0x2f6fd0, acento: 0xf4f4f4, vmax: 45, vmaxOff: 17, acc: 29, grip: 6.6, gripOff: 3.8, dragOff: 1.9, giro: 1.0, stats: [5, 5, 3, 2], tipo: 'sport', num: '77' },
+  { id: 'deportivo', nombre: 'DEPORTIVO', desc: 'El más rápido en recta, pero se escapa de atrás: hay que domarlo.', color: 0xd40000, acento: 0xffd200, vmax: 45, vmaxOff: 17, acc: 29, grip: 6.6, gripOff: 3.8, dragOff: 1.9, giro: 1.0, stats: [5, 5, 3, 2], tipo: 'sport', num: '77' },
 ];
 export const STAT_NAMES = ['VELOCIDAD', 'ACELERACIÓN', 'AGARRE', 'CAMPO'];
 
