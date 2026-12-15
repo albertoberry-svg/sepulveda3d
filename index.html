@@ -278,7 +278,7 @@
 (function(){
 var w=document.getElementById('gamewrap'),f=document.getElementById('gameframe'),last=null;
 function cerrar(){w.hidden=true;f.removeAttribute('src')}
-function abrir(){f.src='juego/index.html?v=59';w.hidden=false;f.addEventListener('load',function(){try{f.contentWindow.focus()}catch(x){}},{once:true})}
+function abrir(){f.src='juego/index.html?v=60';w.hidden=false;f.addEventListener('load',function(){try{f.contentWindow.focus()}catch(x){}},{once:true})}
 addEventListener('message',function(ev){if(ev.source===f.contentWindow&&ev.data&&ev.data.juego==='cerrar')cerrar()});
 // --- meta 3D: arco con banderín de cuadros, coche parado debajo y público alrededor (prismas extruidos sobre la carretera)
 var LON=-3.753080,LAT=41.294641,TX=-0.99908,TY=-0.04282,KX=111320*Math.cos(LAT*Math.PI/180),KY=110574;
@@ -286,7 +286,7 @@ function Q(cu,cv){var e=TX*cu-TY*cv,n=TY*cu+TX*cv;return[LON+e/KX,LAT+n/KY]}
 function box(cu,cv,lu,lv,b,t,c,k){var a=lu/2,d=lv/2;return{type:'Feature',properties:{c:c,b:b,t:t,k:k||'x'},geometry:{type:'Polygon',coordinates:[[Q(cu-a,cv-d),Q(cu+a,cv-d),Q(cu+a,cv+d),Q(cu-a,cv+d),Q(cu-a,cv-d)]]}}}
 function feats(){
 var F=[],i,j;
-[-4.9,4.9].forEach(function(s){F.push(box(0,s,0.8,0.8,0,7.6,'#f1efe9'))});
+[-4.9,4.9].forEach(function(s){F.push(box(0,s,0.8,0.8,0,7.6,'#f1efe9','poste'))});
 F.push(box(0,0,1.0,10.6,6.5,7.8,'#c0261a'));
 for(j=0;j<2;j++)for(i=0;i<16;i++)F.push(box(0,-4.5+i*0.5625+0.28,0.2,0.5625,4.6+j*0.95,5.55+j*0.95,(i+j)%2?'#161616':'#ffffff'));
 F.push(box(-2.0,-1.9,4.3,1.9,0.4,1.0,'#d8261c'));F.push(box(-1.6,-1.9,2.1,1.65,1.0,1.6,'#9fd0ee'));F.push(box(-3.9,-1.9,0.45,1.7,1.15,1.28,'#222222'));
@@ -302,7 +302,7 @@ if(map.getSource('meta3d'))return;
 map.addSource('meta3d',{type:'geojson',data:{type:'FeatureCollection',features:feats()}});
 map.addLayer({id:'meta3d',type:'fill-extrusion',source:'meta3d',minzoom:13,paint:{'fill-extrusion-color':['get','c'],'fill-extrusion-base':['get','b'],'fill-extrusion-height':['get','t'],'fill-extrusion-opacity':1,'fill-extrusion-vertical-gradient':true}});
 var cont=map.getContainer();
-function hit(ev){if(!map.getLayer('meta3d'))return false;var r=cont.getBoundingClientRect(),p=[ev.clientX-r.left,ev.clientY-r.top];return map.queryRenderedFeatures(p,{layers:['meta3d']}).length>0}
+function hit(ev){if(!map.getLayer('meta3d'))return false;var r=cont.getBoundingClientRect(),p=[ev.clientX-r.left,ev.clientY-r.top];return map.queryRenderedFeatures(p,{layers:['meta3d']}).some(function(f){return f.properties.k!=='poste'})}
 cont.addEventListener('click',function(ev){if(hit(ev)){ev.stopPropagation();ev.preventDefault();abrir()}},true);
 cont.addEventListener('mousemove',function(ev){var h2=hit(ev);if(h2!==last){last=h2;map.getCanvas().style.cursor=h2?'pointer':''}});
 }
