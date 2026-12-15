@@ -1805,28 +1805,32 @@ map.on('load', () => { if (map.getLayer('pts')) initParcelas(); else map.once('i
 
 // ---------------------------------------------------------------- subastas municipales (data/subastas.json, lista manual)
 let SUBASTAS = [], subastasListas = null;
-const cargarSubastas = () => subastasListas || (subastasListas = fetch('data/subastas.json?v=20261203k').then((r) => (r.ok ? r.json() : [])).then((d) => (SUBASTAS = d)).catch(() => []));
+const cargarSubastas = () => subastasListas || (subastasListas = fetch('data/subastas.json?v=20261215a').then((r) => (r.ok ? r.json() : [])).then((d) => (SUBASTAS = d)).catch(() => []));
 const diasPlazo = (s) => { const h = new Date(); return Math.round((new Date(`${s.hasta}T00:00:00`) - new Date(h.getFullYear(), h.getMonth(), h.getDate())) / 86400000); };
+// Avisos del Ayuntamiento (subastas, licitaciones, urbanismo): se ocultan solos al vencer el plazo; si tienen `resultado` siguen 90 días en gris con el resultado.
+const TIPOAV = { subasta: ['🔨', 'Subasta municipal', 'En subasta'], licitacion: ['📄', 'Licitación municipal', 'En licitación'], urbanismo: ['🏗️', 'Aviso de urbanismo', 'Urbanismo'] };
+const tipoAv = (s) => TIPOAV[s.tipo] || TIPOAV.subasta;
+const vigente = (s) => { const d = diasPlazo(s); return d >= 0 || (!!s.resultado && -d <= 90); };
 const textoPlazo = (d) => (d < 0 ? 'Plazo cerrado' : d === 0 ? 'Último día' : d === 1 ? 'Queda 1 día' : `Quedan ${d} días`);
 function bloqueSubasta(rc) {
-  const s = SUBASTAS.find((x) => x.rc === rc); if (!s) return '';
+  const s = SUBASTAS.find((x) => x.rc === rc && vigente(x)); if (!s) return '';
   const d = diasPlazo(s), dl = (a) => `<dl>${a.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`, ul = (a) => `<ul>${a.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>`;
-  return `<section class="subasta${d < 0 ? ' cerrada' : ''}"><span class="subtag">🔨 En subasta · ${textoPlazo(d)}</span><h4>${esc(s.titulo)}</h4><p>${esc(s.resumen)}</p>${dl(s.claves)}
-    <details><summary>El bien</summary>${dl(s.bien)}</details>
-    <details><summary>Cómo presentar una oferta</summary>${ul(s.pasos)}</details>
-    <details><summary>Si te la adjudican</summary>${ul(s.despues)}</details>
-    ${s.enlaces.map(([t, u]) => `<a class="plnk" href="${esc(u)}" target="_blank" rel="noopener">${esc(t)} ↗</a>`).join('')}
+  return `<section class="subasta${d < 0 ? ' cerrada' : ''}"><span class="subtag">${tipoAv(s)[0]} ${s.resultado ? 'Cerrada' : tipoAv(s)[2]} · ${textoPlazo(d)}</span><h4>${esc(s.titulo)}</h4><p>${esc(s.resumen)}</p>${s.resultado ? `<p class="sres"><b>Resultado:</b> ${esc(s.resultado.texto)}${s.resultado.fecha ? ` (${esc(s.resultado.fecha)})` : ''}</p>` : ''}${dl(s.claves || [])}
+    ${s.bien ? `<details><summary>El bien</summary>${dl(s.bien)}</details>` : ''}
+    ${s.pasos ? `<details><summary>Cómo presentar una oferta</summary>${ul(s.pasos)}</details>` : ''}
+    ${s.despues ? `<details><summary>Si te la adjudican</summary>${ul(s.despues)}</details>` : ''}
+    ${(s.enlaces || []).map(([t, u]) => `<a class="plnk" href="${esc(u)}" target="_blank" rel="noopener">${esc(t)} ↗</a>`).join('')}
     <p class="note">Resumen no oficial de la información del Ayuntamiento y del pliego (expte. 386/2026), consultada el ${esc(s.consultado)}. Mandan el pliego y el anuncio del BOP: confirma el plazo en la Secretaría municipal antes de ofertar.</p></section>`;
 }
 async function initSubastas() {
-  await cargarSubastas(); if (!SUBASTAS.length) return;
+  await cargarSubastas(); if (!SUBASTAS.some(vigente)) return;
   try { await cargarParcelas(); } catch (e) { return; }
-  SUBASTAS.forEach((s) => {
+  SUBASTAS.filter(vigente).forEach((s) => {
     const f = PARC.by.get(s.rc); if (!f) return;
     const d = diasPlazo(s), el = document.createElement('button');
     el.className = `submk${d < 0 ? ' cerrada' : ''}`; el.type = 'button';
     el.setAttribute('aria-label', `${s.titulo}: ver ficha`);
-    el.innerHTML = `<span><b>🔨 Subasta municipal</b><small>${d < 0 ? 'Plazo cerrado' : `${esc(s.precio)} · ${textoPlazo(d).toLowerCase()}`}</small></span><i></i>`;
+    el.innerHTML = `<span><b>${tipoAv(s)[0]} ${tipoAv(s)[1]}</b><small>${s.resultado ? esc(s.resultado.corto || 'Cerrada') : d < 0 ? 'Plazo cerrado' : `${s.precio ? `${esc(s.precio)} · ` : ''}${textoPlazo(d).toLowerCase()}`}</small></span><i></i>`;
     el.onclick = (ev) => { ev.stopPropagation(); selectParcel(s.rc, true); };
     new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([f.properties.lo, f.properties.la]).addTo(map);
     map.addSource(`sub-${s.rc}`, { type: 'geojson', data: f });
