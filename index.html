@@ -278,7 +278,7 @@
 (function(){
 var w=document.getElementById('gamewrap'),f=document.getElementById('gameframe'),last=null;
 function cerrar(){w.hidden=true;f.removeAttribute('src')}
-function abrir(){f.src='juego/index.html?v=58';w.hidden=false;f.addEventListener('load',function(){try{f.contentWindow.focus()}catch(x){}},{once:true})}
+function abrir(){f.src='juego/index.html?v=59';w.hidden=false;f.addEventListener('load',function(){try{f.contentWindow.focus()}catch(x){}},{once:true})}
 addEventListener('message',function(ev){if(ev.source===f.contentWindow&&ev.data&&ev.data.juego==='cerrar')cerrar()});
 // --- meta 3D: arco con banderín de cuadros, coche parado debajo y público alrededor (prismas extruidos sobre la carretera)
 var LON=-3.753080,LAT=41.294641,TX=-0.99908,TY=-0.04282,KX=111320*Math.cos(LAT*Math.PI/180),KY=110574;
@@ -313,19 +313,19 @@ var COL=[[255,70,50],[255,200,40],[70,170,255],[70,230,110],[255,95,170],[180,11
 function rs(){cv.width=innerWidth*DPR;cv.height=innerHeight*DPR}rs();addEventListener('resize',rs);
 function geo(){if(!window.map||!map.getStyle)return null;var z=map.getZoom();if(z<14.5)return null;var a=map.project(Q(0,0)),b=map.project(Q(0,-5)),c=map.project(Q(0,5)),ppm=Math.hypot(c.x-b.x,c.y-b.y)/10,up=ppm*Math.max(0.35,Math.cos(map.getPitch()*Math.PI/180));
 if(a.x<-200||a.y<-200||a.x>innerWidth+200||a.y>innerHeight+200)return null;return{x:a.x,y:a.y,ppm:ppm,up:up}}
-function burst(g,x,y,r,tipo){var c1=COL[Math.floor(Math.random()*COL.length)],c2=COL[Math.floor(Math.random()*COL.length)],n=tipo===2?46:90,i,a,s;
+function burst(g,x,y,r,tipo){var c1=COL[Math.floor(Math.random()*COL.length)],c2=COL[Math.floor(Math.random()*COL.length)],n=tipo===2?34:56,i,a,s;
 for(i=0;i<n;i++){a=Math.random()*6.2832;s=tipo===2?r:r*(0.25+Math.random()*0.75);if(tipo===3)s=r*(0.5+Math.random()*0.5);
 P.push({x:x,y:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:1,d:1.0+Math.random()*0.7+(tipo===3?0.7:0),c:Math.random()<0.5?c1:c2,g:tipo===3?0.5:0.28,k:0})}
 }
 function frame(t){if(!run)return;var g=geo();if(!g){run=false;cx.clearRect(0,0,cv.width,cv.height);P.length=0;ROC.length=0;return}
 var dt=Math.min(0.05,(t-tPrev)/1000||0.016);tPrev=t;cx.setTransform(DPR,0,0,DPR,0,0);cx.globalCompositeOperation='destination-out';cx.fillStyle='rgba(0,0,0,0.22)';cx.fillRect(0,0,innerWidth,innerHeight);cx.globalCompositeOperation='lighter';
-nextR-=dt;if(nextR<=0){nextR=0.35+Math.random()*0.6;var sd=Math.random()<0.5?-1:1,sx=g.x+(Math.random()-0.5)*20*g.ppm,H=(22+Math.random()*26)*g.up;ROC.push({x:g.x+sd*4*g.ppm,y:g.y-6*g.up,tx:sx,ty:g.y-6*g.up-H,t:0,dur:0.7+Math.random()*0.35,r:(14+Math.random()*14)*g.ppm,tipo:Math.floor(Math.random()*4)})}
-for(var i=ROC.length-1;i>=0;i--){var R=ROC[i];R.t+=dt/R.dur;var u=Math.min(1,R.t),e=1-(1-u)*(1-u),px=R.x+(R.tx-R.x)*e,py=R.y+(R.ty-R.y)*e;cx.fillStyle='rgba(255,220,150,0.95)';cx.beginPath();cx.arc(px,py,2,0,6.3);cx.fill();P.push({x:px,y:py,vx:(Math.random()-0.5)*14,vy:18,l:1,d:0.3,c:[255,190,90],g:0,k:2});if(R.t>=1){burst(g,R.tx,R.ty,Math.max(55,R.r*3.2),R.tipo);ROC.splice(i,1)}}
+nextR-=dt;if(nextR<=0){nextR=4+Math.random()*4;var sd=Math.random()<0.5?-1:1,sx=g.x+(Math.random()-0.5)*20*g.ppm,H=(22+Math.random()*26)*g.up;ROC.push({x:g.x+sd*4*g.ppm,y:g.y-6*g.up,tx:sx,ty:g.y-6*g.up-H,t:0,dur:0.7+Math.random()*0.35,r:(14+Math.random()*14)*g.ppm,tipo:Math.floor(Math.random()*4)})}
+for(var i=ROC.length-1;i>=0;i--){var R=ROC[i];R.t+=dt/R.dur;var u=Math.min(1,R.t),e=1-(1-u)*(1-u),px=R.x+(R.tx-R.x)*e,py=R.y+(R.ty-R.y)*e;cx.fillStyle='rgba(255,220,150,0.95)';cx.beginPath();cx.arc(px,py,2,0,6.3);cx.fill();P.push({x:px,y:py,vx:(Math.random()-0.5)*14,vy:18,l:1,d:0.3,c:[255,190,90],g:0,k:2});if(R.t>=1){burst(g,R.tx,R.ty,Math.max(40,R.r*2.2),R.tipo);ROC.splice(i,1)}}
 for(i=P.length-1;i>=0;i--){var p=P[i];p.l-=dt/p.d;if(p.l<=0){P.splice(i,1);continue}
 p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.g*70*dt*(g.ppm>1?1:1);p.vx*=0.985;p.vy*=0.985;var al=Math.max(0,p.l),sz=p.k===2?1.4:2.6*(0.5+al*0.7);
 cx.fillStyle='rgba('+p.c[0]+','+p.c[1]+','+p.c[2]+','+al.toFixed(2)+')';cx.beginPath();cx.arc(p.x,p.y,sz,0,6.3);cx.fill()}
 requestAnimationFrame(frame)}
-setInterval(function(){if(run||document.hidden||!w.hidden)return;if(geo()){run=true;tPrev=performance.now();nextR=0.2;requestAnimationFrame(frame)}},700);
+setInterval(function(){if(run||document.hidden||!w.hidden)return;if(geo()){run=true;tPrev=performance.now();nextR=0.8;requestAnimationFrame(frame)}},700);
 init();
 })();
 </script>
