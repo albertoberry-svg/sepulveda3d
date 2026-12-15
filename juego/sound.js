@@ -1,7 +1,7 @@
 // Sonido sintetizado (sin archivos): motor por marchas, derrape, viento, gravilla y golpes. M silencia.
 export function crearSonido() {
   let ctx = null, ok = false, eng, eng2, gEng, gTire, gWind, gGrav, noise, lp, volumen = 1;
-  let muted = localStorage.getItem('sep3d_juego_mute') === '1';
+  let muted = false; try { muted = localStorage.getItem('sep3d_juego_mute') === '1'; } catch (e) { /* sin almacenamiento */ }
   function start() {
     if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
     try {
@@ -24,5 +24,5 @@ export function crearSonido() {
     gWind.gain.setTargetAtTime(Math.min(0.05, sp / 38 * 0.05), t, 0.1);
     gGrav.gain.setTargetAtTime(off && sp > 3 ? Math.min(0.12, sp * 0.006) : 0, t, 0.1);
   }
-  return { start, update, thump, beep, boom, get muted() { return muted; }, toggle() { muted = !muted; localStorage.setItem('sep3d_juego_mute', muted ? '1' : '0'); if (ctx) ctx.out.gain.value = muted ? 0 : 0.8; if (!muted) start(); return muted; } };
+  return { start, update, thump, beep, boom, get muted() { return muted; }, toggle() { muted = !muted; try { localStorage.setItem('sep3d_juego_mute', muted ? '1' : '0'); } catch (e) { /* sin almacenamiento */ } if (ctx) ctx.out.gain.value = muted ? 0 : 0.8; if (!muted) start(); return muted; } };
 }

@@ -5,7 +5,7 @@ import { buildExtras } from './extras.js?v=54';
 import { rank } from './ranking.js?v=54';
 import { crearFX } from './fx.js?v=54';
 import { crearFuegos } from './fuegos.js?v=54';
-import { crearSonido } from './sound.js?v=54';
+import { crearSonido } from './sound.js?v=55';
 import { CARS, STAT_NAMES, buildCar } from './cars.js?v=54';
 import { REAL, lamb, filtros } from './estilo.js?v=54';
 import { buildAmbiente } from './ambiente.js?v=54';
@@ -224,7 +224,7 @@ const cercaDeCalle = (() => { // cualquier calle o camino dibujado (también pis
   const bar = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.4, 9.6), lamb(0xc0261a)); bar.position.set(x0, y + 6.8, z0); bar.rotation.y = Math.atan2(nx, nz); scene.add(bar);
 }
 // coche
-const car = new THREE.Group(); let carObj = null, CFG = CARS.find((c) => c.id === localStorage.getItem('sep3d_juego_coche')) || CARS[0];
+const car = new THREE.Group(); let carObj = null, CFG = CARS.find((c) => c.id === (() => { try { return localStorage.getItem('sep3d_juego_coche'); } catch (e) { return null; } })()) || CARS[0];
 function ponCoche(cfg) {
   CFG = cfg; try { localStorage.setItem('sep3d_juego_coche', cfg.id); } catch (e) { /* sin almacenamiento */ }
   if (carObj) { car.remove(carObj.group); carObj.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
