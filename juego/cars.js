@@ -139,5 +139,5 @@ export function buildCar(cfg) {
     const hub = new THREE.Mesh(new THREE.BoxGeometry(R * 0.9, 0.04, ww + 0.03), lamb(0x555555)); spin.add(hub);
     car.add(piv); wheels.push({ piv, spin, front: i < 2, R });
   });
-  return { group: car, wheels, parts, L, W, belt, roof };
+  return { group: car, wheels, parts, L, W };
 }
