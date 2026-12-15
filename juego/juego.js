@@ -1,14 +1,14 @@
 // Carrera por Sepúlveda — prototipo. Mundo en metros: x este, z sur, origen en la plaza de España.
 import * as THREE from 'three';
-import { pixText, textW } from './font.js?v=52';
-import { buildExtras } from './extras.js?v=52';
-import { rank } from './ranking.js?v=52';
-import { crearFX } from './fx.js?v=52';
-import { crearFuegos } from './fuegos.js?v=52';
-import { crearSonido } from './sound.js?v=52';
-import { CARS, STAT_NAMES, buildCar } from './cars.js?v=52';
-import { REAL, lamb, filtros } from './estilo.js?v=52';
-import { buildAmbiente } from './ambiente.js?v=52';
+import { pixText, textW } from './font.js?v=54';
+import { buildExtras } from './extras.js?v=54';
+import { rank } from './ranking.js?v=54';
+import { crearFX } from './fx.js?v=54';
+import { crearFuegos } from './fuegos.js?v=54';
+import { crearSonido } from './sound.js?v=54';
+import { CARS, STAT_NAMES, buildCar } from './cars.js?v=54';
+import { REAL, lamb, filtros } from './estilo.js?v=54';
+import { buildAmbiente } from './ambiente.js?v=54';
 document.body.classList.add(REAL ? 'real' : 'pixel');
 
 const $ = (id) => document.getElementById(id);
@@ -228,7 +228,28 @@ const car = new THREE.Group(); let carObj = null, CFG = CARS.find((c) => c.id ==
 function ponCoche(cfg) {
   CFG = cfg; try { localStorage.setItem('sep3d_juego_coche', cfg.id); } catch (e) { /* sin almacenamiento */ }
   if (carObj) { car.remove(carObj.group); carObj.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
-  carObj = buildCar(cfg); car.add(carObj.group);
+  carObj = buildCar(cfg); car.add(carObj.group); miniPonCoche();
+}
+// mini visor del coche (fondo del cuadro de selección): segundo renderer pequeño con el coche girando
+const MINI = { r: null, sc: null, cam: null, obj: null, w: 0, h: 0 };
+function miniPonCoche() {
+  if (!MINI.sc) return;
+  if (MINI.obj) { MINI.sc.remove(MINI.obj.group); MINI.obj.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
+  MINI.obj = buildCar(CFG); MINI.sc.add(MINI.obj.group);
+}
+function miniRender(now) {
+  const cv = $('lcv'); if (!cv || $('listo').hidden) return;
+  if (!MINI.r) {
+    try { MINI.r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); } catch (e) { MINI.r = null; cv.style.display = 'none'; MINI.fallo = true; return; }
+    MINI.r.setClearColor(0x000000, 0); MINI.r.outputColorSpace = THREE.SRGBColorSpace; MINI.r.toneMapping = THREE.ACESFilmicToneMapping; MINI.r.toneMappingExposure = 1.1;
+    MINI.sc = new THREE.Scene(); MINI.sc.add(new THREE.HemisphereLight(0xdfeaff, 0x6a5c44, 2.2)); const d = new THREE.DirectionalLight(0xfff1d6, 3.4); d.position.set(-4, 7, 5); MINI.sc.add(d); const d2 = new THREE.DirectionalLight(0x9ab8ff, 1.2); d2.position.set(5, 3, -6); MINI.sc.add(d2);
+    MINI.cam = new THREE.PerspectiveCamera(28, 2, 0.1, 60); miniPonCoche();
+  }
+  if (MINI.fallo) return;
+  const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
+  if (w !== MINI.w || h !== MINI.h) { MINI.w = w; MINI.h = h; MINI.r.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); MINI.r.setSize(w, h, false); MINI.cam.aspect = w / h; MINI.cam.updateProjectionMatrix(); }
+  const a = now * 0.0005, R = 7.4 * Math.max(1, 2.1 / MINI.cam.aspect);
+  MINI.obj.group.rotation.y = a; MINI.cam.position.set(0, 2.2, R); MINI.cam.lookAt(0, 0.55, 0); MINI.r.render(MINI.sc, MINI.cam);
 }
 ponCoche(CFG);
 scene.add(car);
@@ -437,7 +458,7 @@ let escala = 1, fpsN = 0, fpsT = 0; // resolución dinámica (estilo realista): 
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.04, (now - last) / 1000); last = now;
-  if (st.phase === 'ready') { /* órbita de cámara en la pantalla de selección */ }
+  if (st.phase === 'ready') miniRender(now);
   if (st.phase === 'count') {
     if (!cd0) cd0 = now; const c = 3 - Math.floor((now - cd0) / 900); $('semaforo').style.display = 'block';
     if (c > 0) { $('msg').textContent = ''; drawSemaforo(4 - c, false); if (st.luz !== c) { st.luz = c; snd.beep(440, 0.18); } }
