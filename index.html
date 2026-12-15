@@ -278,7 +278,7 @@
 // Huevo de pascua: el icono junto a «sepulvedanos» abre el mini-juego de carreras (iframe, se carga solo al pulsarlo)
 (function(){var w=document.getElementById('gamewrap'),f=document.getElementById('gameframe'),e=document.getElementById('egg');
 function cerrar(){w.hidden=true;f.removeAttribute('src');e.focus()}
-e.addEventListener('click',function(){f.src='juego/index.html?v=54';w.hidden=false;f.addEventListener('load',function(){try{f.contentWindow.focus()}catch(x){}},{once:true})});
+e.addEventListener('click',function(){f.src='juego/index.html?v=55';w.hidden=false;f.addEventListener('load',function(){try{f.contentWindow.focus()}catch(x){}},{once:true})});
 addEventListener('message',function(ev){if(ev.source===f.contentWindow&&ev.data&&ev.data.juego==='cerrar')cerrar()});
 })();
 </script>
