@@ -94,7 +94,16 @@ export function buildCarReal(cfg) {
   return { group: car, wheels, parts, L, W };
 }
 
+let BLOB_TEX = null;
+function sombraBlob(L, W) { // sombra de contacto suave bajo el coche: lo asienta sobre el asfalto
+  if (!BLOB_TEX) { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d'), gr = g.createRadialGradient(64, 64, 6, 64, 64, 62); gr.addColorStop(0, 'rgba(0,0,0,0.85)'); gr.addColorStop(0.55, 'rgba(0,0,0,0.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); BLOB_TEX = new THREE.CanvasTexture(cv); BLOB_TEX.colorSpace = THREE.SRGBColorSpace; }
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(L + 0.9, W + 0.8).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: BLOB_TEX, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }));
+  m.position.y = 0.06; m.renderOrder = 2; return m;
+}
 export function buildCar(cfg) {
+  const o = buildCarBase(cfg); if (REAL) o.group.add(sombraBlob(o.L, o.W)); return o;
+}
+function buildCarBase(cfg) {
   if (REAL) return buildCarReal(cfg);
   const car = new THREE.Group(), wheels = [], parts = {};
   const lamb = (c, o) => lambE(c, o), basic = (c) => new THREE.MeshBasicMaterial({ color: c });

@@ -1,7 +1,7 @@
 // Ambiente del circuito: espectadores tras las vallas, coches aparcados, coches de la Guardia Civil, hierba y rocas.
 import * as THREE from 'three';
 import { REAL, lamb } from './estilo.js?v=54';
-import { buildCar } from './cars.js?v=56';
+import { buildCar } from './cars.js?v=58';
 import { texturaDeImagen } from './extras.js?v=54';
 
 export function buildAmbiente({ scene, CIR, NC, ground, hash, addSeg, X, onRoad, user }) {
@@ -12,7 +12,7 @@ export function buildAmbiente({ scene, CIR, NC, ground, hash, addSeg, X, onRoad,
   const colorAzar = (x, z, k = 0) => COLORES[Math.floor(hash(Math.round(x * 3) + k, Math.round(z * 3) + 11) * COLORES.length) % COLORES.length];
   const modeloAzar = (x, z) => { const h = hash(Math.round(x * 2) + 5, Math.round(z * 2) + 3); return h < 0.5 ? 'hatch' : h < 0.8 ? 'suv' : 'sport'; };
   const normalAt = (x, z) => { const e = 1.5; return new THREE.Vector3(-(ground(x + e, z) - ground(x - e, z)) / (2 * e), 1, -(ground(x, z + e) - ground(x, z - e)) / (2 * e)).normalize(); };
-  function placeCar(g, x, z, tx, tz) { const up = normalAt(x, z), fw = new THREE.Vector3(tx, 0, tz); fw.addScaledVector(up, -fw.dot(up)).normalize(); const rt = new THREE.Vector3().crossVectors(fw, up).normalize(); g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(fw, up, rt)); g.position.set(x, ground(x, z) + 0.1, z); scene.add(g); }
+  function placeCar(g, x, z, tx, tz) { const up = normalAt(x, z), fw = new THREE.Vector3(tx, 0, tz); fw.addScaledVector(up, -fw.dot(up)).normalize(); const rt = new THREE.Vector3().crossVectors(fw, up).normalize(); g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(fw, up, rt)); g.position.set(x, ground(x, z) + 0.09, z); scene.add(g); }
   const rectSegs = (x, z, tx, tz, L, W) => { const nx = -tz, nz = tx, c = [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([a, b]) => [x + tx * a * L / 2 + nx * b * W / 2, z + tz * a * L / 2 + nz * b * W / 2]); for (let i = 0; i < 4; i++) addSeg([c[i][0], c[i][1], c[(i + 1) % 4][0], c[(i + 1) % 4][1]]); };
   const side = (i, s, d) => { const [x, z] = P(i), [tx, tz] = tan(i); return [x - s * tz * d, z + s * tx * d, tx, tz]; };
 

@@ -6,9 +6,9 @@ import { rank } from './ranking.js?v=54';
 import { crearFX } from './fx.js?v=54';
 import { crearFuegos } from './fuegos.js?v=54';
 import { crearSonido } from './sound.js?v=55';
-import { CARS, STAT_NAMES, buildCar } from './cars.js?v=56';
+import { CARS, STAT_NAMES, buildCar } from './cars.js?v=58';
 import { REAL, lamb, filtros } from './estilo.js?v=54';
-import { buildAmbiente } from './ambiente.js?v=56';
+import { buildAmbiente } from './ambiente.js?v=58';
 document.body.classList.add(REAL ? 'real' : 'pixel');
 
 const $ = (id) => document.getElementById(id);
@@ -472,7 +472,7 @@ function frame(now) {
   st.pitchUp.lerp(tmpA, Math.min(1, 10 * dt)).normalize();
   const fw = tmpB.set(Math.cos(st.th), 0, Math.sin(st.th)); fw.addScaledVector(st.pitchUp, -fw.dot(st.pitchUp)).normalize();
   const rt = new THREE.Vector3().crossVectors(fw, st.pitchUp).normalize();
-  mat4.makeBasis(fw, st.pitchUp, rt); car.quaternion.setFromRotationMatrix(mat4); car.position.set(st.x, y + 0.12, st.z);
+  mat4.makeBasis(fw, st.pitchUp, rt); car.quaternion.setFromRotationMatrix(mat4); car.position.set(st.x, y + 0.1, st.z);
   // cámara
   const sp = Math.hypot(st.vx, st.vz), back = 7.5 + sp * 0.07, hgt = 3.4 + sp * 0.02;
   const cx = st.x - Math.cos(st.th) * back, cz = st.z - Math.sin(st.th) * back, cy = Math.max(ground(cx, cz) + 1.6, y + hgt);
@@ -546,4 +546,4 @@ if (VISTA) { // controles de la vista libre + mensajes del editor
   setTimeout(() => { try { parent.postMessage({ sep3d: 'vista-lista' }, '*'); } catch (e) { /* sin padre */ } }, 500);
 }
 $('load').remove(); reset(); if (VISTA) $('listo').hidden = true; requestAnimationFrame(frame);
-window.__juego = { fuegos, AMB, SEG, CELL, ck, layout: AMB.layout, st, step, onRoad, ground, NC, CIR, rescue, finish, CARS, ponCoche, reset, empezar };
+window.__juego = { THREE, scene, car, fuegos, AMB, SEG, CELL, ck, layout: AMB.layout, st, step, onRoad, ground, NC, CIR, rescue, finish, CARS, ponCoche, reset, empezar };
