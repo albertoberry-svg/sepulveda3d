@@ -1,7 +1,7 @@
 // Coches del juego: ajustes de conducción y modelos low-poly (sin marcas ni licencias).
 import * as THREE from 'three';
-import { pixText } from './font.js?v=52';
-import { REAL, lamb as lambE } from './estilo.js?v=52';
+import { pixText } from './font.js?v=54';
+import { REAL, lamb as lambE } from './estilo.js?v=54';
 
 export const CARS = [
   { id: 'rally', nombre: 'RALLY', desc: 'Equilibrado: el que mejor entiende las curvas del casco.', color: 0xd8261c, acento: 0xf4f4f4, vmax: 38, vmaxOff: 17, acc: 24, grip: 7.5, gripOff: 4.2, dragOff: 1.7, giro: 1.0, stats: [4, 4, 4, 3], tipo: 'rally', num: '08' },

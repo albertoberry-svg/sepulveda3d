@@ -1,8 +1,8 @@
 // Ambiente del circuito: espectadores tras las vallas, coches aparcados, coches de la Guardia Civil, hierba y rocas.
 import * as THREE from 'three';
-import { REAL, lamb } from './estilo.js?v=52';
-import { buildCar } from './cars.js?v=52';
-import { texturaDeImagen } from './extras.js?v=52';
+import { REAL, lamb } from './estilo.js?v=54';
+import { buildCar } from './cars.js?v=54';
+import { texturaDeImagen } from './extras.js?v=54';
 
 export function buildAmbiente({ scene, CIR, NC, ground, hash, addSeg, X, onRoad, user }) {
   const { dSeg, P, tan, idx, fencePts } = X, upd = [], info = {}, layout = { aparcados: [], guardia: [], personas: [], vallas: fencePts.map((f) => [f.x, f.z]), carteles: X.adPts, paja: X.hayPts, neumaticos: X.tirePts };

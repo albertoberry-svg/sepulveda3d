@@ -1,7 +1,7 @@
 // Vallas, balizas, carteles de curva, publicidad del estudio y decoración del circuito.
 import * as THREE from 'three';
-import { pixText, textW } from './font.js?v=52';
-import { lamb as lambE } from './estilo.js?v=52';
+import { pixText, textW } from './font.js?v=54';
+import { lamb as lambE } from './estilo.js?v=54';
 
 const RAD = { personas: 1.2, aparcados: 4, guardia: 5, vallas: 3.5, carteles: 5, senales: 3.5, chevrones: 3, paja: 3.5, neumaticos: 3 };
 // imagen subida desde el editor -> textura 1024x384
