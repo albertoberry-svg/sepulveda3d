@@ -30,7 +30,6 @@
 <div id="map"></div>
 
 <div id="online" hidden aria-live="polite"><i></i><span><b id="onn">0</b> <span id="onl">sepulvedanos</span></span></div>
-<button id="egg" type="button" aria-label="Carrera por Sepúlveda (mini-juego)" title="🏁"><svg viewBox="0 0 10 10" shape-rendering="crispEdges"><rect x="1" y="5" width="8" height="2" fill="#d8261c"/><rect x="3" y="3" width="4" height="2" fill="#d8261c"/><rect x="4" y="3.5" width="2" height="1.5" fill="#9fd0ee"/><rect x="2" y="7" width="2" height="2" fill="#222"/><rect x="6" y="7" width="2" height="2" fill="#222"/></svg></button>
 <div id="gamewrap" hidden><iframe id="gameframe" title="Carrera por Sepúlveda" allow="fullscreen"></iframe></div>
 <div id="title"><div><b>Sepúlveda 3D</b><span>Villa y pedanías de Sepúlveda · Segovia</span></div><button id="infobtn" aria-label="Información sobre esta página">i</button></div>
 <div id="searchbox">
@@ -275,11 +274,39 @@
 </div>
 
 <script>
-// Huevo de pascua: el icono junto a «sepulvedanos» abre el mini-juego de carreras (iframe, se carga solo al pulsarlo)
-(function(){var w=document.getElementById('gamewrap'),f=document.getElementById('gameframe'),e=document.getElementById('egg');
-function cerrar(){w.hidden=true;f.removeAttribute('src');e.focus()}
-e.addEventListener('click',function(){f.src='juego/index.html?v=55';w.hidden=false;f.addEventListener('load',function(){try{f.contentWindow.focus()}catch(x){}},{once:true})});
+// Huevo de pascua: la meta en la carretera frente a la parcela 40227A00400058 abre el mini-juego de carreras (iframe, se carga solo al pulsarla)
+(function(){
+var w=document.getElementById('gamewrap'),f=document.getElementById('gameframe'),last=null;
+function cerrar(){w.hidden=true;f.removeAttribute('src')}
+function abrir(){f.src='juego/index.html?v=57';w.hidden=false;f.addEventListener('load',function(){try{f.contentWindow.focus()}catch(x){}},{once:true})}
 addEventListener('message',function(ev){if(ev.source===f.contentWindow&&ev.data&&ev.data.juego==='cerrar')cerrar()});
+// --- meta 3D: arco con banderín de cuadros, coche parado debajo y público alrededor (prismas extruidos sobre la carretera)
+var LON=-3.753080,LAT=41.294641,TX=-0.99908,TY=-0.04282,KX=111320*Math.cos(LAT*Math.PI/180),KY=110574;
+function Q(cu,cv){var e=TX*cu-TY*cv,n=TY*cu+TX*cv;return[LON+e/KX,LAT+n/KY]}
+function box(cu,cv,lu,lv,b,t,c,k){var a=lu/2,d=lv/2;return{type:'Feature',properties:{c:c,b:b,t:t,k:k||'x'},geometry:{type:'Polygon',coordinates:[[Q(cu-a,cv-d),Q(cu+a,cv-d),Q(cu+a,cv+d),Q(cu-a,cv+d),Q(cu-a,cv-d)]]}}}
+function feats(){
+var F=[],i,j;
+[-4.9,4.9].forEach(function(s){F.push(box(0,s,0.8,0.8,0,7.6,'#f1efe9'))});
+F.push(box(0,0,1.0,10.6,6.5,7.8,'#c0261a'));
+for(j=0;j<2;j++)for(i=0;i<16;i++)F.push(box(0,-4.5+i*0.5625+0.28,0.2,0.5625,4.6+j*0.95,5.55+j*0.95,(i+j)%2?'#161616':'#ffffff'));
+F.push(box(-2.0,-1.9,4.3,1.9,0.4,1.0,'#d8261c'));F.push(box(-1.6,-1.9,2.1,1.65,1.0,1.6,'#9fd0ee'));F.push(box(-3.9,-1.9,0.45,1.7,1.15,1.28,'#222222'));
+[-1.3,1.4].forEach(function(u){[-2.9,-0.9].forEach(function(v){F.push(box(-2.0+u,v-0.0,0.75,0.28,0,0.7,'#1a1a1a'))})});
+var cols=['#e8b021','#2f6fd0','#d8261c','#2f9a54','#f08a24','#8a4fc2','#ffffff','#e45a8d'],r=7;
+function R(){r=(r*9301+49297)%233280;return r/233280}
+for(i=0;i<26;i++){var side=i%2?1:-1,cu=-11+R()*22,cv=side*(5.6+R()*3.6);if(Math.abs(cu)<5&&Math.abs(cv)<6.5)cv=side*6.8;var c=cols[Math.floor(R()*cols.length)];
+F.push(box(cu,cv,0.55,0.55,0,1.35,c));F.push(box(cu,cv,0.38,0.38,1.35,1.78,'#e8c4a0'))}
+return F}
+function init(){
+if(!window.map||!map.getStyle||!map.isStyleLoaded()){return setTimeout(init,500)}
+if(map.getSource('meta3d'))return;
+map.addSource('meta3d',{type:'geojson',data:{type:'FeatureCollection',features:feats()}});
+map.addLayer({id:'meta3d',type:'fill-extrusion',source:'meta3d',minzoom:13,paint:{'fill-extrusion-color':['get','c'],'fill-extrusion-base':['get','b'],'fill-extrusion-height':['get','t'],'fill-extrusion-opacity':1,'fill-extrusion-vertical-gradient':true}});
+var cont=map.getContainer();
+function hit(ev){if(!map.getLayer('meta3d'))return false;var r=cont.getBoundingClientRect(),p=[ev.clientX-r.left,ev.clientY-r.top];return map.queryRenderedFeatures(p,{layers:['meta3d']}).length>0}
+cont.addEventListener('click',function(ev){if(hit(ev)){ev.stopPropagation();ev.preventDefault();abrir()}},true);
+cont.addEventListener('mousemove',function(ev){var h2=hit(ev);if(h2!==last){last=h2;map.getCanvas().style.cursor=h2?'pointer':''}});
+}
+init();
 })();
 </script>
 <script src="vendor/maplibre-gl.js"></script>
