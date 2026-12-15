@@ -278,7 +278,7 @@
 (function(){
 var w=document.getElementById('gamewrap'),f=document.getElementById('gameframe'),last=null;
 function cerrar(){w.hidden=true;f.removeAttribute('src')}
-function abrir(){f.src='juego/index.html?v=60';w.hidden=false;f.addEventListener('load',function(){try{f.contentWindow.focus()}catch(x){}},{once:true})}
+function abrir(){f.src='juego/index.html?v=65';w.hidden=false;f.addEventListener('load',function(){try{f.contentWindow.focus()}catch(x){}},{once:true})}
 addEventListener('message',function(ev){if(ev.source===f.contentWindow&&ev.data&&ev.data.juego==='cerrar')cerrar()});
 // --- meta 3D: arco con banderín de cuadros, coche parado debajo y público alrededor (prismas extruidos sobre la carretera)
 var LON=-3.753080,LAT=41.294641,TX=-0.99908,TY=-0.04282,KX=111320*Math.cos(LAT*Math.PI/180),KY=110574;
