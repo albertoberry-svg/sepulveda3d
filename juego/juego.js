@@ -6,9 +6,9 @@ import { rank } from './ranking.js?v=54';
 import { crearFX } from './fx.js?v=54';
 import { crearFuegos } from './fuegos.js?v=54';
 import { crearSonido } from './sound.js?v=55';
-import { CARS, STAT_NAMES, buildCar } from './cars.js?v=54';
+import { CARS, STAT_NAMES, buildCar } from './cars.js?v=56';
 import { REAL, lamb, filtros } from './estilo.js?v=54';
-import { buildAmbiente } from './ambiente.js?v=54';
+import { buildAmbiente } from './ambiente.js?v=56';
 document.body.classList.add(REAL ? 'real' : 'pixel');
 
 const $ = (id) => document.getElementById(id);
