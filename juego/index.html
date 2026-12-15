@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Carrera por Sepúlveda</title>
+<script type="importmap">{"imports":{"three":"../vendor/three.module.js"}}</script>
+<style>
+html,body{margin:0;height:100%;background:#1b2330;overflow:hidden;font-family:ui-monospace,Menlo,Consolas,monospace;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;display:block}
+.hud{position:fixed;pointer-events:none;text-shadow:2px 2px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000}
+#dash{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);width:390px;height:156px;image-rendering:pixelated;pointer-events:none;z-index:3;box-shadow:0 4px 0 rgba(0,0,0,.45)}
+#vig{position:fixed;inset:0;pointer-events:none;z-index:2;background:radial-gradient(ellipse at center,transparent 58%,rgba(8,12,20,.42) 100%)}
+#c{filter:contrast(1.06) saturate(1.1)}
+#listo{left:auto;right:4%;top:50%;transform:translateY(-50%);width:min(92vw,330px);text-align:left}
+#listo small.k{color:#a98a5b;letter-spacing:2px;font-size:11px}#listo h3{margin:4px 0 4px;font-size:26px}#ldesc{font-size:13px;color:#cfc9bd;min-height:3.2em;line-height:1.35}
+#lstats{margin:10px 0}#lstats div{display:flex;justify-content:space-between;font-size:12px;margin:5px 0;color:#8d8a82}#lstats b{font-weight:400;letter-spacing:2px;color:#ffd27a;font-size:13px}#lstats i{font-style:normal;color:#2a3140}
+.lsel{display:flex;align-items:center;justify-content:space-between;margin:8px 0}.lsel button{margin:0;padding:8px 14px;font-size:18px}#lnum{color:#8d8a82;font-size:13px}
+#lrec{font-size:13px;margin:8px 0 4px;color:#efeae2;min-height:2.6em}#lrec b{color:#ff8a1f}#lmodo{font-size:11px;color:#8d8a82;display:block;margin-bottom:6px}
+#listo .acc{display:flex;gap:10px}#listo .acc button{margin:4px 0 0;flex:1}#lgo{background:#ff8a1f;font-size:17px}
+@media(max-width:700px){#dash{width:270px;height:108px;bottom:104px}#listo{right:50%;transform:translate(50%,0);top:auto;bottom:10px}}
+/* ---- estilo realista: reloj, notas de ritmo y cuentavueltas redondo ---- */
+#gauge{position:fixed;right:14px;bottom:14px;width:230px;height:230px;pointer-events:none;z-index:3;display:none}
+#rclock{position:fixed;top:12px;left:50%;transform:translateX(-50%) skewX(-8deg);display:none;align-items:stretch;z-index:3;background:rgba(14,17,22,.78);border:1px solid rgba(255,255,255,.12);box-shadow:0 6px 24px rgba(0,0,0,.4);font-family:'Arial Black',Impact,system-ui,sans-serif;pointer-events:none}
+#rclock span{background:#a6ff2f;color:#10140a;font-weight:900;font-size:13px;letter-spacing:1px;padding:0 12px;display:flex;align-items:center}
+#rclock b{color:#fff;font-size:38px;font-weight:900;padding:2px 18px 2px 14px;letter-spacing:1px;font-variant-numeric:tabular-nums}
+#pace{position:fixed;top:78px;left:50%;transform:translateX(-50%);display:none;gap:8px;z-index:3;pointer-events:none;font-family:'Arial Black',Impact,system-ui,sans-serif}
+#pace .card{display:flex;align-items:center;gap:10px;background:rgba(14,17,22,.8);border:1px solid rgba(255,255,255,.12);border-top:3px solid #ff8a1f;padding:6px 14px 8px 8px;color:#fff;box-shadow:0 6px 24px rgba(0,0,0,.4);position:relative;transform:skewX(-8deg)}
+#pace .card>*{transform:skewX(8deg)}#pace b{display:block;font-size:22px;letter-spacing:.5px}#pace small{display:block;font-size:12px;color:#b9b9b9;margin-top:2px}
+#pace .sm{border-top-color:#9a9a9a;padding:5px 12px 6px 6px}#pace .sm b{font-size:14px;color:#ddd}#pace .sm small{font-size:11px}
+#pace .bar{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.12)}#pace .bar i{display:block;height:100%;background:#ff8a1f}
+body.real #dash,body.real #clock,body.real #vig{display:none!important}body.real #gauge,body.real #rclock,body.real #pace{display:flex}body.real #gauge{display:block}
+body.real #mini{top:auto;bottom:14px;right:auto;left:14px;width:140px;height:140px;border-radius:10px;border-width:2px}
+body.real #semaforo{top:14%}
+@media(max-width:700px){body.real #gauge{width:150px;height:150px;right:6px;bottom:100px}#rclock b{font-size:26px}#pace .sm{display:none}#pace{top:62px}body.real #mini{width:96px;height:96px;bottom:6px}}
+body.pixel #gauge,body.pixel #rclock,body.pixel #pace{display:none!important}
+#speed{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;mix-blend-mode:screen}
+body.vista #clock,body.vista #rclock,body.vista #pace,body.vista #gauge,body.vista #dash,body.vista #mini,body.vista #top5btn,body.vista #snd,body.vista #x,body.vista #tl,body.vista #listo,body.vista #semaforo,body.vista #speed,body.vista #otra,body.vista #nombre,body.vista #top5,body.vista #att,body.vista #msg,body.vista #sub{display:none!important}
+#tl{top:12px;left:14px;font-size:15px;line-height:1.5}#tl b{font-size:20px}
+#clock{position:fixed;top:10px;left:50%;transform:translateX(-50%);width:280px;height:92px;image-rendering:pixelated;pointer-events:none;z-index:3;box-shadow:0 4px 0 rgba(0,0,0,.45)}
+#spd{bottom:18px;left:50%;transform:translateX(-50%);font-size:44px;font-weight:800;text-align:center}#spd small{font-size:14px;display:block;margin-top:-6px}
+#mini{top:12px;right:56px;width:150px;height:150px;border:3px solid #fff;background:rgba(10,16,28,.55);image-rendering:pixelated}
+#msg{top:32%;left:0;right:0;text-align:center;font-size:clamp(40px,12vw,110px);font-weight:900;color:#ffd23f}
+#sub{top:calc(32% + 110px);left:0;right:0;text-align:center;font-size:clamp(14px,3.5vw,20px)}
+#x{position:fixed;top:10px;right:10px;width:38px;height:38px;border-radius:50%;border:3px solid #fff;background:#c0261a;color:#fff;font:800 18px ui-monospace,monospace;cursor:pointer;z-index:5}
+#wrong{bottom:30%;left:0;right:0;text-align:center;font-size:30px;color:#ff5a4a;display:none}
+#att{bottom:4px;left:6px;font-size:10px;opacity:.75}
+#load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#1b2330;font-size:20px;z-index:9}
+#help{bottom:18px;left:14px;font-size:12px;opacity:.85;line-height:1.5}
+.tb{position:fixed;bottom:22px;width:76px;height:76px;border-radius:50%;border:3px solid #fff;background:rgba(255,255,255,.18);color:#fff;font:800 28px ui-monospace,monospace;display:none;align-items:center;justify-content:center;z-index:4;touch-action:none}
+body.touch .tb{display:flex}body.touch #help{display:none}
+#top5btn{position:fixed;left:14px;top:104px;z-index:5;background:#0b0e14;color:#ffd27a;border:3px solid #a98a5b;box-shadow:0 0 0 3px #000;font:800 14px ui-monospace,Menlo,Consolas,monospace;padding:7px 10px;cursor:pointer;letter-spacing:1px}
+#snd{position:fixed;left:14px;top:146px;z-index:5;background:#0b0e14;color:#efeae2;border:3px solid #a98a5b;box-shadow:0 0 0 3px #000;font:800 14px ui-monospace,Menlo,Consolas,monospace;padding:7px 10px;cursor:pointer;letter-spacing:1px}
+#snd:hover{background:#1c2230}
+#semaforo{position:fixed;left:50%;top:15%;transform:translateX(-50%);width:132px;height:288px;image-rendering:pixelated;pointer-events:none;z-index:3;display:none;filter:drop-shadow(0 6px 0 rgba(0,0,0,.4))}
+#top5btn:hover{background:#1c2230}
+.panel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:8;background:#0b0e14;color:#efeae2;border:4px solid #a98a5b;box-shadow:0 0 0 4px #000,0 14px 40px rgba(0,0,0,.6);padding:18px 22px;min-width:min(88vw,360px);max-width:92vw;text-align:center;font-family:ui-monospace,Menlo,Consolas,monospace}
+.panel[hidden]{display:none}.panel h3{margin:0 0 10px;font-size:22px;letter-spacing:2px;color:#ffd27a}
+.panel table{width:100%;border-collapse:collapse;font-size:17px;margin:8px 0}.panel td{padding:5px 6px;text-align:left}.panel td:first-child{color:#a98a5b;width:28px}.panel td:nth-child(3){text-align:right;font-weight:800;color:#ff8a1f}.panel td.fe{text-align:right;font-size:11px;color:#8d8a82}
+.panel tr.hl{background:#2a2110;outline:2px solid #ffd27a}.panel tr.vacio td{color:#555}
+.panel button{font:800 15px ui-monospace,Menlo,Consolas,monospace;background:#a98a5b;color:#0b0e14;border:0;padding:9px 16px;margin-top:10px;cursor:pointer}
+.panel input{font:800 22px ui-monospace,Menlo,Consolas,monospace;text-transform:uppercase;text-align:center;letter-spacing:3px;width:11ch;background:#14130f;color:#ffd27a;border:3px solid #a98a5b;padding:8px;margin:8px 0;outline:none}
+.panel small{display:block;color:#8d8a82;margin-top:4px;font-size:12px}
+@media(max-width:700px){#clock{width:190px;height:62px}#tl{top:78px}#top5btn{top:116px;left:10px}#mini{top:78px;right:10px;width:96px;height:96px}#x{top:8px;right:8px}#snd{top:156px;left:10px}#semaforo{width:96px;height:210px;top:19%}}
+#tl2{left:20px}#tr2{left:112px}#tg{right:20px}#tbk{right:112px;width:60px;height:60px;font-size:20px;bottom:30px}
+</style></head><body>
+<canvas id="c"></canvas>
+<canvas id="gauge" width="460" height="460"></canvas><div id="rclock"><span id="rlap">VUELTA 1/3</span><b id="rtime">0:00.00</b></div><div id="pace"><div class="card" id="pn0"><canvas width="64" height="64"></canvas><div><b></b><small></small></div><div class="bar"><i></i></div></div><div class="card sm" id="pn1"><canvas width="40" height="40"></canvas><div><b></b><small></small></div></div><div class="card sm" id="pn2"><canvas width="40" height="40"></canvas><div><b></b><small></small></div></div></div><canvas id="speed" width="480" height="270"></canvas><div id="flash" style="position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;mix-blend-mode:screen"></div><canvas id="semaforo" width="22" height="48"></canvas><canvas id="clock" width="140" height="46"></canvas><div class="hud" id="tl"></div><canvas id="dash" width="150" height="60"></canvas><div id="vig"></div><canvas class="hud" id="mini" width="150" height="150"></canvas>
+<div class="hud" id="msg"></div><div class="hud" id="sub"></div><div class="hud" id="wrong">¡CONTRAMANO!</div>
+
+<div class="hud" id="att">Calles © OpenStreetMap (ODbL) · Relieve CNIG · Edificios Catastro</div>
+<button id="x" aria-label="Salir del juego">✕</button>
+<div class="tb" id="rescue" style="left:50%;margin-left:-30px;bottom:110px;width:60px;height:60px;font-size:24px">↺</div><div class="tb" id="tl2">◀</div><div class="tb" id="tr2">▶</div><div class="tb" id="tbk">▼</div><div class="tb" id="tg">▲</div>
+<button id="top5btn" type="button">🏆 TOP 5</button><button id="snd" type="button" aria-label="Activar o desactivar el sonido (M)">🔊 SONIDO</button>
+<div class="panel" id="top5" hidden><h3 id="top5h">🏆 MEJORES TIEMPOS</h3><table id="top5t"></table><small id="top5n"></small><button id="top5x" type="button">CERRAR</button></div>
+<div class="panel" id="nombre" hidden style="top:60%"><h3>¡ENTRAS EN EL TOP 5!</h3><div id="ntiempo" style="font-size:26px;color:#ff8a1f;font-weight:800"></div><div style="margin-top:8px">Tu nombre (máx. 10 letras)</div><input id="ninp" maxlength="10" autocomplete="off" autocapitalize="characters" spellcheck="false"><br><button id="nok" type="button">GUARDAR</button><small>Enter para guardar</small></div>
+<div class="panel" id="listo" hidden><small class="k">RALLY POR SEPÚLVEDA · 3 VUELTAS</small><h3 id="lcar"></h3><div id="ldesc"></div><div id="lstats"></div><div class="lsel"><button id="lprev" type="button">◀</button><span id="lnum"></span><button id="lnext" type="button">▶</button></div><div id="lrec"></div><span id="lmodo"></span><div class="acc"><button id="lgo" type="button">EMPEZAR</button><button id="lestilo" type="button" title="Cambia entre gráficos realistas y pixel">GRÁFICOS</button><button id="lout" type="button" style="background:#444;color:#efeae2">SALIR</button></div><small style="margin-top:8px;line-height:1.5">← → elegir coche · Enter empezar<br>↑ acelerar · ↓ frenar · ← → girar · ESPACIO derrape<br>T volver a la pista · M sonido · R esta pantalla</small></div>
+<div class="panel" id="otra" hidden style="top:62%"><h3>¿VOLVER A JUGAR?</h3><div style="display:flex;gap:14px;justify-content:center"><button id="otras" type="button">SÍ</button><button id="otran" type="button" style="background:#444;color:#efeae2">NO</button></div><small>S o Enter = sí · N o Esc = salir</small></div>
+<div id="load">Cargando Sepúlveda…</div>
+<script src="../firebase-config.js"></script>
+<script type="module" src="juego.js?v=52"></script>
+</body></html>
