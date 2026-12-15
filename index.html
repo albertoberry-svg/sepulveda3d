@@ -23,13 +23,15 @@
 <link rel="apple-touch-icon" href="img/icono-180.png">
 <title>Sepúlveda 3D · Catastro de edificios</title>
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=20261215a">
+<link rel="stylesheet" href="style.css?v=20261215b">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/jsm/"}}</script>
 </head>
 <body>
 <div id="map"></div>
 
 <div id="online" hidden aria-live="polite"><i></i><span><b id="onn">0</b> <span id="onl">sepulvedanos</span></span></div>
+<button id="egg" type="button" aria-label="Carrera por Sepúlveda (mini-juego)" title="🏁"><svg viewBox="0 0 10 10" shape-rendering="crispEdges"><rect x="1" y="5" width="8" height="2" fill="#d8261c"/><rect x="3" y="3" width="4" height="2" fill="#d8261c"/><rect x="4" y="3.5" width="2" height="1.5" fill="#9fd0ee"/><rect x="2" y="7" width="2" height="2" fill="#222"/><rect x="6" y="7" width="2" height="2" fill="#222"/></svg></button>
+<div id="gamewrap" hidden><iframe id="gameframe" title="Carrera por Sepúlveda" allow="fullscreen"></iframe></div>
 <div id="title"><div><b>Sepúlveda 3D</b><span>Villa y pedanías de Sepúlveda · Segovia</span></div><button id="infobtn" aria-label="Información sobre esta página">i</button></div>
 <div id="searchbox">
   <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -272,6 +274,14 @@
   </div>
 </div>
 
+<script>
+// Huevo de pascua: el icono junto a «sepulvedanos» abre el mini-juego de carreras (iframe, se carga solo al pulsarlo)
+(function(){var w=document.getElementById('gamewrap'),f=document.getElementById('gameframe'),e=document.getElementById('egg');
+function cerrar(){w.hidden=true;f.removeAttribute('src');e.focus()}
+e.addEventListener('click',function(){f.src='juego/index.html?v=52';w.hidden=false;f.addEventListener('load',function(){try{f.contentWindow.focus()}catch(x){}},{once:true})});
+addEventListener('message',function(ev){if(ev.source===f.contentWindow&&ev.data&&ev.data.juego==='cerrar')cerrar()});
+})();
+</script>
 <script src="vendor/maplibre-gl.js"></script>
 <script src="firebase-config.js"></script>
 <script type="module" src="app.js?v=20261215a"></script>
