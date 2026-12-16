@@ -9,7 +9,8 @@ import { crearFuegos } from './fuegos.js?v=54';
 import { crearSonido } from './sound.js?v=55';
 import { CARS, STAT_NAMES, buildCar } from './cars.js?v=70';
 import { REAL, lamb, filtros } from './estilo.js?v=54';
-import { buildAmbiente } from './ambiente.js?v=70';
+import { buildAmbiente } from './ambiente.js?v=73';
+import { crearCalidad, NOMBRE } from './calidad.js?v=2';
 document.body.classList.add(REAL ? 'real' : 'pixel');
 
 const $ = (id) => document.getElementById(id);
@@ -81,7 +82,8 @@ const onRoad = (x, z) => { const i = Math.floor((x + HALF) * SM), j = Math.floor
 
 // ---------------------------------------------------------------- escena
 const canvas = $('c');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: REAL, powerPreference: 'high-performance' });
+const CAL = crearCalidad(); // nivel gráfico según el equipo (solo afecta al estilo realista)
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: REAL && (CAL.nivel === 'alta' || CAL.nivel === 'media'), powerPreference: 'high-performance' });
 if (REAL) { renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; canvas.style.imageRendering = 'auto'; }
 renderer.setPixelRatio(REAL ? Math.min(devicePixelRatio || 1, 2) : 1); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 const scene = new THREE.Scene(); const SKY = REAL ? 0xc4d9e8 : 0xd3e4ee; scene.background = new THREE.Color(0x8fbfe6); scene.fog = REAL ? new THREE.FogExp2(SKY, 0.00115) : new THREE.Fog(SKY, 170, 900);
@@ -128,7 +130,16 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); 
 const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; filtros(tex, renderer.capabilities.getMaxAnisotropy()); tex.flipY = false;
 { // terreno (estilo realista: malla más fina y normales suaves)
   const geo = PL.malla(HALF, REAL ? 5 : STEP, 4, (x, z) => [(x + HALF) / (2 * HALF), (z + HALF) / (2 * HALF)]);
-  const tm = new THREE.Mesh(geo, REAL ? terrenoMat(tex) : new THREE.MeshLambertMaterial({ map: tex, flatShading: true })); tm.receiveShadow = true; scene.add(tm);
+  const mat = REAL ? terrenoMat(tex) : new THREE.MeshLambertMaterial({ map: tex, flatShading: true });
+  // el terreno se parte en cuadros de 250 m: la gráfica solo dibuja los que están a la vista (se ve igual)
+  if (!geo.attributes.normal) geo.computeVertexNormals();
+  var suelos = []; const P = geo.attributes.position.array, ix = geo.index.array, L = 250, cuadros = new Map();
+  for (let t = 0; t < ix.length; t += 3) { const a = ix[t] * 3, k = Math.floor(P[a] / L) * 4096 + Math.floor(P[a + 2] / L); (cuadros.get(k) || cuadros.set(k, []).get(k)).push(ix[t], ix[t + 1], ix[t + 2]); }
+  cuadros.forEach((ids) => {
+    const g = new THREE.BufferGeometry(); Object.entries(geo.attributes).forEach(([n, a]) => g.setAttribute(n, a)); g.setIndex(ids);
+    const caja = new THREE.Box3(), v = new THREE.Vector3(); ids.forEach((i) => caja.expandByPoint(v.fromArray(P, i * 3))); g.boundingBox = caja; g.boundingSphere = caja.getBoundingSphere(new THREE.Sphere());
+    const m = new THREE.Mesh(g, mat); m.receiveShadow = true; scene.add(m); suelos.push(m);
+  });
 }
 if (REAL) { // asfalto del circuito: malla en cinta con textura propia (nítida a cualquier distancia)
   const ac = document.createElement('canvas'); ac.width = 256; ac.height = 512; const ag = ac.getContext('2d');
@@ -147,9 +158,10 @@ if (REAL) { // asfalto del circuito: malla en cinta con textura propia (nítida 
   const rm = new THREE.Mesh(rg, new THREE.MeshStandardMaterial({ map: at, roughness: 0.88, metalness: 0, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, side: THREE.DoubleSide })); rm.receiveShadow = true; scene.add(rm);
 }
 PL.arcen(scene);
-// los edificios de la web alrededor del circuito (solo en el estilo realista); si fallan, quedan las cajas de siempre
+// los edificios de la web se cargan si el nivel gráfico los usa; si fallan, quedan las cajas de siempre
 let PUEBLO = null;
-if (REAL && !/sinpueblo/.test(location.search)) { try { const t0 = performance.now(); PUEBLO = await (await import('./pueblo.js?v=5')).crearPueblo({ scene, ground, CIR, NC, casas: D.b }); window.__pueblo = { ...PUEBLO.stats, ms: Math.round(performance.now() - t0) }; } catch (e) { console.error('pueblo', e); } }
+if (REAL && CAL.ajustes.pueblo && !/sinpueblo/.test(location.search)) { try { const t0 = performance.now(); PUEBLO = await (await import('./pueblo.js?v=6')).crearPueblo({ scene, ground, CIR, NC, casas: D.b }); window.__pueblo = { ...PUEBLO.stats, ms: Math.round(performance.now() - t0) }; } catch (e) { console.error('pueblo', e); } }
+const RESERVA = []; // cajas sencillas de las casas que dibuja PUEBLO: se ven si hay que quitarlo
 // edificios (una sola malla con colores por vértice) + segmentos para colisiones
 const SEG = new Map(), CELL = 16, ck = (i, j) => i * 4096 + j;
 function addSeg(s) {
@@ -158,8 +170,8 @@ function addSeg(s) {
 }
 {
   const WALL = ['#e0cfa8', '#cdb88a', '#e8dcc0', '#bfa57c', '#d6c49c', '#c7b290'], ROOF = ['#b5532f', '#a24527', '#c3643b', '#9c4a2d'];
-  const P = [], Nn = [], Cc = [], Uv = []; const col = new THREE.Color();
-  const RP = [], RN = [], RC = [], RU = []; // tejados (estilo realista): malla aparte con textura de teja
+  let P = [], Nn = [], Cc = [], Uv = []; const col = new THREE.Color();
+  let RP = [], RN = [], RC = [], RU = []; // tejados (estilo realista): malla aparte con textura de teja
   const tc = document.createElement('canvas'); tc.width = tc.height = 64; const tg = tc.getContext('2d'); tg.fillStyle = '#ddd'; tg.fillRect(0, 0, 64, 64);
   for (let row = 0; row < 8; row++) for (let c2 = 0; c2 < 8; c2++) { const x = c2 * 8 + (row % 2) * 4, y = row * 8, v = 190 + hash(row * 8 + c2, 77) * 60; tg.fillStyle = `rgb(${v},${v - 6},${v - 14})`; tg.fillRect(x, y, 8, 8); tg.fillStyle = 'rgba(40,20,10,0.38)'; tg.fillRect(x, y + 6, 8, 2); tg.fillStyle = 'rgba(40,20,10,0.22)'; tg.fillRect(x + 7, y, 1, 8); tg.fillStyle = 'rgba(255,255,255,0.18)'; tg.fillRect(x + 1, y, 5, 1); tg.fillStyle = 'rgba(40,20,10,0.12)'; tg.fillRect(x + 2, y + 2, 1, 4); tg.fillRect(x + 5, y + 2, 1, 4); }
   const tileTex = new THREE.CanvasTexture(tc); tileTex.wrapS = tileTex.wrapT = THREE.RepeatWrapping; filtros(tileTex, renderer.capabilities.getMaxAnisotropy()); tileTex.colorSpace = THREE.SRGBColorSpace;
@@ -169,9 +181,11 @@ function addSeg(s) {
     fg.fillStyle = 'rgba(70,55,40,0.18)'; fg.fillRect(15, 14, 34, 34); fg.fillStyle = '#f1ece2'; fg.fillRect(17, 13, 30, 33); const gl = fg.createLinearGradient(0, 16, 0, 44); gl.addColorStop(0, '#26384a'); gl.addColorStop(1, '#4b6178'); fg.fillStyle = gl; fg.fillRect(20, 16, 24, 27); fg.fillStyle = '#f1ece2'; fg.fillRect(31, 16, 2, 27); fg.fillRect(20, 28, 24, 2); fg.fillStyle = '#9d9486'; fg.fillRect(15, 46, 34, 3); fg.fillStyle = 'rgba(255,255,255,0.16)'; fg.fillRect(21, 17, 5, 10); }
   else { fg.fillStyle = '#d9d9d9'; fg.fillRect(4, 3, 8, 9); fg.fillStyle = '#2f4254'; fg.fillRect(5, 4, 6, 7); fg.fillStyle = '#c4c4c4'; fg.fillRect(5, 7, 6, 1); fg.fillStyle = '#9a9a9a'; fg.fillRect(4, 12, 8, 1); }
   const facade = new THREE.CanvasTexture(fc); facade.wrapS = facade.wrapT = THREE.RepeatWrapping; filtros(facade, renderer.capabilities.getMaxAnisotropy()); facade.colorSpace = THREE.SRGBColorSpace;
+  let otra = [[], [], [], [], [], [], [], []], enReserva = false;
   D.b.forEach((b, bi) => {
     const h = b[0], pts = []; for (let i = 1; i < b.length; i += 2) pts.push([b[i], b[i + 1]]);
-    if (PUEBLO?.sustituidos.has(bi)) { pts.forEach((a, i) => { const c = pts[(i + 1) % pts.length]; addSeg([a[0], a[1], c[0], c[1]]); }); return; } // ya está dibujada: solo choca
+    const deReserva = !!PUEBLO?.sustituidos.has(bi); // ya está dibujada: su caja va aparte
+    if (deReserva !== enReserva) { [P, Nn, Cc, Uv, RP, RN, RC, RU, ...otra] = [...otra, P, Nn, Cc, Uv, RP, RN, RC, RU]; enReserva = deReserva; }
     let lo = 1e9, hi = -1e9; pts.forEach(([x, z]) => { const y = ground(x, z); lo = Math.min(lo, y); hi = Math.max(hi, y); });
     const shape = new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z)));
     const eg = new THREE.ExtrudeGeometry(shape, { depth: hi - lo + h + 1.5, bevelEnabled: false }); eg.rotateX(-Math.PI / 2); eg.translate(0, lo - 1.5, 0);
@@ -200,10 +214,15 @@ function addSeg(s) {
       const a = pts[i], c = pts[(i + 1) % pts.length]; addSeg([a[0], a[1], c[0], c[1]]);
     }
   });
+  if (enReserva) [P, Nn, Cc, Uv, RP, RN, RC, RU, ...otra] = [...otra, P, Nn, Cc, Uv, RP, RN, RC, RU];
+  const monta = ([P, Nn, Cc, Uv, RP, RN, RC, RU], reserva) => {
+    if (!P.length) return;
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(Nn, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(Uv, 2));
-  const bm = new THREE.Mesh(geo, REAL ? new THREE.MeshStandardMaterial({ vertexColors: true, map: facade, roughness: 0.92, metalness: 0 }) : new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, map: facade })); bm.castShadow = bm.receiveShadow = true; scene.add(bm);
+  const bm = new THREE.Mesh(geo, REAL ? new THREE.MeshStandardMaterial({ vertexColors: true, map: facade, roughness: 0.92, metalness: 0 }) : new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, map: facade })); bm.castShadow = bm.receiveShadow = true; scene.add(bm); if (reserva) RESERVA.push(bm);
   if (REAL && RP.length) { const rg2 = new THREE.BufferGeometry(); rg2.setAttribute('position', new THREE.Float32BufferAttribute(RP, 3)); rg2.setAttribute('normal', new THREE.Float32BufferAttribute(RN, 3)); rg2.setAttribute('color', new THREE.Float32BufferAttribute(RC, 3)); rg2.setAttribute('uv', new THREE.Float32BufferAttribute(RU, 2));
-    const rm2 = new THREE.Mesh(rg2, new THREE.MeshStandardMaterial({ vertexColors: true, map: tileTex, roughness: 0.85, metalness: 0 })); rm2.castShadow = rm2.receiveShadow = true; scene.add(rm2); }
+    const rm2 = new THREE.Mesh(rg2, new THREE.MeshStandardMaterial({ vertexColors: true, map: tileTex, roughness: 0.85, metalness: 0 })); rm2.castShadow = rm2.receiveShadow = true; scene.add(rm2); if (reserva) RESERVA.push(rm2); }
+  };
+  monta([P, Nn, Cc, Uv, RP, RN, RC, RU], false); monta(otra, true);
 }
 const cercaDeCalle = (() => { // cualquier calle o camino dibujado (también pistas y senderos): margen = medio ancho + 1,8 m
   const segs = []; D.roads.forEach(([c, pts]) => { const hw = WID[c] / 2 + 1.8; for (let i = 0; i + 3 < pts.length; i += 2) segs.push([pts[i], pts[i + 1], pts[i + 2], pts[i + 3], hw]); });
@@ -492,7 +511,7 @@ function drawMini() {
 }
 let last = performance.now(), cd0 = 0;
 let alza = 0; // la cámara se levanta hacia el cielo mientras hay fuegos artificiales
-let escala = 1, fpsN = 0, fpsT = 0; // resolución dinámica (estilo realista): baja si va justo, sube si sobra
+let antes = 0; // hora del cuadro anterior, para medir la fluidez
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.04, (now - last) / 1000); last = now;
@@ -534,7 +553,7 @@ function frame(now) {
   if (typeof sunGlow !== 'undefined') sunGlow.position.copy(cam.position).addScaledVector(SUNDIR, 1150);
   skyDome.position.copy(cam.position); sunDisc.position.copy(cam.position).addScaledVector(SUNDIR, 1180); sunDisc.lookAt(cam.position);
   cloudsRef.children.forEach((c, i) => { c.position.x += (1.2 + (i % 3) * 0.5) * dt; if (c.position.x > 1700) c.position.x = -1700; });
-  if (REAL) { fpsN++; if (!fpsT) fpsT = now; if (now - fpsT > 2000) { const fps = fpsN * 1000 / (now - fpsT); fpsN = 0; fpsT = now; if (fps < 28 && escala > 0.5) { escala *= 0.85; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2) * escala); resize(); } else if (fps > 54 && escala < 1) { escala = Math.min(1, escala * 1.1); renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2) * escala); resize(); } } }
+  if (REAL && !VISTA) { if (antes) CAL.mide(now - antes); antes = now; }
   AMB.update(now / 1000);
   if (st.phase === 'race' && !st.paused) { const hits = AMB.golpea(st.x, st.z, st.vx, st.vz, Math.hypot(st.vx, st.vz)); if (hits.length) { st.golpes = (st.golpes || 0) + hits.length; hits.forEach(([hx, hz]) => fx.puff(hx, ground(hx, hz), hz)); snd.thump(1.4); st.vx *= 0.94; st.vz *= 0.94; } }
   { const nb = fuegos.update(st.paused ? 0 : dt, cam, renderer.domElement.height); if (nb) snd.boom(Math.min(0.4, 0.14 + nb * 0.08)); const ds = fuegos.destello, fl = $('flash'); if (fl) { fl.style.opacity = Math.min(0.55, ds.v * 0.6).toFixed(3); if (ds.v > 0.02) fl.style.background = 'radial-gradient(ellipse at 50% 30%, #' + ds.c.toString(16).padStart(6, '0') + ' 0%, transparent 70%)'; } }
@@ -584,5 +603,31 @@ if (VISTA) { // controles de la vista libre + mensajes del editor
   addEventListener('message', (ev) => { const m = ev.data; if (!m || m.sep3d !== 'vista') return; if (m.recargar) { location.reload(); return; } if (m.x !== undefined) { V.x = m.x; V.z = m.z; V.init = true; } if (m.ang !== undefined) V.ang = m.ang; if (m.r !== undefined) V.r = m.r; if (m.alt !== undefined) V.alt = m.alt; });
   setTimeout(() => { try { parent.postMessage({ sep3d: 'vista-lista' }, '*'); } catch (e) { /* sin padre */ } }, 500);
 }
+// ---- calidad según el equipo: qué se ve en cada nivel
+const sueloSimple = new THREE.MeshLambertMaterial({ map: tex }), sueloFino = suelos[0].material, entorno = scene.environment;
+function aplicaCalidad(q) {
+  if (!REAL) return;
+  const conPueblo = q.pueblo && !!PUEBLO;
+  PUEBLO?.objetos.forEach((m) => { m.visible = conPueblo; m.castShadow = q.sombraPueblo; });
+  RESERVA.forEach((m) => { m.visible = !conPueblo; });
+  AMB.deco.hierba.forEach((m) => { m.visible = q.hierba; }); AMB.deco.rocas.forEach((m) => { m.visible = q.rocas; });
+  suelos.forEach((m) => { m.material = q.suelo ? sueloFino : sueloSimple; });
+  AMB.deco.gente.forEach(([m, simple, fina]) => { m.geometry = q.extras ? fina : simple; m.castShadow = q.sombraPueblo; });
+  scene.environment = q.extras ? entorno : null; cloudsRef.visible = q.extras;
+  sun.castShadow = q.sombra > 0;
+  if (q.sombra && sun.shadow.mapSize.x !== q.sombra) { sun.shadow.mapSize.set(q.sombra, q.sombra); sun.shadow.map?.dispose(); sun.shadow.map = null; }
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, q.pixel)); resize();
+  const b = $('calidad'); if (b) b.textContent = `Calidad: ${NOMBRE[CAL.nivel]}${CAL.manual ? '' : ' (automática)'}`;
+  renderer.compile(scene, cam); // los sombreadores, de una vez y no al llegar a cada zona
+}
+if (REAL && !VISTA) {
+  const b = document.createElement('button'); b.id = 'calidad'; b.type = 'button';
+  b.style.cssText = 'display:block;margin:8px 0 0;padding:6px 10px;font:600 12px ui-monospace,Menlo,monospace;color:#e9ddc2;background:transparent;border:1px solid #a58758;cursor:pointer';
+  b.onclick = (e) => { e.stopPropagation(); CAL.siguiente(); b.blur(); if (CAL.ajustes.pueblo && !PUEBLO && !/sinpueblo/.test(location.search)) location.reload(); }; // los edificios reales se cargan al entrar
+  $('listo').firstElementChild.appendChild(b);
+}
+CAL.alCambiar(aplicaCalidad);
+// las texturas se suben a la gráfica antes de salir, para que no haya tirones la primera vez que se ve cada zona
+scene.traverse((o) => { const m = o.material; if (m && !Array.isArray(m) && m.map) renderer.initTexture(m.map); });
 $('load').remove(); reset(); if (VISTA) $('listo').hidden = true; requestAnimationFrame(frame);
-window.__juego = { PL, MUROS, natural, THREE, scene, car, fuegos, AMB, SEG, CELL, ck, layout: AMB.layout, st, step, onRoad, ground, NC, CIR, rescue, finish, CARS, ponCoche, reset, empezar };
+window.__juego = { renderer, cam, CAL, PL, MUROS, natural, THREE, scene, car, fuegos, AMB, SEG, CELL, ck, layout: AMB.layout, st, step, onRoad, ground, NC, CIR, rescue, finish, CARS, ponCoche, reset, empezar };

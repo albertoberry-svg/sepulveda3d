@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { REAL, lamb } from './estilo.js?v=54';
 import { buildCar } from './cars.js?v=61';
 import { texturaDeImagen } from './extras.js?v=54';
+import { juntaQuietos } from './junta.js?v=1';
 
 export function buildAmbiente({ scene, CIR, NC, ground, hash, addSeg, X, onRoad, user }) {
   const { dSeg, P, tan, idx, fencePts } = X, upd = [], info = {}, layout = { aparcados: [], guardia: [], personas: [], vallas: fencePts.map((f) => [f.x, f.z]), carteles: X.adPts, paja: X.hayPts, neumaticos: X.tirePts };
@@ -12,7 +13,8 @@ export function buildAmbiente({ scene, CIR, NC, ground, hash, addSeg, X, onRoad,
   const colorAzar = (x, z, k = 0) => COLORES[Math.floor(hash(Math.round(x * 3) + k, Math.round(z * 3) + 11) * COLORES.length) % COLORES.length];
   const modeloAzar = (x, z) => { const h = hash(Math.round(x * 2) + 5, Math.round(z * 2) + 3); return h < 0.5 ? 'hatch' : h < 0.8 ? 'suv' : 'sport'; };
   const normalAt = (x, z) => { const e = 1.5; return new THREE.Vector3(-(ground(x + e, z) - ground(x - e, z)) / (2 * e), 1, -(ground(x, z + e) - ground(x, z - e)) / (2 * e)).normalize(); };
-  function placeCar(g, x, z, tx, tz) { const up = normalAt(x, z), fw = new THREE.Vector3(tx, 0, tz); fw.addScaledVector(up, -fw.dot(up)).normalize(); const rt = new THREE.Vector3().crossVectors(fw, up).normalize(); g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(fw, up, rt)); g.position.set(x, ground(x, z) + 0.09, z); scene.add(g); }
+  function placeCar(g, x, z, tx, tz) { const up = normalAt(x, z), fw = new THREE.Vector3(tx, 0, tz); fw.addScaledVector(up, -fw.dot(up)).normalize(); const rt = new THREE.Vector3().crossVectors(fw, up).normalize(); g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(fw, up, rt)); g.position.set(x, ground(x, z) + 0.09, z); scene.add(g); coches.push(g); }
+  const coches = [], luces = new Set(); // coches quietos (se unen al final) y materiales que parpadean
   const rectSegs = (x, z, tx, tz, L, W) => { const nx = -tz, nz = tx, c = [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([a, b]) => [x + tx * a * L / 2 + nx * b * W / 2, z + tz * a * L / 2 + nz * b * W / 2]); for (let i = 0; i < 4; i++) addSeg([c[i][0], c[i][1], c[(i + 1) % 4][0], c[(i + 1) % 4][1]]); };
   const side = (i, s, d) => { const [x, z] = P(i), [tx, tz] = tan(i); return [x - s * tz * d, z + s * tx * d, tx, tz]; };
 
@@ -40,7 +42,7 @@ export function buildAmbiente({ scene, CIR, NC, ground, hash, addSeg, X, onRoad,
     });
     const bar = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.1, W * 0.64), lamb(0x15161a, { r: 0.5 })); bar.position.set(0.1, roofY + 0.2, 0); g.add(bar);
     const mA = new THREE.MeshBasicMaterial({ color: 0x0b1a3a }), mB = new THREE.MeshBasicMaterial({ color: 0x0b1a3a });
-    [[mA, -1], [mB, 1]].forEach(([m, sd]) => { const l = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.12, W * 0.27), m); l.position.set(0.1, roofY + 0.27, sd * W * 0.17); g.add(l); });
+    luces.add(mA).add(mB); [[mA, -1], [mB, 1]].forEach(([m, sd]) => { const l = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.12, W * 0.27), m); l.position.set(0.1, roofY + 0.27, sd * W * 0.17); g.add(l); });
     upd.push((t) => { const ph = Math.floor(t * 5) % 2; mA.color.setHex(ph ? 0x0b1a3a : 0x4a8cff); mB.color.setHex(ph ? 0x4a8cff : 0x0b1a3a); });
     placeCar(g, px, pz, tx, tz); rectSegs(px, pz, tx, tz, c.L || 4.3, W);
     if (!esU) layout.guardia.push([px, pz]); AGENTES.push({ x: px - (-s * tz) * 0.35 + tx * 3.4, z: pz - (s * tx) * 0.35 + tz * 3.4, tx, tz, s, u: !!esU });
@@ -68,10 +70,14 @@ export function buildAmbiente({ scene, CIR, NC, ground, hash, addSeg, X, onRoad,
     else userRest.push(e);
   });
   AGENTES.forEach((a, k) => { addP(a.x + (-a.s * a.tz) * 0.1, a.z + (a.s * a.tx) * 0.1, Math.atan2(a.s * a.tz, -a.s * a.tx), { shirt: 0x2f5d3a, pants: 0x2f5d3a, wave: false, hat: true, u: a.u }); });
-  const N = PEOPLE.length; info.personas = N; let golpea = null;
+  const N = PEOPLE.length; info.personas = N; let golpea = null; const deco = { hierba: [], rocas: [], gente: [] }; // lo que se puede quitar sin cambiar los choques
   if (N) {
     const mkI = (geo, n) => { const m = new THREE.InstancedMesh(geo, lamb(0xffffff, { r: 0.9 }), n); m.castShadow = REAL; scene.add(m); return m; };
     const legs = mkI(new THREE.CylinderGeometry(0.15, 0.17, 0.82, 8).translate(0, 0.41, 0), N), torso = mkI(new THREE.CylinderGeometry(0.2, 0.23, 0.66, 8).translate(0, 1.15, 0), N), head = mkI(new THREE.SphereGeometry(0.155, 10, 8).translate(0, 1.64, 0), N), arms = mkI(new THREE.CylinderGeometry(0.05, 0.05, 0.56, 6).translate(0, -0.28, 0), N * 2), hatN = PEOPLE.filter((q) => q.hat).length, hats = mkI(new THREE.CylinderGeometry(0.18, 0.18, 0.09, 10).translate(0, 1.8, 0), Math.max(1, hatN));
+    // versión de pocas caras de cada pieza, para equipos justos (mismo sitio y mismos golpes)
+    const cil = (r1, r2, h, y) => new THREE.CylinderGeometry(r1, r2, h, 5).translate(0, y, 0);
+    deco.gente.push([legs, cil(0.15, 0.17, 0.82, 0.41)], [torso, cil(0.2, 0.23, 0.66, 1.15)], [head, new THREE.SphereGeometry(0.155, 6, 4).translate(0, 1.64, 0)], [arms, cil(0.05, 0.05, 0.56, -0.28)]);
+    deco.gente.forEach((p) => p.push(p[0].geometry));
     const base = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3(), am = new THREE.Matrix4(), loc = new THREE.Matrix4(), c = new THREE.Color(); const bases = []; let hi = 0;
     PEOPLE.forEach((p, i) => {
       base.compose(v.set(p.x, ground(p.x, p.z), p.z), q.setFromEuler(e.set(0, p.rot, 0)), sc.set(p.s, p.s, p.s)); bases.push(base.clone());
@@ -116,12 +122,12 @@ export function buildAmbiente({ scene, CIR, NC, ground, hash, addSeg, X, onRoad,
     const pts = []; for (let i = 0; i < NC && on('hierba'); i += 2) for (const s of [-1, 1]) for (let k = 0; k < 4; k++) { const d = 4.8 + hash(i * 2 + k, 91 + s) * 22, [px, pz] = side(i, s, d), jx = (hash(i, 92 + k) - 0.5) * 6, [tx, tz] = tan(i), qx = px + tx * jx, qz = pz + tz * jx; if (onRoad(qx, qz) || dSeg(qx, qz) < 1.4) continue; pts.push([qx, qz, 0.8 + hash(i + k, 93) * 0.9, hash(i, 94 + k) * 6.28]); }
     const gm = new THREE.MeshStandardMaterial({ map: gt, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 1, metalness: 0 }), g1 = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.5, 1.05).translate(0, 0.52, 0), gm, pts.length), g2 = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.5, 1.05).translate(0, 0.52, 0).rotateY(Math.PI / 2), gm, pts.length), m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), ee = new THREE.Euler(), cc = new THREE.Color();
     pts.forEach(([x, z, s, r], i) => { m4.compose(new THREE.Vector3(x, ground(x, z) - 0.02, z), qq.setFromEuler(ee.set(0, r, 0)), new THREE.Vector3(s, s, s)); g1.setMatrixAt(i, m4); g2.setMatrixAt(i, m4); cc.setHSL(0.24 + hash(i, 95) * 0.05, 0.35, 0.62 + hash(i, 96) * 0.4); g1.setColorAt(i, cc); g2.setColorAt(i, cc); });
-    scene.add(g1, g2); info.hierba = pts.length;
+    scene.add(g1, g2); deco.hierba.push(g1, g2); info.hierba = pts.length;
     const rg = new THREE.IcosahedronGeometry(1, 1), rp = rg.attributes.position; for (let i = 0; i < rp.count; i++) { const k = 0.8 + hash(i * 7 + (Math.round(rp.getX(i) * 100) | 0), 5) * 0.35; rp.setXYZ(i, rp.getX(i) * k, rp.getY(i) * k, rp.getZ(i) * k); } rg.computeVertexNormals();
     const rocks = []; for (let i = 0; i < NC && on('rocas'); i += 1) for (const s of [-1, 1]) { if (hash(i * 3, 100 + s) > 0.2) continue; const d = 6 + hash(i, 101 + s) * 26, [px, pz] = side(i, s, d); if (onRoad(px, pz) || dSeg(px, pz) < 2.5) continue; rocks.push([px, pz, 0.5 + hash(i, 102) * 1.5, hash(i, 103) * 6.28]); }
     const rm = new THREE.InstancedMesh(rg, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, flatShading: true }), rocks.length);
     rocks.forEach(([x, z, s, r], i) => { m4.compose(new THREE.Vector3(x, ground(x, z) + s * 0.1, z), qq.setFromEuler(ee.set((hash(i, 104) - 0.5) * 0.4, r, (hash(i, 105) - 0.5) * 0.4)), new THREE.Vector3(s * (0.9 + hash(i, 106) * 0.7), s * (0.5 + hash(i, 107) * 0.5), s * (0.8 + hash(i, 108) * 0.6))); rm.setMatrixAt(i, m4); cc.setHSL(0.09, 0.08 + hash(i, 109) * 0.08, 0.34 + hash(i, 110) * 0.2); rm.setColorAt(i, cc); });
-    rm.castShadow = rm.receiveShadow = true; scene.add(rm); info.rocas = rocks.length;
+    rm.castShadow = rm.receiveShadow = true; scene.add(rm); deco.rocas.push(rm); info.rocas = rocks.length;
   }
   // vallas, carteles, árboles, rocas, paja y neumáticos del editor
   const sIdx = (sm) => idx(Math.round(sm / 4));
@@ -140,5 +146,6 @@ export function buildAmbiente({ scene, CIR, NC, ground, hash, addSeg, X, onRoad,
   });
   info.usuario = USR.length;
   layout.personas = PEOPLE.filter((q) => !q.u).map((q) => [Math.round(q.x), Math.round(q.z)]);
-  return { update(t) { upd.forEach((f) => f(t)); }, golpea: (...a) => (golpea ? golpea(...a) : []), info, layout };
+  info.bloques = juntaQuietos(scene, coches, luces);
+  return { update(t) { upd.forEach((f) => f(t)); }, golpea: (...a) => (golpea ? golpea(...a) : []), info, layout, deco };
 }

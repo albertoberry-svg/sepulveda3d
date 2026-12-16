@@ -156,7 +156,8 @@ function texturaTeja() {
     for (let i = 1; !si && i < b.length; i += 2) { const px = b[i] + (x - b[i]) * 0.3, py = -b[i + 1] + (y + b[i + 1]) * 0.3; si = huellas.some((g) => dentro(px, py, g)); }
     if (si) sustituidos.add(bi);
   });
-  return { sustituidos, stats };
+  const { objetos, ...cifras } = stats;
+  return { sustituidos, objetos, stats: cifras };
 }
 
 // Junta todo en pocas mallas (una por material y trozo) y aparta de la calzada lo que se meta en ella
@@ -164,7 +165,7 @@ function fundir(raiz, scene, cerca) {
   raiz.rotation.x = -Math.PI / 2; // (x este, y norte, z arriba) -> (x, altura, sur)
   raiz.updateMatrixWorld(true);
   const lotes = new Map(), v = new THREE.Vector3(), memo = new Map();
-  let movidos = 0, triangulos = 0;
+  let movidos = 0, triangulos = 0; const objetos = [];
   const clave = (m) => [m.type, m.color?.getHex(), m.map?.uuid, m.side, m.transparent, m.opacity, m.alphaTest, m.vertexColors, m.flatShading, m.emissive?.getHex(), m.onBeforeCompile.toString().length].join('|');
   // los colores lisos van todos con un mismo material (el color, en los vértices): muchas menos llamadas de dibujo
   const liso = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, flatShading: true });
@@ -197,7 +198,7 @@ function fundir(raiz, scene, cerca) {
     g.setAttribute('position', new THREE.Float32BufferAttribute(l.p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(l.u, 2));
     if (l.c.length) g.setAttribute('color', new THREE.Float32BufferAttribute(l.c, 3));
     g.computeVertexNormals();
-    const m = new THREE.Mesh(g, l.m); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; scene.add(m);
+    const m = new THREE.Mesh(g, l.m); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; scene.add(m); objetos.push(m);
   }
-  return { mallas: lotes.size, triangulos, movidos };
+  return { mallas: lotes.size, triangulos, movidos, objetos };
 }
