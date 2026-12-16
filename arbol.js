@@ -1,4 +1,4 @@
-// Árbol de Navidad en la Plaza de España: prismas extruidos (como la meta del rally), luces que parpadean y estrella.
+// Árbol de Navidad en la Plaza de España: prismas extruidos (como la meta del rally), luces fijas y estrella.
 (function () {
   var LON = -3.748533, LAT = 41.297291, KX = 111320 * Math.cos(LAT * Math.PI / 180), KY = 110574;
   function pt(x, y) { return [LON + x / KX, LAT + y / KY]; }
@@ -16,8 +16,8 @@
       var z0 = p[0], h = p[1] - p[0], R = p[2];
       for (i = 0; i < n; i++) F.push(prisma(0, 0, R * (1 - i / n * 0.78), 14, z0 + h * i / n, z0 + h * (i + 1) / n, { c: i % 2 ? '#1f6b34' : '#2a7d3f' }));
       // luces alrededor de cada piso, en dos alturas
-      [[0, 1.0], [2, 0.74]].forEach(function (fila, m) {
-        var rr = R * (1 - fila[0] / n * 0.78) + 0.06, cuantas = Math.max(6, Math.round(rr * 5));
+      [[1, 1]].forEach(function (fila, m) { // una sola vuelta de luces por piso
+        var rr = R * (1 - fila[0] / n * 0.78) + 0.06, cuantas = Math.max(5, Math.round(rr * 3.5));
         for (j = 0; j < cuantas; j++) { var a = j / cuantas * 2 * Math.PI + q * 0.5 + m * 0.3, z = z0 + h * fila[0] / n + 0.08;
           L.push(prisma(Math.cos(a) * rr, Math.sin(a) * rr, 0.17, 6, z, z + 0.34, { g: luces++ % 3 })); }
       });
@@ -39,15 +39,8 @@
     map.addSource('arbol-luces', { type: 'geojson', data: { type: 'FeatureCollection', features: d[1] } });
     var pintura = function (color) { return { 'fill-extrusion-color': color, 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-height': ['get', 't'], 'fill-extrusion-opacity': 1, 'fill-extrusion-vertical-gradient': false }; };
     map.addLayer({ id: 'arbol', type: 'fill-extrusion', source: 'arbol', minzoom: 14, paint: pintura(['get', 'c']) });
-    map.addLayer({ id: 'arbol-luces', type: 'fill-extrusion', source: 'arbol-luces', minzoom: 14, paint: pintura('#ffd400') });
-    var paso = 0;
-    setInterval(function () {
-      if (document.hidden || map.getZoom() < 14 || !map.getBounds().contains([LON, LAT]) || !map.getLayer('arbol-luces')) return;
-      paso++;
-      var col = function (g) { return (paso + g) % 3 === 0 ? '#24552f' : TONOS[(paso + g * 2) % TONOS.length]; }; // una de cada tres, apagada
-      map.setPaintProperty('arbol-luces', 'fill-extrusion-color', ['match', ['get', 'g'], 0, col(0), 1, col(1), col(2)]);
-      map.setPaintProperty('arbol', 'fill-extrusion-color', ['case', ['has', 'estrella'], paso % 2 ? '#fff6a8' : '#ffc400', ['get', 'c']]);
-    }, 550);
+    // colores fijos: sin parpadeo, el mapa no se redibuja si no lo mueves
+    map.addLayer({ id: 'arbol-luces', type: 'fill-extrusion', source: 'arbol-luces', minzoom: 14, paint: pintura(['match', ['get', 'g'], 0, TONOS[0], 1, TONOS[1], TONOS[2]]) });
   }
   init();
 })();

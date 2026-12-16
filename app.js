@@ -96,6 +96,7 @@ map.on('load', async () => {
     map.addLayer({ id, type: 'fill-extrusion', source: 'parts', minzoom: 14, filter: ['==', ['get', 'rc'], ''],
       paint: { 'fill-extrusion-color': col, 'fill-extrusion-height': ['+', ['get', 'hp'], dz], 'fill-extrusion-base': 0, 'fill-extrusion-opacity': 1 } });
   }
+  window.__select = select; // lo usan los tejados reales (tejados.js)
   map.on('click', 'bld', (e) => { if (window.__urbPick) { window.__urbPick(e.features[0].properties.rc); return; } if (map.getLayer('ads') && map.queryRenderedFeatures(e.point, { layers: ['ads'] }).length) return; const p = e.features[0].properties; select(p.rc, false, p.pid); });
   map.on('click', 'pts', (e) => select(e.features[0].properties.rc, true));
   map.on('mousemove', 'bld', (e) => { map.getCanvas().style.cursor = 'pointer'; map.setFilter('bld-hover', ['==', ['get', 'rc'], e.features[0].properties.rc]); });
