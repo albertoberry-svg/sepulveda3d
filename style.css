@@ -437,3 +437,28 @@ body.fopen #rsgleg{right:408px}
 #searchbox{top:96px}
 #vivochips{top:148px}
 }
+
+/* copa giratoria sobre la meta y ventana de récords */
+#copa{padding:0;border:0;background:none;cursor:pointer;perspective:300px;z-index:1}
+#copa img{width:100%;height:100%;object-fit:contain;display:block;animation:giracopa 3s linear infinite;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
+@keyframes giracopa{to{transform:rotateY(360deg)}}
+#records{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(10,12,18,.55)}
+#records[hidden]{display:none}
+#records .caja{position:relative;overflow-x:hidden;width:100%;max-width:360px;max-height:100%;overflow:auto;background:#fff;color:#1c1c1c;border-radius:14px;padding:18px;text-align:center;box-shadow:0 14px 40px rgba(0,0,0,.35)}
+#records img{width:68px;height:auto}
+#records h3{margin:6px 0 2px;font-size:18px}
+#records p{margin:0 0 10px;color:#777;font-size:12px}
+#recx{position:absolute;top:8px;right:10px;border:0;background:none;font-size:24px;line-height:1;cursor:pointer;color:#666}
+#rectabs{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-bottom:8px}
+#rectabs button{border:1px solid #ddd;background:#f6f6f4;border-radius:99px;padding:5px 9px;font-size:12px;cursor:pointer;color:#333}
+#rectabs button.on{background:#1456c8;border-color:#1456c8;color:#fff}
+#records table{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:14px;font-variant-numeric:tabular-nums}
+#records td{padding:5px 4px;border-bottom:1px solid #eee}
+#recplay{display:block;width:calc(100% - 8px);margin:4px;border:0;padding:14px 18px 16px;cursor:pointer;background:linear-gradient(#5fc04f,#4caf41);
+ box-shadow:inset 0 3px 0 #7ed36c,inset 0 -6px 0 #3c8c34,0 6px 0 #2c6e2a,0 10px 14px rgba(0,0,0,.3);
+ clip-path:none;border-radius:8px;animation:vibraplay 1.4s ease-in-out infinite}
+#recplay svg{display:block;height:34px;max-width:100%;margin:0 auto}
+#recplay:hover,#recplay:focus-visible{filter:brightness(1.12);animation-duration:.5s}
+#recplay:active{transform:translateY(4px);animation:none;box-shadow:inset 0 3px 0 #7ed36c,inset 0 -6px 0 #3c8c34,0 2px 0 #2c6e2a}
+@keyframes vibraplay{0%,55%,100%{transform:none}60%{transform:translateX(-4px) rotate(-2deg) scale(1.04)}66%{transform:translateX(4px) rotate(2deg) scale(1.06)}72%{transform:translateX(-4px) rotate(-2deg) scale(1.06)}78%{transform:translateX(4px) rotate(2deg) scale(1.05)}84%{transform:translateX(-2px) rotate(-1deg) scale(1.03)}90%{transform:translateX(1px)}}
+@media(prefers-reduced-motion:reduce){#recplay{animation:none}}
