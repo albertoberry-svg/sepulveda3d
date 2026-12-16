@@ -3,7 +3,9 @@ const FB = 'https://www.gstatic.com/firebasejs/10.14.1/';
 const TIMEOUT = 5000;
 const conTiempo = (p, ms = TIMEOUT) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('tiempo agotado')), ms))]);
 let dbp = null;
+const PRUEBAS = ['localhost', '127.0.0.1'].includes(location.hostname); // en local no se toca el ranking general
 const db = () => dbp || (dbp = (async () => {
+  if (PRUEBAS) throw new Error('pruebas en local');
   const cfg = window.FIREBASE_CONFIG; if (!cfg) throw new Error('sin configuración de Firebase');
   const { initializeApp } = await import(FB + 'firebase-app.js'), m = await import(FB + 'firebase-database.js');
   return { m, d: m.getDatabase(initializeApp(cfg, 'juego')) };
