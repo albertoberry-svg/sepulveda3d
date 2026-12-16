@@ -4,6 +4,8 @@
 import * as THREE from './vendor/three.module.js';
 import { crearTaller } from './taller.js?v=2';
 
+// con el rally abierto encima, el mapa no repasa nada: daba un tirón cada 8 s
+const jugando = () => document.getElementById('gamewrap')?.hidden === false;
 export function crearPena(escena, aLocal, map, teja) {
   const grupo = new THREE.Group(); escena.add(grupo);
   const T = crearTaller(grupo, aLocal, teja, [-3.7504658, 41.3020992], [0.992, -0.126], [0.126, 0.992]);
@@ -165,7 +167,7 @@ export function crearPena(escena, aLocal, map, teja) {
     const v = map.getTerrain() ? map.queryTerrainElevation(grados(-10, -14)) || 0 : 0;
     if (cota !== null && Math.abs(v - cota) < 0.1) return; cota = G = v; construir(); map.triggerRepaint();
   }
-  map.on('idle', asentar); map.on('terrain', asentar); setTimeout(asentar, 1200); setInterval(() => { if (!map.isMoving()) asentar(); }, 8000);
+  map.on('idle', asentar); map.on('terrain', asentar); setTimeout(asentar, 1200); setInterval(() => { if (!map.isMoving() && !jugando()) asentar(); }, 8000);
   asentar();
   return grupo;
 }

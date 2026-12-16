@@ -3,6 +3,8 @@
 import * as THREE from './vendor/three.module.js';
 import { crearTaller } from './taller.js?v=2';
 
+// con el rally abierto encima, el mapa no repasa nada: daba un tirón cada 8 s
+const jugando = () => document.getElementById('gamewrap')?.hidden === false;
 export function crearIglesia(escena, aLocal, map, teja) {
   const grupo = new THREE.Group(); escena.add(grupo);
   const { grados, clara, sombra, madera, hierro, bronce, oro, gris, malla, pano, muro, faldon } =
@@ -100,7 +102,7 @@ export function crearIglesia(escena, aLocal, map, teja) {
     const nuevas = [z(-6.9, 6.1), z(-4.4, 17.8), z(-14.2, 0.5)], clave = nuevas.map((v) => v.toFixed(1)).join();
     if (clave === cotas) return; cotas = clave; [G1, G2, G3] = nuevas; construir(); map.triggerRepaint();
   }
-  map.on('idle', asentar); map.on('terrain', asentar); setTimeout(asentar, 1200); setInterval(() => { if (!map.isMoving()) asentar(); }, 8000);
+  map.on('idle', asentar); map.on('terrain', asentar); setTimeout(asentar, 1200); setInterval(() => { if (!map.isMoving() && !jugando()) asentar(); }, 8000);
   asentar();
   return grupo;
 }

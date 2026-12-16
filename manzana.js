@@ -7,6 +7,8 @@ import { crearTaller } from './taller.js?v=2';
 
 const LL = [-3.7473746, 41.2968813], EXPLANADA = -2.4, PUNTOS_INI = Array(30).fill(-11);
 
+// con el rally abierto encima, el mapa no repasa nada: daba un tirón cada 8 s
+const jugando = () => document.getElementById('gamewrap')?.hidden === false;
 export function crearManzana(escena, aLocal, map, teja) {
   const grupo = new THREE.Group(); escena.add(grupo);
   const T = crearTaller(grupo, aLocal, teja, LL, [1, 0], [0, 1]);
@@ -569,7 +571,7 @@ export function crearManzana(escena, aLocal, map, teja) {
         { const logo = document.createElement('canvas'); logo.width = 512; logo.height = 400; const c = logo.getContext('2d'), tx = new THREE.CanvasTexture(logo); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8;
           const pinta = (mono) => { c.fillStyle = '#f4efe4'; c.fillRect(0, 0, 512, 400); c.strokeStyle = '#8a6f45'; c.lineWidth = 12; c.strokeRect(6, 6, 500, 388); if (mono) c.drawImage(mono, 166, 24, 180, 180); c.fillStyle = '#14130F'; c.textAlign = 'center'; c.font = '700 54px Georgia, serif'; c.fillText('SEBASTIÁN GIL', 256, 282, 470); c.fillStyle = '#6B645A'; c.font = '700 36px Georgia, serif'; c.fillText('ARQUITECTOS', 256, 344, 440); tx.needsUpdate = true; map.triggerRepaint(); };
           pinta(null);
-          fetch('img/marca/logo-monograma-bronce.svg').then((r) => r.text()).then((t2) => { const im = new Image(); im.onload = () => pinta(im); im.src = URL.createObjectURL(new Blob([/<svg[^>]*\swidth=/.test(t2) ? t2 : t2.replace('<svg ', '<svg width="240" height="240" ')], { type: 'image/svg+xml' })); });
+          fetch(new URL('img/marca/logo-monograma-bronce.svg', import.meta.url)).then((r) => r.text()).then((t2) => { const im = new Image(); im.onload = () => pinta(im); im.src = URL.createObjectURL(new Blob([/<svg[^>]*\swidth=/.test(t2) ? t2 : t2.replace('<svg ', '<svg width="240" height="240" ')], { type: 'image/svg+xml' })); });
           const pts = [[1.98, gPb + 0.85], [3.12, gPb + 0.85], [3.12, gPb + 1.74], [1.98, gPb + 1.74]].map(([s, h]) => p.en(s, z(h), 0.16)), uv = new Map(pts.map((v, i) => [v, [[0, 0], [1, 0], [1, 1], [0, 1]][i]]));
           malla(pts, new THREE.MeshBasicMaterial({ map: tx, side: THREE.DoubleSide }), (v) => uv.get(v)); }
         rotulo(p, 3.6, gPb + 0.35, 0.6, 1.5, ['La', 'Cocina', 'Lechazo', 'asado'], '#d9d3c4', '#2c3350', 0.1);
@@ -826,7 +828,7 @@ export function crearManzana(escena, aLocal, map, teja) {
     const nuevas = [v, rel(-36.6, 12.8, -9.5), rel(-22, 13.4, -5.6), rel(-16.5, 13.6, -4.4), rel(-44.6, 25.5, -10.6), rel(-35.5, 22, -9.8), rel(-35.4, 30.6, -11.4), rel(-10.1, 19.8, -3.6), rel(-9.6, 15.5, -2.8), rel(-25.6, 21.7, -7.6), rel(-18.8, 20.6, -5.6), ...PUNTOS.map(([x, y]) => rel(x, y, -10))], clave = nuevas.map((q) => q.toFixed(1)).join();
     if (clave === cotas) return; cotas = clave; [G, g1, g2, g3, g4, g5, g6, g9, g10, g11, g12, ...gp] = nuevas; construir(); map.triggerRepaint();
   }
-  map.on('idle', asentar); map.on('terrain', asentar); setTimeout(asentar, 1200); setInterval(() => { if (!map.isMoving()) asentar(); }, 8000);
+  map.on('idle', asentar); map.on('terrain', asentar); setTimeout(asentar, 1200); setInterval(() => { if (!map.isMoving() && !jugando()) asentar(); }, 8000);
   asentar();
   return grupo;
 }

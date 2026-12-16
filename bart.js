@@ -7,6 +7,8 @@ import { crearTaller } from './taller.js?v=2';
 
 const LL = [-3.7473746, 41.2968813], EXPLANADA = -2.4;
 
+// con el rally abierto encima, el mapa no repasa nada: daba un tirón cada 8 s
+const jugando = () => document.getElementById('gamewrap')?.hidden === false;
 export function crearBart(escena, aLocal, map, teja) {
   const grupo = new THREE.Group(); escena.add(grupo);
   const T = crearTaller(grupo, aLocal, teja, LL, [1, 0], [0, 1]);
@@ -167,7 +169,7 @@ export function crearBart(escena, aLocal, map, teja) {
     const abajo = map.getTerrain() ? (map.queryTerrainElevation(grados(-22.6, 14.8)) || 0) - v + EXPLANADA + 0.15 : -5.2;
     if (cota !== null && Math.abs(v - cota) < 0.1 && Math.abs(abajo - pie) < 0.2) return; cota = G = v; pie = abajo; construir(); map.triggerRepaint();
   }
-  map.on('idle', asentar); map.on('terrain', asentar); setTimeout(asentar, 1200); setInterval(() => { if (!map.isMoving()) asentar(); }, 8000);
+  map.on('idle', asentar); map.on('terrain', asentar); setTimeout(asentar, 1200); setInterval(() => { if (!map.isMoving() && !jugando()) asentar(); }, 8000);
   asentar();
   return grupo;
 }

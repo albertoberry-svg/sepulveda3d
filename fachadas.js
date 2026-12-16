@@ -58,7 +58,7 @@ export function crearFachadas(THREE, datos, aLocal, repinta, reales) {
       t.needsUpdate = true; repinta();
     };
     dibuja(null);
-    fetch('img/marca/logo-monograma-bronce.svg').then((r) => r.text()).then((t2) => {
+    fetch(new URL('img/marca/logo-monograma-bronce.svg', import.meta.url)).then((r) => r.text()).then((t2) => {
       const im = new Image(); im.onload = () => dibuja(im);
       const conTam = /<svg[^>]*\swidth=/.test(t2) ? t2 : t2.replace('<svg ', '<svg width="240" height="240" ');
       im.src = URL.createObjectURL(new Blob([conTam], { type: 'image/svg+xml' }));

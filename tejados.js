@@ -1,6 +1,8 @@
 // PRUEBA (solo local): tejados reales de las casas de la villa de Sepúlveda (LiDAR PNOA 2025 © IGN, CC BY 4.0).
 import * as THREE from './vendor/three.module.js';
 
+// con el rally abierto encima, el mapa no repasa nada: daba un tirón cada 8 s
+const jugando = () => document.getElementById('gamewrap')?.hidden === false;
 const CENTRO = [-3.74853, 41.29729];
 // avisa al círculo de carga y deja un respiro para que se repinte antes del siguiente paso
 const carga = (p, sig) => { window.__carga?.(p, sig); return new Promise((ok) => setTimeout(ok, 60)); };
@@ -118,12 +120,12 @@ function asentar() {
   if (cambia) { P.needsUpdate = true; obra.geometry.boundingSphere = null; map.triggerRepaint(); }
 }
 // el árbol de Navidad repinta sin parar y 'idle' casi no salta: se repasa también cada 2 s
-map.on('idle', asentar); map.on('terrain', asentar); setInterval(() => { if (!map.isMoving()) asentar(); }, 8000);
+map.on('idle', asentar); map.on('terrain', asentar); setInterval(() => { if (!map.isMoving() && !jugando()) asentar(); }, 8000);
 
 await carga(50, 60);
 
 // fachadas pintadas de la plaza
-const { crearFachadas } = await import('./fachadas.js?v=29');
+const { crearFachadas } = await import('./fachadas.js?v=30');
 const aLocal = (ll) => { const q = maplibregl.MercatorCoordinate.fromLngLat(ll, 0); return [(q.x - origen.x) / s, -(q.y - origen.y) / s]; };
 const fachadas = await (await fetch('data/fachadas.json?v=13')).json();
 // paredes reales de las casas con fachada pintada, para recortar la pintura a ellas
@@ -195,19 +197,19 @@ function ponCalle() {
   }
   map.triggerRepaint();
 }
-map.on('idle', ponCalle); map.on('terrain', ponCalle); setTimeout(ponCalle, 1500); setInterval(() => { if (!map.isMoving()) ponCalle(); }, 8000);
+map.on('idle', ponCalle); map.on('terrain', ponCalle); setTimeout(ponCalle, 1500); setInterval(() => { if (!map.isMoving() && !jugando()) ponCalle(); }, 8000);
 asentar();
 
 await carga(70, 78);
-const { crearIglesia } = await import('./iglesia.js?v=3');
+const { crearIglesia } = await import('./iglesia.js?v=4');
 const iglesia = crearIglesia(escena, aLocal, map, mat.map.clone());
-const { crearBart } = await import('./bart.js?v=3');
+const { crearBart } = await import('./bart.js?v=4');
 const bart = crearBart(escena, aLocal, map, mat.map.clone());
 await carga(78, 88);
-const { crearManzana } = await import('./manzana.js?v=13');
+const { crearManzana } = await import('./manzana.js?v=15');
 const manzana = crearManzana(escena, aLocal, map, mat.map.clone());
 await carga(88, 93);
-const { crearPena } = await import('./pena.js?v=2');
+const { crearPena } = await import('./pena.js?v=3');
 const pena = crearPena(escena, aLocal, map, mat.map.clone());
 await carga(93, 99);
 
@@ -216,7 +218,7 @@ const capa = {
   id: 'tejados-reales', type: 'custom', renderingMode: '3d',
   onAdd(m, gl) { renderer = new THREE.WebGLRenderer({ canvas: m.getCanvas(), context: gl, antialias: true }); renderer.autoClear = false; },
   render(gl, args) {
-    if (!activo || map.getZoom() < 14) return;
+    if (!activo || map.getZoom() < 14 || jugando()) return; // tapado por el juego: no se dibuja
     camara.projectionMatrix = new THREE.Matrix4().fromArray(args.defaultProjectionData.mainMatrix).multiply(modelo);
     renderer.resetState(); renderer.render(escena, camara);
   },
@@ -324,7 +326,7 @@ function rayoEn(punto) {
 }
 let espera = 0;
 map.on('moveend', () => { clearTimeout(espera); espera = setTimeout(repasaPlaza, 600); });
-map.on('terrain', repasaPlaza); setInterval(repasaPlaza, 8000); setTimeout(repasaPlaza, 500);
+map.on('terrain', repasaPlaza); setInterval(() => { if (!jugando()) repasaPlaza(); }, 8000); setTimeout(repasaPlaza, 500);
 window.__tejados = { casas, pon, casaEn, visible: () => activo, rayoEn, escena, aLocal };
 // la preferencia guardada se aplica al final, cuando ya existe todo lo que toca
 if (localStorage.getItem('texturas') === '0') pon(false);
