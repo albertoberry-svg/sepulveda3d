@@ -6,7 +6,7 @@ import { lamb as lambE } from './estilo.js?v=54';
 const RAD = { personas: 1.2, aparcados: 4, guardia: 5, vallas: 3.5, carteles: 5, senales: 3.5, chevrones: 3, paja: 3.5, neumaticos: 3 };
 // imagen subida desde el editor -> textura 1024x384
 export function texturaDeImagen(url, w = 1024, h = 384, contain = false) { const c = document.createElement('canvas'); c.width = w; c.height = h; const g0 = c.getContext('2d'); g0.fillStyle = '#ffffff'; g0.fillRect(0, 0, w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const im = new Image(); im.onload = () => { if (contain) { const k = Math.min(w * 0.96 / im.width, h * 0.96 / im.height), iw = im.width * k, ih = im.height * k; g0.imageSmoothingQuality = 'high'; g0.drawImage(im, (w - iw) / 2, (h - ih) / 2, iw, ih); } else g0.drawImage(im, 0, 0, w, h); t.needsUpdate = true; }; im.src = url; return t; }
-export function buildExtras({ scene, CIR, NC, ground, hash, SEG, CELL, ck, addSeg, user }) {
+export function buildExtras({ scene, CIR, NC, ground, hash, SEG, CELL, ck, addSeg, user, PL }) {
   const OC = (user && user.ocultar) || {}, oc = (k, x, z) => (OC[k] || []).some(([a, b, r]) => Math.hypot(a - x, b - z) <= (r || RAD[k] || 3));
   const idx = (i) => ((i % NC) + NC) % NC, P = (i) => [CIR[idx(i) * 2], CIR[idx(i) * 2 + 1]];
   const hd = (a, b) => { const A = P(a), B = P(b); return Math.atan2(B[1] - A[1], B[0] - A[0]); };
@@ -29,6 +29,7 @@ export function buildExtras({ scene, CIR, NC, ground, hash, SEG, CELL, ck, addSe
     scene.add(im); return im;
   };
   const yaw = (tx, tz) => -Math.atan2(tz, tx);
+  const poste = (x, z, alto, ancho, mat, cima) => { const y0 = ground(x, z), h = cima - y0, p = new THREE.Mesh(new THREE.BoxGeometry(ancho, h, ancho), mat); p.position.set(x, y0 + h / 2, z); scene.add(p); };
 
   // ---- curvas: ápices cerrados (giro > ~52° en 40 m) y zonas curvas
   const apex = [];
@@ -43,7 +44,7 @@ export function buildExtras({ scene, CIR, NC, ground, hash, SEG, CELL, ck, addSe
     if (Math.abs(AA[i]) < 0.45) continue;
     const [x, z] = P(i), [tx, tz] = tan(i), s = ls(i); // giro a la derecha -> exterior a la izquierda
     const nx = s * tz, nz = -s * tx, fx = x + nx * 4.3, fz = z + nz * 4.3;
-    if (dSeg(fx, fz) < 2.6 || oc('vallas', fx, fz)) continue;
+    if (PL.muro(i, -s) || dSeg(fx, fz) < 2.6 || oc('vallas', fx, fz)) continue; // donde hay muro de piedra no hay valla
     if (24 / Math.max(Math.abs(wrap(hd(i, i + 3) - hd(i - 3, i))), 1e-3) < 12) continue; // horquillas cerradas: sin valla (llevan chevrones, paja y neumáticos)
     { let mn = 1e9; for (const [qx, qz] of [[fx, fz], [fx - tx * 3.8, fz - tz * 3.8], [fx + tx * 3.8, fz + tz * 3.8]]) for (let k = 0; k < NC; k++) mn = Math.min(mn, Math.hypot(CIR[k * 2] - qx, CIR[k * 2 + 1] - qz)); if (mn < 3.9) continue; } // la valla nunca invade la calzada
     fencePts.push({ x: fx, z: fz, tx, tz, ox: nx, oz: nz });
@@ -58,7 +59,7 @@ export function buildExtras({ scene, CIR, NC, ground, hash, SEG, CELL, ck, addSe
     const [x, z] = P(i), [tx, tz] = tan(i);
     for (const s of [1, -1]) {
       const px = x - s * tz * 4.7, pz = z + s * tx * 4.7; // s=1 derecha, s=-1 izquierda
-      if (dSeg(px, pz) < 2.2) continue; const y = ground(px, pz);
+      if (PL.muro(i, s) || dSeg(px, pz) < 2.2) continue; const y = ground(px, pz);
       post.push([px, y + 0.55, pz, 0, 0.18, 1.1, 0.18]); cap.push([px, y + 1.0, pz, 0, 0.2, 0.28, 0.2]);
     }
   }
@@ -79,14 +80,14 @@ export function buildExtras({ scene, CIR, NC, ground, hash, SEG, CELL, ck, addSe
     const dir = ls(a), [x, z] = P(a), [tx, tz] = tan(a);
     for (const k of [-6, -3, 0, 3, 6]) { // chevrones en el exterior
       const [cx, cz] = P(a + k), [ux, uz] = tan(a + k), ox = cx + dir * uz * 5.4, oz = cz - dir * ux * 5.4; if (dSeg(ox, oz) < 1.4 || oc('chevrones', ox, oz)) continue;
-      const b = board(2.6, 1.3, chevT[dir]); b.position.set(ox, ground(ox, oz) + 1.7, oz); b.lookAt(ox - dir * uz * 10, b.position.y, oz + dir * ux * 10); scene.add(b);
-      const p = new THREE.Mesh(new THREE.BoxGeometry(0.15, 1.9, 0.15), mast); p.position.set(ox, ground(ox, oz) + 0.9, oz); scene.add(p);
+      const b = board(2.6, 1.3, chevT[dir]); const yc = Math.max(ground(ox, oz), PL.H[idx(a + k)]); b.position.set(ox, yc + 1.7, oz); b.lookAt(ox - dir * uz * 10, b.position.y, oz + dir * ux * 10); scene.add(b);
+      poste(ox, oz, 1.9, 0.15, mast, yc + 1.85);
     }
     const prev = apex[(n + apex.length - 1) % apex.length], gap = idx(a - prev); if (gap < 22) return; // curvas encadenadas: solo avisa la primera
     for (const [m, k] of [[150, 38], [100, 25], [50, 13]]) {
       const [sx, sz] = P(a - k), [ux, uz] = tan(a - k), ox = sx - uz * 5.2, oz = sz + ux * 5.2; if (dSeg(ox, oz) < 1.4 || oc('senales', ox, oz)) continue;
-      const y = ground(ox, oz), b = board(5, 2.9, curvaSign(m, dir)); b.position.set(ox, y + 3.4, oz); b.lookAt(ox - ux * 10, b.position.y, oz - uz * 10); scene.add(b);
-      const p = new THREE.Mesh(new THREE.BoxGeometry(0.18, 3.6, 0.18), mast); p.position.set(ox, y + 1.8, oz); scene.add(p);
+      const y = Math.max(ground(ox, oz), PL.H[idx(a - k)]), b = board(5, 2.9, curvaSign(m, dir)); b.position.set(ox, y + 3.4, oz); b.lookAt(ox - ux * 10, b.position.y, oz - uz * 10); scene.add(b);
+      poste(ox, oz, 3.6, 0.18, mast, y + 3.6);
     }
   });
 
@@ -106,8 +107,8 @@ export function buildExtras({ scene, CIR, NC, ground, hash, SEG, CELL, ck, addSe
     for (const s of [lastAd % 2 ? 1 : -1, lastAd % 2 ? -1 : 1]) {
       const ox = x - s * tz * 8.5, oz = z + s * tx * 8.5; if (dSeg(ox, oz) < 5 || dSeg(x - s * tz * 5.5, z + s * tx * 5.5) < 1.2) continue;
       if (oc('carteles', ox, oz)) { ok = true; lastAd = i; break; }
-      const y = ground(ox, oz), b = board(adW, adH, adTex); b.position.set(ox, y + 2.4 + adH / 2, oz); b.lookAt(ox - tx * 10, b.position.y, oz - tz * 10); scene.add(b); adPts.push([ox, oz]);
-      for (const d of [-(adW / 2 - 0.5), adW / 2 - 0.5]) { const qx = ox - tz * d + tx * 0.22, qz = oz + tx * d + tz * 0.22, p = new THREE.Mesh(new THREE.BoxGeometry(0.25, 2.4 + adH, 0.25), lamb(0x4a4a4a)); p.position.set(qx, ground(qx, qz) + (2.4 + adH) / 2, qz); scene.add(p); }
+      const y = Math.max(ground(ox, oz), PL.H[i]), b = board(adW, adH, adTex); b.position.set(ox, y + 2.4 + adH / 2, oz); b.lookAt(ox - tx * 10, b.position.y, oz - tz * 10); scene.add(b); adPts.push([ox, oz]);
+      for (const d of [-(adW / 2 - 0.5), adW / 2 - 0.5]) { const qx = ox - tz * d + tx * 0.22, qz = oz + tx * d + tz * 0.22, cima = y + 2.4 + adH; poste(qx, qz, 0, 0.25, lamb(0x4a4a4a), cima); }
       ok = true; lastAd = i; used.push(i); break;
     }
   }
