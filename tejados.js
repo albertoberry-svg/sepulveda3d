@@ -232,18 +232,15 @@ const caja = (dz) => (dz ? ['+', ['get', 'hp'], dz] : ['get', 'hp']);
 // las modeladas a mano no dejan ni la caja aplanada: en ladera asomaba por dentro de los arcos
 const aMano = ['7223701VL3772S|', '7227501VL3772N|', '7521304VL3772S|', '7521301VL3772S|', '7521302VL3772S|', '7521303VL3772S|part1', '7522101VL3772S|', '7522102VL3772S|', '7522103VL3772S|', '7522812VL3772S|part1', '7522812VL3772S|part4', '7522812VL3772S|part5', '7422801VL3772S|', '7422802VL3772S|', '7422803VL3772S|', '7422804VL3772S|', '7421501VL3772S|', ...[1, 2, 3, 4, 5, 6, 7].map((i) => '742210' + i + 'VL3772S|'), '7422108VL3772S|part1', '7422108VL3772S|part2', ...[1, 2, 3, 4].map((i) => '742270' + i + 'VL3772S|'), ...[2, 3, 4, 5, 6].map((i) => '742290' + i + 'VL3772S|'), '7322604VL3772S|'];
 const sinCajas = ['!', ['in', ['concat', ['get', 'rc'], '|', ['get', 'pid']], ['literal', D.casas.map((c) => c.id).filter((id) => aMano.some((a) => id.startsWith(a)))]]];
-const boton = document.createElement('button');
-boton.type = 'button'; boton.id = 'tejadosbtn';
-boton.style.cssText = 'position:fixed;left:12px;top:100px;z-index:6;padding:8px 13px;border-radius:99px;border:1px solid #7b2d1d;background:#fff;color:#7b2d1d;font:600 13px system-ui;box-shadow:0 2px 10px rgba(0,0,0,.2);cursor:pointer';
-const colocar = () => { const q = document.querySelector('input[placeholder^="Buscar"]'); if (q) boton.style.top = Math.round(q.getBoundingClientRect().bottom + 16) + 'px'; };
-addEventListener('resize', colocar);
-
 // resaltado: se tiñen las casas reales que coinciden con el filtro de las capas de selección y de paso del ratón
 const C = obra.geometry.attributes.color, original = C.array.slice(), tintadas = new Map();
 // sin texturas: todas las casas de un solo color (el del mapa de siempre) y sin fachadas
 const liso = new Float32Array(original.length), tono = new THREE.Color(map.getPaintProperty('bld', 'fill-extrusion-color'));
 for (let i = 0; i < liso.length; i += 3) { liso[i] = tono.r; liso[i + 1] = tono.g; liso[i + 2] = tono.b; }
-let texturas = true, fondo = original;
+// niveles: 'completo', 'liso' (sin fachadas ni casas dibujadas) y 'basico' (los cubos de siempre)
+let nivel = window.__detalle?.() || 'completo', fondo = original;
+// sin texturas, las casas modeladas a mano vuelven a ser su caja
+const sinModelo = D.casas.map((c) => c.id).filter((id) => !aMano.some((a) => id.startsWith(a)));
 const rcDe = (capaId) => (map.getLayer(capaId) && map.getFilter(capaId) ? map.getFilter(capaId)[2] : '');
 function tintar() {
   const sel = rcDe('bld-sel'), paso = rcDe('bld-hover'); let cambia = false;
@@ -265,30 +262,27 @@ const pintando = () => JSON.stringify(map.getPaintProperty('bld', 'fill-extrusio
   || ['bld-reh', 'bld-elec'].some((l) => map.getLayer(l) && map.getLayoutProperty(l, 'visibility') !== 'none');
 let estado = null;
 function revisar() {
-  const v = !pintando();
-  if (v !== estado) {
-    estado = activo = v;
-    map.setPaintProperty('bld', 'fill-extrusion-height', v ? altura(0) : caja(0));
-    map.setFilter('bld', v ? sinCajas : null);
-    map.setPaintProperty('bld-hover', 'fill-extrusion-height', v ? altura(0.15) : caja(0.15));
-    map.setPaintProperty('bld-sel', 'fill-extrusion-height', v ? altura(0.3) : caja(0.3));
+  const v = !pintando() && nivel !== 'basico', clave = v + nivel;
+  if (clave !== estado) {
+    estado = clave; activo = v;
+    const planas = nivel === 'liso' ? sinModelo : ids;
+    const alto = (dz) => ['match', ['concat', ['get', 'rc'], '|', ['get', 'pid']], planas, 0.05, dz ? ['+', ['get', 'hp'], dz] : ['get', 'hp']];
+    map.setPaintProperty('bld', 'fill-extrusion-height', v ? alto(0) : caja(0));
+    map.setFilter('bld', v && nivel === 'completo' ? sinCajas : null);
+    map.setPaintProperty('bld-hover', 'fill-extrusion-height', v ? alto(0.15) : caja(0.15));
+    map.setPaintProperty('bld-sel', 'fill-extrusion-height', v ? alto(0.3) : caja(0.3));
     map.triggerRepaint();
   }
-  const texto = 'Texturas: ' + (texturas ? 'SÍ' : 'NO');
-  if (boton.textContent !== texto) boton.textContent = texto;
   tintar();
 }
-const pon = (v) => {
-  texturas = v; fondo = v ? original : liso;
+const pon = (n) => {
+  nivel = n; const v = n === 'completo';
+  fondo = v ? original : liso;
   hayTeja.value = v ? 1 : 0;
   C.array.set(fondo); C.needsUpdate = true; tintadas.clear();
-  if (window.__plaza) window.__plaza.grupo.visible = v;
-  localStorage.setItem('texturas', v ? '1' : '0');
+  for (const g of [plaza.grupo, iglesia, bart, manzana, pena, calle]) g.visible = v;
   revisar(); map.triggerRepaint();
 };
-boton.onclick = () => pon(!texturas);
-document.body.appendChild(boton);
-colocar(); setTimeout(colocar, 2000);
 map.on('styledata', revisar);
 revisar();
 
@@ -300,13 +294,13 @@ function casaEn(punto) {
   const inv = camara.projectionMatrix.clone().invert();
   const cerca = new THREE.Vector3(x, y, -1).applyMatrix4(inv), lejos = new THREE.Vector3(x, y, 1).applyMatrix4(inv);
   rayo.set(cerca, lejos.sub(cerca).normalize());
-  const enIglesia = rayo.intersectObject(iglesia, true)[0], toque = rayo.intersectObject(obra)[0];
+  const enIglesia = iglesia.visible && rayo.intersectObject(iglesia, true)[0], toque = rayo.intersectObject(obra)[0];
   if (enIglesia && (!toque || enIglesia.distance < toque.distance)) return { rc: '7223701VL3772S', pid: 'part1' };
-  const enPena = rayo.intersectObject(pena, true)[0];
+  const enPena = pena.visible && rayo.intersectObject(pena, true)[0];
   if (enPena && (!toque || enPena.distance < toque.distance)) return { rc: '7227501VL3772N', pid: 'part2' };
-  const enManz = rayo.intersectObject(manzana, true)[0];
+  const enManz = manzana.visible && rayo.intersectObject(manzana, true)[0];
   if (enManz && (!toque || enManz.distance < toque.distance)) return { rc: enManz.object.userData.rc, pid: 'part1' };
-  const enBart = rayo.intersectObject(bart, true)[0];
+  const enBart = bart.visible && rayo.intersectObject(bart, true)[0];
   if (enBart && (!toque || enBart.distance < toque.distance)) return { rc: '7521304VL3772S', pid: 'part1' };
   return toque ? casas.find((h) => toque.face.a >= h.ini && toque.face.a < h.fin) : null;
 }
@@ -328,5 +322,5 @@ let espera = 0;
 map.on('moveend', () => { clearTimeout(espera); espera = setTimeout(repasaPlaza, 600); });
 map.on('terrain', repasaPlaza); setInterval(() => { if (!jugando()) repasaPlaza(); }, 8000); setTimeout(repasaPlaza, 500);
 window.__tejados = { casas, pon, casaEn, visible: () => activo, rayoEn, escena, aLocal };
-// la preferencia guardada se aplica al final, cuando ya existe todo lo que toca
-if (localStorage.getItem('texturas') === '0') pon(false);
+// el nivel elegido se aplica al final, cuando ya existe todo lo que toca
+pon(window.__detalle?.() || nivel);
