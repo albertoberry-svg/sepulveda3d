@@ -28,6 +28,24 @@
 </head>
 <body>
 <div id="map"></div>
+<div id="carga" role="progressbar" aria-label="Cargando texturas" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+  <style>#carga{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:30;width:148px;padding:18px 0 14px;border-radius:24px;background:rgba(255,255,255,.95);box-shadow:0 10px 34px rgba(0,0,0,.25);text-align:center;font:600 12px system-ui;color:#7b2d1d;pointer-events:none;transition:opacity .5s}
+  #carga.fin{opacity:0}#carga svg{width:104px;height:104px;display:block;margin:0 auto 8px}#carga circle{fill:none;stroke-width:9}#carga b{position:absolute;left:0;right:0;top:57px;font:700 25px system-ui}</style>
+  <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="43" stroke="#eadfce"/><circle id="cargaarco" cx="50" cy="50" r="43" stroke="#7b2d1d" stroke-linecap="round" stroke-dasharray="270.2" stroke-dashoffset="270.2" transform="rotate(-90 50 50)"/></svg>
+  <b id="cargapc">0%</b><span>Cargando texturas</span>
+</div>
+<script>
+// círculo de carga: tejados.js va avisando de cada paso con window.__carga(%); entre avisos avanza despacio
+(function(){var c=document.getElementById('carga'),arco=document.getElementById('cargaarco'),pc=document.getElementById('cargapc'),ve=0,meta=8,tope=28,ult=-1;
+window.__carga=function(p,sig){meta=Math.max(meta,p);tope=Math.max(tope,sig||p)};
+var reloj=setInterval(function(){if(ve<meta)ve+=Math.max(0.6,(meta-ve)*0.15);else if(ve<tope-1)ve+=(tope-1-ve)*0.012;ve=Math.min(ve,100);
+var n=Math.floor(ve);if(n!==ult){ult=n;pc.textContent=n+'%';arco.setAttribute('stroke-dashoffset',(270.2*(1-ve/100)).toFixed(1));c.setAttribute('aria-valuenow',n)}
+if(ve>=100)cerrar()},40);
+function cerrar(){clearInterval(reloj);c.classList.add('fin');setTimeout(function(){c.remove()},600)}
+// si algo falla, que no se quede tapando el mapa
+setTimeout(function(){if(c.isConnected)cerrar()},30000);
+addEventListener('error',function(e){if(/tejados|manzana|fachadas/.test(e.filename||''))cerrar()});})();
+</script>
 
 <div id="online" hidden aria-live="polite"><i></i><span><b id="onn">0</b> <span id="onl">sepulvedanos</span></span></div>
 <div id="gamewrap" hidden><iframe id="gameframe" title="Carrera por Sepúlveda" allow="fullscreen"></iframe></div>
@@ -167,8 +185,17 @@
   <div class="iwin">
     <header><b>Sobre esta página</b><button id="iclose" aria-label="Cerrar">×</button></header>
     <div class="ibody">
+      <h4>Novedades · diciembre de 2026</h4>
+      <p><b>El dibujo de los edificios es un proceso lento, hecho casa a casa: se irá completando poco a poco.</b> Mientras tanto verás edificios muy detallados junto a otros más sencillos o todavía sin fachada, y puede haber errores. Si ves alguno o quieres que dibujemos antes el tuyo, escríbenos con el botón «Sugerencias».</p>
+      <ul>
+        <li><b>Cubiertas reales</b> (forma, altura y color) en la villa y en las pedanías.</li>
+        <li><b>Fachadas dibujadas</b> en la mayor parte de la villa, a partir de la foto del Catastro.</li>
+        <li><b>Edificios dibujados a mano</b>, con balcones, puertas, soportales y carteles: buena parte de la Plaza de España y la calle de la Barbacana, el entorno de San Bartolomé, el remate de la muralla y las iglesias de El Salvador, San Bartolomé y la Virgen de la Peña, entre otros.</li>
+        <li><b>Botón «Texturas»</b> para ver el pueblo con o sin fachadas, y un <b>círculo de carga</b> que indica cuánto falta al abrir la página.</li>
+        <li><b>Rally por Sepúlveda:</b> pincha la copa o la pancarta de la meta para ver los récords y jugar.</li>
+      </ul>
       <h4>¿Qué es?</h4>
-      <p>Un modelo 3D <b>volumétrico</b> de los edificios del municipio de Sepúlveda (Segovia): la <b>villa</b> y sus <b>pedanías</b> (Villar de Sobrepeña, Duratón, Villaseca, Castrillo de Sepúlveda, Consuegra de Murera, Perorrubio, Vellosillo, Aldehuelas, Tanarro, Hinojosas del Cerro, Corral de Duratón y La Serna de Duratón), hecho con datos abiertos y software libre.</p>
+      <p>Un modelo 3D de los edificios del municipio de Sepúlveda (Segovia): la <b>villa</b> y sus <b>pedanías</b> (Villar de Sobrepeña, Duratón, Villaseca, Castrillo de Sepúlveda, Consuegra de Murera, Perorrubio, Vellosillo, Aldehuelas, Tanarro, Hinojosas del Cerro, Corral de Duratón y La Serna de Duratón), hecho con datos abiertos y software libre.</p>
       <h4>Quién lo ha hecho · publicidad</h4>
       <p><b>Sepúlveda 3D</b> es un proyecto de <b>Sebastián Gil Arquitectos</b>, estudio de arquitectura dedicado a la vivienda: casas a medida, reformas, rehabilitación de edificios, licencias y dirección de obra. Lo dirige la arquitecta Eva Sebastián Gil (COAM n.º 22248). Esta sección y los avisos marcados como «Publicidad» promocionan al estudio. Web: <a href="https://sebastiangilarquitectos.com/?utm_source=sepulveda3d&amp;utm_medium=aviso&amp;utm_campaign=info" target="_blank" rel="noopener sponsored">sebastiangilarquitectos.com</a> · <a href="https://sebastiangilarquitectos.com/legal/aviso-legal.html" target="_blank" rel="noopener">Aviso legal del estudio</a>.</p>
       <h4>Qué puedes hacer</h4>
@@ -192,10 +219,11 @@
         <li><b>Al refrescar la página</b> vuelve a la imagen centrada, sin fichas abiertas.</li>
       </ul>
       <h4>Cómo se ha hecho</h4>
-      <p>Cada edificio es su huella catastral elevada <b>3 m por planta</b> (plantas del Catastro). No incluye fachadas, cubiertas ni interiores, así que las alturas son aproximadas. Las pedanías no vienen en el Catastro: se han <b>deducido</b> agrupando edificios cercanos y poniéndoles el nombre del lugar más próximo en OpenStreetMap; los edificios sueltos figuran como «Diseminado» junto a su pedanía. Está hecho con Python (shapely, pyproj, IfcOpenShell), MapLibre y Three.js.</p>
+      <p>El punto de partida es la huella catastral de cada edificio. Las <b>cubiertas</b> y sus alturas se calculan con el LiDAR del PNOA; donde no hay datos suficientes, el edificio se muestra como un volumen de <b>3 m por planta</b> (plantas del Catastro). Las <b>fachadas</b> son dibujos: unas generadas a partir de la foto del Catastro y otras modeladas a mano con fotografías de referencia. Son aproximadas, no un levantamiento, y no incluyen interiores. Las pedanías no vienen en el Catastro: se han <b>deducido</b> agrupando edificios cercanos y poniéndoles el nombre del lugar más próximo en OpenStreetMap; los edificios sueltos figuran como «Diseminado» junto a su pedanía. Está hecho con Python (shapely, pyproj, IfcOpenShell), MapLibre y Three.js.</p>
       <h4>Capas y fuentes de datos</h4>
       <ul>
         <li><b>Edificios, parcelas y direcciones</b>: Dirección General del Catastro (INSPIRE, municipio 40227), CC BY 4.0. Las fotos de fachada se cargan en directo desde el servidor del Catastro.</li>
+        <li><b>Cubiertas y alturas</b>: LiDAR PNOA 2025 © Instituto Geográfico Nacional, CC BY 4.0, procesado para este visor.</li>
         <li><b>Mapa base</b> y nombres de lugares: © colaboradores de OpenStreetMap, ODbL.</li>
         <li><b>Relieve 3D y sombreado</b>: Modelo Digital del Terreno MDT05 (malla de 5 m, obtenido del vuelo LiDAR del PNOA), © Instituto Geográfico Nacional / CNIG, CC BY 4.0. Se ha convertido a teselas para este visor; no es un levantamiento topográfico.</li>
         <li><b>Ortofoto</b>: PNOA, © Instituto Geográfico Nacional, CC BY 4.0.</li>
@@ -211,7 +239,7 @@
         <li><b>Clasificación de edificios y comercios</b> (opción en «Colorear edificios por»): los edificios públicos salen de OpenStreetMap y del uso «servicios públicos» del Catastro; los comercios (alojamientos, restaurantes, bares, tiendas y servicios) de OpenStreetMap. Es una <b>lista orientativa, no exhaustiva</b>: pueden faltar comercios o haber cerrado. Los teléfonos, webs y direcciones de la ficha del comercio proceden de OpenStreetMap y de directorios públicos (sobre todo el de Turismo de Castilla y León) consultados el 1 de diciembre de 2026; donde no se han encontrado figura «Sin datos». Conviene confirmarlos antes de llamar o visitar.</li>
         <li><b>Elecciones municipales</b> (capa «Política»): resultados de Sepúlveda en 2023 (Ministerio del Interior, Infoelectoral) y 2019 (El País, con datos del Ministerio), con el pleno de 9 concejales en forma de hemiciclo animado. Son datos del municipio completo, no por pedanía. Consultados el 2 de diciembre de 2026; las próximas municipales son en mayo de 2027.</li>
         <li><b>En directo</b>: aviones (<a href="https://adsb.lol" target="_blank" rel="noopener">adsb.lol</a>, ODbL, a través de un intermediario en Cloudflare; ruta y modelo de adsbdb), Estación Espacial Internacional (wheretheiss.at) y caudal del Duratón (SIRCA Duero, Confederación Hidrográfica del Duero, estación EA012; datos sin validar).</li>
-        <li><b>Fotos</b>: Wikimedia Commons; cada foto conserva su licencia y autoría, que se indican al abrirla. El enlace a <b>Google Street View</b> solo abre Google en esas coordenadas; no se copia ni se muestra nada de Google.</li>
+        <li><b>Fotos</b>: Wikimedia Commons; cada foto conserva su licencia y autoría, que se indican al abrirla. El enlace a <b>Google Street View</b> solo abre Google en esas coordenadas; la página no muestra ni incluye imágenes de Google.</li>
       </ul>
       <h4>Aviso legal</h4>
       <ul>
@@ -371,8 +399,9 @@ init();
 </script>
 <script src="vendor/maplibre-gl.js"></script>
 <script src="firebase-config.js"></script>
-<script type="module" src="app.js?v=20261215a"></script>
-<script defer src="arbol.js?v=1"></script>
+<script type="module" src="app.js?v=20261216tej"></script>
+<script defer src="arbol.js?v=2"></script>
+<script type="module" src="tejados.js?v=58"></script>
 <script type="module" src="capas.js?v=20261203x"></script>
 <script type="module" src="futbol.js?v=20261203r"></script>
 <script type="module" src="afecciones.js?v=20261203s"></script>
