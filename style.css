@@ -430,3 +430,10 @@ body.fopen #rsgleg{right:408px}
 .rec a{color:var(--acc)}.rec .rlinks{display:flex;gap:14px;margin:0 0 8px;font-weight:700}
 .rec>small{color:var(--mut);display:block}
 .recmk em{position:absolute;top:-7px;right:-8px;min-width:15px;height:15px;border-radius:8px;background:#fff;color:#067a40;border:1.5px solid #0a8f4d;font:700 10px/12px Inter,sans-serif;text-align:center}
+/* móvil: la etiqueta de «sepulvedanos» va encima del título (antes quedaba tapada detrás) */
+@media(max-width:760px){
+#online,body.fopen #online{top:8px;left:12px;right:auto;height:26px;font-size:12px}
+#title{top:40px}
+#searchbox{top:96px}
+#vivochips{top:148px}
+}
