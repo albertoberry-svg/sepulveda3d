@@ -4,7 +4,7 @@ import { pixText } from './font.js?v=54';
 import { REAL, lamb as lambE } from './estilo.js?v=54';
 
 export const CARS = [
-  { id: 'rally', nombre: 'RALLY', desc: 'Equilibrado: el que mejor entiende las curvas del casco.', color: 0xd8261c, acento: 0xf4f4f4, vmax: 38, vmaxOff: 17, acc: 24, grip: 7.5, gripOff: 4.2, dragOff: 1.7, giro: 1.0, stats: [4, 4, 4, 3], tipo: 'rally', num: '08' },
+  { id: 'rally', nombre: 'RALLY', desc: 'Equilibrado: el que mejor entiende las curvas del casco.', color: 0x1456c8, acento: 0xf4f4f4, vmax: 38, vmaxOff: 17, acc: 24, grip: 7.5, gripOff: 4.2, dragOff: 1.7, giro: 1.0, stats: [4, 4, 4, 3], tipo: 'rally', num: '08' },
   { id: 'utilitario', nombre: 'UTILITARIO', desc: 'Pequeño y ágil: poca punta, mucho agarre en las calles estrechas.', color: 0xe8c230, acento: 0x222222, vmax: 31, vmaxOff: 15, acc: 19, grip: 8.8, gripOff: 4.6, dragOff: 1.8, giro: 1.15, stats: [2, 2, 5, 3], tipo: 'hatch', num: '06' },
   { id: 'todoterreno', nombre: 'TODOTERRENO', desc: 'Aguanta el campo: sale de la pista casi sin perder velocidad.', color: 0x3f8f4a, acento: 0xefeae2, vmax: 33, vmaxOff: 27, acc: 21, grip: 6.2, gripOff: 5.6, dragOff: 0.8, giro: 0.9, stats: [3, 3, 3, 5], tipo: 'suv', num: '04' },
   { id: 'deportivo', nombre: 'DEPORTIVO', desc: 'El más rápido en recta, pero se escapa de atrás: hay que domarlo.', color: 0xd40000, acento: 0xffd200, vmax: 45, vmaxOff: 17, acc: 29, grip: 6.6, gripOff: 3.8, dragOff: 1.9, giro: 1.0, stats: [5, 5, 3, 2], tipo: 'sport', num: '77' },
@@ -38,7 +38,7 @@ export function buildCarReal(cfg) {
   // cabina: cristal + techo + pilares
   const gs = new THREE.Shape([new THREE.Vector2(xA + 0.04, belt + 0.01), new THREE.Vector2(x2 + 0.05, roof - 0.05), new THREE.Vector2(x3 - 0.05, roof - 0.05), new THREE.Vector2(xD - 0.02, belt + 0.01)]);
   add(ext(gs, W * 0.78, 0.07, 3), glass, 0, 0, 0);
-  const rl = x2 - x3 + 0.5; add(ext(new THREE.Shape([new THREE.Vector2(x2 + 0.15, roof - 0.045), new THREE.Vector2(x2 + 0.05, roof + 0.04), new THREE.Vector2(x3 - 0.05, roof + 0.04), new THREE.Vector2(x3 - 0.2, roof - 0.045)]), W * 0.7, 0.05, 2), paintPlain, 0, 0, 0);
+  const rl = x2 - x3 + 0.5; add(ext(new THREE.Shape([new THREE.Vector2(x2 + 0.15, roof - 0.045), new THREE.Vector2(x2 + 0.05, roof + 0.04), new THREE.Vector2(x3 - 0.05, roof + 0.04), new THREE.Vector2(x3 - 0.2, roof - 0.045)]), W * 0.7, 0.05, 2), T === 'rally' ? trim : paintPlain, 0, 0, 0);
   const pillar = (xa, ya, xb, yb, z, w = 0.09) => { const d = Math.hypot(xb - xa, yb - ya), m = add(new THREE.BoxGeometry(d, 0.07, w), paintPlain, (xa + xb) / 2, (ya + yb) / 2, z); m.rotation.z = Math.atan2(yb - ya, xb - xa); };
   [-1, 1].forEach((s) => { pillar(xA + 0.02, belt, x2 + 0.1, roof - 0.04, s * W * 0.405); pillar(xD, belt, x3 - 0.1, roof - 0.04, s * W * 0.405); });
   add(new THREE.BoxGeometry(0.1, roof - belt - 0.03, W * 0.82), paintPlain, (x2 + x3) / 2, (roof + belt) / 2, 0); // pilar B
@@ -74,7 +74,7 @@ export function buildCarReal(cfg) {
     add(new THREE.BoxGeometry(L * 0.5, 0.03, 0.03), light, 0, belt - 0.02, sd * (W / 2 + 0.045)); // línea de cintura
     add(new THREE.BoxGeometry(0.05, 0.05, 0.4), new THREE.MeshBasicMaterial({ color: 0xe8e8e8 }), xT - 0.005, 0.5, sd * (W / 2 - 0.65)); // marcha atrás
   });
-  [[L * 0.32, 1], [L * 0.32, -1], [-L * 0.31, 1], [-L * 0.31, -1]].forEach(([x, sd]) => add(new THREE.BoxGeometry(R * 2 + 0.34, 0.09, 0.16), paintPlain, x, R * 2 + 0.03, sd * (W / 2 - 0.03))); // aletines
+  [[L * 0.32, 1], [L * 0.32, -1], [-L * 0.31, 1], [-L * 0.31, -1]].forEach(([x, sd]) => add(new THREE.BoxGeometry(R * 2 + 0.34, 0.09, 0.16), T === 'rally' ? trim : paintPlain, x, R * 2 + 0.03, sd * (W / 2 - 0.03))); // aletines
   const plate = txt2(128, 40, (g, w, h) => { g.fillStyle = '#f4f0dc'; g.fillRect(0, 0, w, h); g.strokeStyle = '#222'; g.lineWidth = 3; g.strokeRect(2, 2, w - 4, h - 4); g.fillStyle = '#222'; g.font = '900 24px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(cfg.matricula || '4821 KLM', w / 2, h / 2 + 1); g.fillStyle = '#1a56c0'; g.fillRect(3, 3, 14, h - 6); });
   { const pl = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.14), new THREE.MeshBasicMaterial({ map: plate })); pl.position.set(xT - 0.012, 0.52, 0); pl.rotation.y = -Math.PI / 2; car.add(pl); const pf = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.14), new THREE.MeshBasicMaterial({ map: plate })); pf.position.set(xN + 0.05, 0.36, 0); pf.rotation.y = Math.PI / 2; car.add(pf); }
   [-1, 1].forEach((sd) => add(new THREE.CylinderGeometry(0.045, 0.045, 0.18, 10).rotateZ(Math.PI / 2), plain(0xa8a8ac, { r: 0.3, m: 0.9 }), xT - 0.06, 0.3, sd * (W / 2 - 0.25)));
@@ -85,6 +85,10 @@ export function buildCarReal(cfg) {
     const hs = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.14), new THREE.MeshBasicMaterial({ map: sp })); hs.rotation.x = -Math.PI / 2; hs.rotation.z = Math.PI / 2; hs.position.set(xN - 0.9, belt - 0.025, 0); car.add(hs);
   }
   // extras por tipo
+  if (T === 'rally') { // decoración azul y blanca: franjas de capó y maletero y faja lateral
+    [-0.24, 0.24].forEach((z) => { const c = add(new THREE.BoxGeometry(xN - 0.15 - xA - 0.1, 0.02, 0.2), trim, (xN - 0.15 + xA + 0.1) / 2, belt - 0.015, z); c.rotation.z = -0.06; add(new THREE.BoxGeometry(xD - xT - 0.2, 0.02, 0.2), trim, (xD + xT) / 2, belt + 0.095, z); });
+    [-1, 1].forEach((sd) => add(new THREE.BoxGeometry(L * 0.5, 0.11, 0.02), trim, 0, belt - 0.11, sd * (W / 2 + 0.035)));
+  }
   if (T === 'rally' || T === 'sport') { const hy = T === 'sport' ? belt + 0.1 : belt + 0.38; add(new THREE.BoxGeometry(0.55, 0.05, W * 0.94), dark, xT + 0.08, hy, 0); [-1, 1].forEach((sd) => add(new THREE.BoxGeometry(0.1, hy - belt + 0.02, 0.05), dark, xT + 0.14, (hy + belt) / 2 - 0.02, sd * W * 0.36)); }
   if (T === 'rally') { [-0.5, -0.17, 0.17, 0.5].forEach((z) => add(new THREE.CylinderGeometry(0.095, 0.095, 0.08, 14).rotateZ(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff6d2 }), xN - 0.18, 0.76, z)); add(new THREE.BoxGeometry(0.5, 0.14, 0.34), dark, x2 - 0.1, roof + 0.1, 0); add(new THREE.BoxGeometry(0.5, 0.05, W * 0.7), trim, xA - 0.45, belt + 0.002, 0); }
   if (T === 'suv') { add(new THREE.BoxGeometry((x2 - x3) * 0.9, 0.05, W * 0.78), dark, (x2 + x3) / 2, roof + 0.1, 0); [-0.55, -0.18, 0.18, 0.55].forEach((z) => add(new THREE.CylinderGeometry(0.09, 0.09, 0.1, 12).rotateZ(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff6d2 }), x2 + 0.1, roof + 0.2, z)); [-1, 1].forEach((sd) => add(new THREE.BoxGeometry(L * 0.4, 0.06, 0.2), dark, 0, 0.36, sd * (W / 2 + 0.06))); }
