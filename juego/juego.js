@@ -147,6 +147,9 @@ if (REAL) { // asfalto del circuito: malla en cinta con textura propia (nítida 
   const rm = new THREE.Mesh(rg, new THREE.MeshStandardMaterial({ map: at, roughness: 0.88, metalness: 0, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, side: THREE.DoubleSide })); rm.receiveShadow = true; scene.add(rm);
 }
 PL.arcen(scene);
+// los edificios de la web alrededor del circuito (solo en el estilo realista); si fallan, quedan las cajas de siempre
+let PUEBLO = null;
+if (REAL && !/sinpueblo/.test(location.search)) { try { const t0 = performance.now(); PUEBLO = await (await import('./pueblo.js?v=5')).crearPueblo({ scene, ground, CIR, NC, casas: D.b }); window.__pueblo = { ...PUEBLO.stats, ms: Math.round(performance.now() - t0) }; } catch (e) { console.error('pueblo', e); } }
 // edificios (una sola malla con colores por vértice) + segmentos para colisiones
 const SEG = new Map(), CELL = 16, ck = (i, j) => i * 4096 + j;
 function addSeg(s) {
@@ -168,6 +171,7 @@ function addSeg(s) {
   const facade = new THREE.CanvasTexture(fc); facade.wrapS = facade.wrapT = THREE.RepeatWrapping; filtros(facade, renderer.capabilities.getMaxAnisotropy()); facade.colorSpace = THREE.SRGBColorSpace;
   D.b.forEach((b, bi) => {
     const h = b[0], pts = []; for (let i = 1; i < b.length; i += 2) pts.push([b[i], b[i + 1]]);
+    if (PUEBLO?.sustituidos.has(bi)) { pts.forEach((a, i) => { const c = pts[(i + 1) % pts.length]; addSeg([a[0], a[1], c[0], c[1]]); }); return; } // ya está dibujada: solo choca
     let lo = 1e9, hi = -1e9; pts.forEach(([x, z]) => { const y = ground(x, z); lo = Math.min(lo, y); hi = Math.max(hi, y); });
     const shape = new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z)));
     const eg = new THREE.ExtrudeGeometry(shape, { depth: hi - lo + h + 1.5, bevelEnabled: false }); eg.rotateX(-Math.PI / 2); eg.translate(0, lo - 1.5, 0);
