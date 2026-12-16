@@ -1,14 +1,15 @@
 // Carrera por Sepúlveda — prototipo. Mundo en metros: x este, z sur, origen en la plaza de España.
 import * as THREE from 'three';
 import { pixText, textW } from './font.js?v=54';
-import { buildExtras } from './extras.js?v=54';
-import { rank } from './ranking.js?v=54';
+import { buildExtras } from './extras.js?v=70';
+import { crearPlataforma } from './plataforma.js?v=73';
+import { rank } from './ranking.js?v=70';
 import { crearFX } from './fx.js?v=54';
 import { crearFuegos } from './fuegos.js?v=54';
 import { crearSonido } from './sound.js?v=55';
-import { CARS, STAT_NAMES, buildCar } from './cars.js?v=61';
+import { CARS, STAT_NAMES, buildCar } from './cars.js?v=70';
 import { REAL, lamb, filtros } from './estilo.js?v=54';
-import { buildAmbiente } from './ambiente.js?v=61';
+import { buildAmbiente } from './ambiente.js?v=70';
 document.body.classList.add(REAL ? 'real' : 'pixel');
 
 const $ = (id) => document.getElementById(id);
@@ -23,12 +24,13 @@ const HALF = D.half, STEP = D.step, N = D.n;
 const raw = Uint8Array.from(atob(D.h), (c) => c.charCodeAt(0));
 const HM = new Float32Array(N * N); { const dv = new DataView(raw.buffer); for (let i = 0; i < N * N; i++) HM[i] = dv.getInt16(i * 2, true) / 10; }
 if (REAL) for (let pass = 0; pass < 2; pass++) { const T = HM.slice(); for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { let a = 0; for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) a += T[(j + dj) * N + i + di]; HM[j * N + i] = a / 9; } }
-function ground(x, z) {
+function natural(x, z) {
   const u = (x + HALF) / STEP, v = (z + HALF) / STEP;
   const i = Math.max(0, Math.min(N - 2, Math.floor(u))), j = Math.max(0, Math.min(N - 2, Math.floor(v))), fx = Math.min(1, u - i), fz = Math.min(1, v - j);
   const a = HM[j * N + i], b = HM[j * N + i + 1], c = HM[(j + 1) * N + i], d = HM[(j + 1) * N + i + 1];
   return a * (1 - fx) * (1 - fz) + b * fx * (1 - fz) + c * (1 - fx) * fz + d * fx * fz;
 }
+let ground = natural; // hasta leer el circuito; después, el terreno con la carretera a nivel
 const hash = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967295; };
 
 // ---------------------------------------------------------------- textura del suelo (calles + circuito)
@@ -59,6 +61,7 @@ g.lineCap = g.lineJoin = 'round';
   if (c <= 2) stroke(m, pts, WID[c] + 1, '#fff', SM);
 });
 const CIR = D.c; const NC = CIR.length / 2;
+const PL = crearPlataforma(natural, CIR, NC); ground = PL.ground;
 stroke(g, CIR, 6.5, '#707078', S);
 g.setLineDash([2.2 * S, 2.2 * S]); stroke(g, CIR, 0.35, '#f2e9c9', S); g.setLineDash([]);
 { // línea de salida a cuadros
@@ -124,10 +127,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); 
 }
 const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; filtros(tex, renderer.capabilities.getMaxAnisotropy()); tex.flipY = false;
 { // terreno (estilo realista: malla más fina y normales suaves)
-  const ST = REAL ? 5 : STEP, NN = 2 * HALF / ST + 1, pos = new Float32Array(NN * NN * 3), uv = new Float32Array(NN * NN * 2), idx = [];
-  for (let j = 0; j < NN; j++) for (let i = 0; i < NN; i++) { const k = j * NN + i, x = -HALF + i * ST, z = -HALF + j * ST; pos.set([x, ground(x, z), z], k * 3); uv.set([i / (NN - 1), j / (NN - 1)], k * 2); }
-  for (let j = 0; j < NN - 1; j++) for (let i = 0; i < NN - 1; i++) { const a = j * NN + i; idx.push(a, a + NN, a + 1, a + 1, a + NN, a + NN + 1); }
-  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+  const geo = PL.malla(HALF, REAL ? 5 : STEP, 4, (x, z) => [(x + HALF) / (2 * HALF), (z + HALF) / (2 * HALF)]);
   const tm = new THREE.Mesh(geo, REAL ? terrenoMat(tex) : new THREE.MeshLambertMaterial({ map: tex, flatShading: true })); tm.receiveShadow = true; scene.add(tm);
 }
 if (REAL) { // asfalto del circuito: malla en cinta con textura propia (nítida a cualquier distancia)
@@ -141,11 +141,12 @@ if (REAL) { // asfalto del circuito: malla en cinta con textura propia (nítida 
   const RW = 3.7, pos = [], uv = [], ix = []; let acc = 0;
   for (let i = 0; i <= NC; i++) { const k = i % NC, a = (i + NC - 1) % NC, b = (i + 1) % NC, tx = CIR[b * 2] - CIR[a * 2], tz = CIR[b * 2 + 1] - CIR[a * 2 + 1], l = Math.hypot(tx, tz) || 1, nx = -tz / l, nz = tx / l, x = CIR[k * 2], z = CIR[k * 2 + 1];
     if (i) acc += Math.hypot(x - CIR[((i - 1) % NC) * 2], z - CIR[((i - 1) % NC) * 2 + 1]);
-    for (const sd of [-1, 1]) { const px = x + nx * RW * sd, pz = z + nz * RW * sd; pos.push(px, ground(px, pz) + 0.16, pz); uv.push(sd < 0 ? 0 : 1, acc / 7); }
+    for (const sd of [-1, 1]) { const px = x + nx * RW * sd, pz = z + nz * RW * sd; pos.push(px, PL.H[k] + 0.07, pz); uv.push(sd < 0 ? 0 : 1, acc / 7); }
     if (i < NC) { const q = i * 2; ix.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); } }
   const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); rg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); rg.setIndex(ix); rg.computeVertexNormals();
   const rm = new THREE.Mesh(rg, new THREE.MeshStandardMaterial({ map: at, roughness: 0.88, metalness: 0, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, side: THREE.DoubleSide })); rm.receiveShadow = true; scene.add(rm);
 }
+PL.arcen(scene);
 // edificios (una sola malla con colores por vértice) + segmentos para colisiones
 const SEG = new Map(), CELL = 16, ck = (i, j) => i * 4096 + j;
 function addSeg(s) {
@@ -255,10 +256,12 @@ ponCoche(CFG);
 scene.add(car);
 const fx = crearFX(scene, ground), snd = crearSonido(), fuegos = crearFuegos(scene, ground);
 let USER = null; try { if (/[?&]previa/.test(location.search) && localStorage.getItem('sep3d_editor')) USER = JSON.parse(localStorage.getItem('sep3d_editor')); else { const r = await fetch('elementos.json?v=' + Date.now()); if (r.ok) USER = await r.json(); } } catch (e) { /* sin elementos del editor */ }
-const EXTRAS = buildExtras({ scene, CIR, NC, ground, hash, SEG, CELL, ck, addSeg, user: USER }); console.log('extras', EXTRAS.apex, EXTRAS.fences);
+const EXTRAS = buildExtras({ scene, CIR, NC, ground, hash, SEG, CELL, ck, addSeg, user: USER, PL }); console.log('extras', EXTRAS.apex, EXTRAS.fences);
 const AMB = buildAmbiente({ scene, CIR, NC, ground, hash, addSeg, X: EXTRAS, onRoad, user: USER }); console.log('ambiente', JSON.stringify(AMB.info));
 if (/[?&]layout/.test(location.search)) { const Lr = {}; for (const k in AMB.layout) { const seen = new Set(); Lr[k] = AMB.layout[k].map((q) => [Math.round(q[0]), Math.round(q[1])]).filter((q) => { const key = q.join(','); if (seen.has(key)) return false; seen.add(key); return true; }); } fetch('http://127.0.0.1:8001/guardar-layout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Lr) }).then(() => console.log('layout guardado')).catch(() => {}); }
 try { const Lr = {}; for (const k in AMB.layout) Lr[k] = AMB.layout[k].map((q) => [Math.round(q[0] * 10) / 10, Math.round(q[1] * 10) / 10]); localStorage.setItem('sep3d_layout', JSON.stringify(Lr)); } catch (e) { /* sin almacenamiento */ }
+
+const MUROS = PL.muros(scene, addSeg, (x, z) => EXTRAS.dSeg(x, z) > 0.4); console.log('muros', MUROS.length);
 
 // ---------------------------------------------------------------- estado de carrera
 const st = { x: 0, z: 0, th: 0, vx: 0, vz: 0, steer: 0, pitchUp: new THREE.Vector3(0, 1, 0), phase: 'load', t0: 0, time: 0, prog: 0, idx: 0, lap: 1, laps: [], wrong: 0, count: 0, camInit: false };
@@ -269,11 +272,14 @@ function gearInfo(sp, vf, thr) {
 }
 function rescue() { // volver a la pista en el punto más cercano del circuito, mirando hacia delante
   const k = st.idx, nx = (k + 2) % NC; st.x = CIR[k * 2]; st.z = CIR[k * 2 + 1]; st.th = Math.atan2(CIR[nx * 2 + 1] - st.z, CIR[nx * 2] - st.x);
-  st.vx = st.vz = 0; st.steer = 0; st.stuck = 0; st.wrong = 0; st.camInit = false;
+  st.vx = st.vz = 0; st.steer = 0; st.stuck = 0; st.wrong = 0; st.camInit = false; st.salto = null; st.vfly = st.fly = false; st.air = 0; st.gyp = undefined;
+}
+function penaliza(k) { // fuera por un desnivel de más de 5 m: a la carretera y 10 segundos
+  st.prog -= ((st.idx - k + NC * 1.5) % NC) - NC / 2; st.idx = k; rescue(); st.t0 -= 10000; snd.thump(6); flash('¡Te has salido! +10 s');
 }
 function reset() {
   const k = NC - 3, nxt = (k + 1) % NC; st.x = CIR[k * 2]; st.z = CIR[k * 2 + 1]; st.th = Math.atan2(CIR[nxt * 2 + 1] - st.z, CIR[nxt * 2] - st.x);
-  st.vx = st.vz = 0; st.steer = 0; st.idx = k; st.prog = -3; st.lap = 1; st.laps = []; st.time = 0; st.wrong = 0; st.phase = 'ready'; st.count = 0; st.odo = 0; st.camInit = false; st.done = false; st.stuck = 0; st.paused = false; $('nombre').hidden = true; $('otra').hidden = true; st.preguntar = false; st.luz = 0; $('semaforo').style.display = 'none';
+  st.vx = st.vz = 0; st.steer = 0; st.idx = k; st.prog = -3; st.lap = 1; st.laps = []; st.time = 0; st.wrong = 0; st.phase = 'ready'; st.count = 0; st.odo = 0; st.camInit = false; st.done = false; st.stuck = 0; st.salto = null; st.paused = false; $('nombre').hidden = true; $('otra').hidden = true; st.preguntar = false; st.luz = 0; $('semaforo').style.display = 'none';
   $('msg').textContent = ''; $('sub').textContent = ''; $('listo').hidden = false; $('semaforo').style.display = 'none'; pintaListo();
 }
 function pintaListo() {
@@ -308,8 +314,9 @@ const fmt = (t) => { const m = Math.floor(t / 60), s = t - m * 60; return `${m}:
 // saltos en los cambios de rasante: si el terreno cae más deprisa que una trayectoria balística, el coche despega.
 // st.vfly = trayectoria balística en curso; st.fly = en el aire de verdad (>25 cm): solo entonces pierde control y cabecea.
 const GSALTO = 18;
+const GOLPE_SALTO = 14, ALTO_MURO = 1.0, CAIDA_MAX = 5; // m/s contra el muro para saltarlo; m
 function vert(dt, gy) {
-  if (!(dt > 0) || st.phase !== 'race' || st.paused || st.gyp === undefined || Math.abs(gy - st.gyp) > 3) { st.gyp = gy; st.ya = gy; st.vfly = false; st.fly = false; st.vy = 0; st.gvs = 0; st.air = 0; return; }
+  if (!(dt > 0) || st.phase !== 'race' || st.paused || st.gyp === undefined || (Math.abs(gy - st.gyp) > 3 && !st.salto)) { st.gyp = gy; st.ya = gy; st.vfly = false; st.fly = false; st.vy = 0; st.gvs = 0; st.air = 0; return; }
   const gv = (gy - st.gyp) / dt; st.gyp = gy;
   if (st.vfly) {
     const air = st.ya - gy; st.vy -= GSALTO * (air > 1.6 ? 2.2 : 1) * dt; st.ya += st.vy * dt; st.peak = Math.max(st.peak || 0, st.ya - gy);
@@ -319,6 +326,10 @@ function vert(dt, gy) {
     if (Math.hypot(st.vx, st.vz) > 13 && gy < yb - 0.004) { st.vfly = true; st.vy = Math.min(st.gvs, 8); st.ya = yb; st.peak = 0; } else { st.ya = gy; st.gvs += (gv - st.gvs) * Math.min(1, 25 * dt); }
   }
   st.air = st.vfly ? Math.max(0, st.ya - gy) : 0; st.fly = st.air > 0.25;
+}
+function sueloCoche() { // sobre la carretera, las pendientes se miden solo con la rasante (sin lo que hay tras el muro)
+  const p = PL.proj(st.x, st.z); if (!p || p.d > PL.PLANO) return ground;
+  return (x, z) => { const q = PL.proj(x, z); return q ? q.h : ground(x, z); };
 }
 function step(dt) {
   const f = [Math.cos(st.th), Math.sin(st.th)];
@@ -331,7 +342,7 @@ function step(dt) {
   let a = 0;
   if (thr) a += vf < vmax ? CFG.acc : 0; if (brk) a += vf > 0.5 ? -46 : (vf > -9 ? -13 : 0);
   const e = 3; // pendiente: cuesta arriba frena, abajo empuja
-  const dh = (ground(st.x + f[0] * e, st.z + f[1] * e) - ground(st.x - f[0] * e, st.z - f[1] * e)) / (2 * e);
+  const suelo = sueloCoche(), dh = (suelo(st.x + f[0] * e, st.z + f[1] * e) - suelo(st.x - f[0] * e, st.z - f[1] * e)) / (2 * e);
   a += -9.8 * dh * 0.55;
   a -= vf * (road ? 0.16 : CFG.dragOff) + Math.sign(vf) * 0.6;
   const dvf = a * dt;
@@ -349,11 +360,14 @@ function step(dt) {
       const cx = st.x + Math.cos(st.th) * off, cz = st.z + Math.sin(st.th) * off, i = Math.floor((cx + HALF) / CELL), j = Math.floor((cz + HALF) / CELL);
       for (let ii = i - 1; ii <= i + 1; ii++) for (let jj = j - 1; jj <= j + 1; jj++) {
         const ss = SEG.get(ck(ii, jj)); if (!ss) continue;
-        for (const [ax, az, bx, bz] of ss) {
+        for (const [ax, az, bx, bz, muro] of ss) {
+          if (muro && (st.salto || (st.air || 0) > ALTO_MURO)) continue;
           const ex = bx - ax, ez = bz - az, l2 = ex * ex + ez * ez || 1, t = Math.max(0, Math.min(1, ((cx - ax) * ex + (cz - az) * ez) / l2)), px = ax + ex * t, pz = az + ez * t;
           let nx = cx - px, nz = cz - pz, d = Math.hypot(nx, nz); if (d >= R || d < 1e-4) continue;
           nx /= d; nz /= d; st.x += nx * (R - d); st.z += nz * (R - d);
-          const vn = st.vx * nx + st.vz * nz; if (vn < 0) { st.vx -= 1.25 * vn * nx; st.vz -= 1.25 * vn * nz; hit = Math.max(hit, -vn); }
+          const vn = st.vx * nx + st.vz * nz;
+          if (muro && muro.baja && st.phase === 'race' && vn < -GOLPE_SALTO) { st.salto = { t: 0, k: st.idx, h: muro.h }; st.vfly = true; st.vy = 4; st.ya = muro.h + 1.1; st.peak = 1; st.gyp = ground(st.x, st.z); snd.thump(6); st.x -= nx * (R - d); st.z -= nz * (R - d); continue; }
+          if (vn < 0) { st.vx -= 1.25 * vn * nx; st.vz -= 1.25 * vn * nz; hit = Math.max(hit, -vn); }
         }
       }
     }
@@ -362,6 +376,11 @@ function step(dt) {
   st.fx = { road, thr, brk, slip: slip0, vf: nvf, sp: Math.hypot(st.vx, st.vz), hit: Math.max(hit, (st.fx && st.fx.hit) || 0) }; st.slide = !!keys[' '] && st.fx.sp > 6; if (hit > 2.5) snd.thump(hit);
   if (hit > 0) { const k2 = Math.max(0.55, 1 - hit * 0.035); st.vx *= k2; st.vz *= k2; } // el golpe frena según su fuerza, rozar apenas frena
   const lim = HALF - 25; st.x = Math.max(-lim, Math.min(lim, st.x)); st.z = Math.max(-lim, Math.min(lim, st.z));
+  if (st.salto) { // ha saltado el muro
+    st.salto.t += dt; const caida = st.salto.h - ground(st.x, st.z);
+    if (caida > CAIDA_MAX && (!st.vfly || st.salto.t > 1.2)) penaliza(st.salto.k);
+    else if (!st.vfly && st.salto.t > 0.6) st.salto = null;
+  } else if (st.phase === 'race') { const p = PL.proj(st.x, st.z); if ((!p || p.d > PL.PLANO) && PL.H[st.idx] - ground(st.x, st.z) > CAIDA_MAX) penaliza(st.idx); }
   // progreso sobre el circuito (ventana alrededor del índice actual)
   let bi = st.idx, bd = 1e18;
   for (let o = -6; o <= 45; o++) { const k = (st.idx + o + NC) % NC, d = (CIR[k * 2] - st.x) ** 2 + (CIR[k * 2 + 1] - st.z) ** 2; if (d < bd) { bd = d; bi = k; } }
@@ -482,8 +501,8 @@ function frame(now) {
   if (!st.paused && (st.phase === 'race' || st.phase === 'count' || st.phase === 'done')) step(dt);
   if (flashT > 0) { flashT -= dt; if (flashT <= 0 && st.phase === 'race') $('sub').textContent = ''; }
   // coche: posición y orientación sobre el terreno
-  const gy = ground(st.x, st.z), e = 2.2; vert(dt, gy); const y = st.vfly ? Math.max(gy, st.ya) : gy;
-  tmpA.set(-(ground(st.x + e, st.z) - ground(st.x - e, st.z)) / (2 * e), 1, -(ground(st.x, st.z + e) - ground(st.x, st.z - e)) / (2 * e)).normalize();
+  const gy = ground(st.x, st.z), e = 2.2, suelo = sueloCoche(); vert(dt, gy); const y = st.vfly ? Math.max(gy, st.ya) : gy;
+  tmpA.set(-(suelo(st.x + e, st.z) - suelo(st.x - e, st.z)) / (2 * e), 1, -(suelo(st.x, st.z + e) - suelo(st.x, st.z - e)) / (2 * e)).normalize();
   if (st.fly) { const hs = Math.max(8, Math.hypot(st.vx, st.vz)), m = st.vy / hs; tmpA.set(-Math.cos(st.th) * m, 1, -Math.sin(st.th) * m).normalize(); } // en el aire cabecea según la trayectoria
   st.pitchUp.lerp(tmpA, Math.min(1, (st.fly ? 5 : 10) * dt)).normalize();
   const fw = tmpB.set(Math.cos(st.th), 0, Math.sin(st.th)); fw.addScaledVector(st.pitchUp, -fw.dot(st.pitchUp)).normalize();
@@ -562,4 +581,4 @@ if (VISTA) { // controles de la vista libre + mensajes del editor
   setTimeout(() => { try { parent.postMessage({ sep3d: 'vista-lista' }, '*'); } catch (e) { /* sin padre */ } }, 500);
 }
 $('load').remove(); reset(); if (VISTA) $('listo').hidden = true; requestAnimationFrame(frame);
-window.__juego = { THREE, scene, car, fuegos, AMB, SEG, CELL, ck, layout: AMB.layout, st, step, onRoad, ground, NC, CIR, rescue, finish, CARS, ponCoche, reset, empezar };
+window.__juego = { PL, MUROS, natural, THREE, scene, car, fuegos, AMB, SEG, CELL, ck, layout: AMB.layout, st, step, onRoad, ground, NC, CIR, rescue, finish, CARS, ponCoche, reset, empezar };
