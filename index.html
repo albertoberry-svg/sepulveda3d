@@ -23,7 +23,7 @@
 <link rel="apple-touch-icon" href="img/icono-180.png">
 <title>Sepúlveda 3D · Catastro de edificios</title>
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=20261216a">
+<link rel="stylesheet" href="style.css?v=20261216play">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/jsm/"}}</script>
 </head>
 <body>
@@ -273,12 +273,24 @@
   </div>
 </div>
 
+<div id="records" hidden role="dialog" aria-modal="true" aria-labelledby="rectit">
+  <div class="caja">
+    <button type="button" id="recx" aria-label="Cerrar">×</button>
+    <img src="img/copa.png" alt="">
+    <h3 id="rectit">Récords del Rally de Sepúlveda</h3>
+    <p>3 vueltas · ranking compartido</p>
+    <div id="rectabs"></div>
+    <table><tbody id="rectabla"></tbody></table>
+    <button type="button" id="recplay" aria-label="Play"><svg viewBox="0 0 38 10" shape-rendering="crispEdges" aria-hidden="true"><path fill="#2c6e2a" transform="translate(1 1)" d="M0 0h1v1h-1zM0 1h2v1h-2zM0 2h4v1h-4zM0 3h6v1h-6zM0 4h7v1h-7zM0 5h6v1h-6zM0 6h4v1h-4zM0 7h2v1h-2zM0 8h1v1h-1zM10 0h5v1h-5zM10 1h6v1h-6zM10 2h2v1h-2zM14 2h2v1h-2zM10 3h2v1h-2zM14 3h2v1h-2zM10 4h6v1h-6zM10 5h5v1h-5zM10 6h2v1h-2zM10 7h2v1h-2zM10 8h2v1h-2zM17 0h2v1h-2zM17 1h2v1h-2zM17 2h2v1h-2zM17 3h2v1h-2zM17 4h2v1h-2zM17 5h2v1h-2zM17 6h2v1h-2zM17 7h6v1h-6zM17 8h6v1h-6zM25 0h4v1h-4zM24 1h6v1h-6zM24 2h2v1h-2zM28 2h2v1h-2zM24 3h2v1h-2zM28 3h2v1h-2zM24 4h6v1h-6zM24 5h6v1h-6zM24 6h2v1h-2zM28 6h2v1h-2zM24 7h2v1h-2zM28 7h2v1h-2zM24 8h2v1h-2zM28 8h2v1h-2zM31 0h2v1h-2zM35 0h2v1h-2zM31 1h2v1h-2zM35 1h2v1h-2zM31 2h2v1h-2zM35 2h2v1h-2zM31 3h6v1h-6zM32 4h4v1h-4zM33 5h2v1h-2zM33 6h2v1h-2zM33 7h2v1h-2zM33 8h2v1h-2z"/><path fill="#fff" d="M0 0h1v1h-1zM0 1h2v1h-2zM0 2h4v1h-4zM0 3h6v1h-6zM0 4h7v1h-7zM0 5h6v1h-6zM0 6h4v1h-4zM0 7h2v1h-2zM0 8h1v1h-1zM10 0h5v1h-5zM10 1h6v1h-6zM10 2h2v1h-2zM14 2h2v1h-2zM10 3h2v1h-2zM14 3h2v1h-2zM10 4h6v1h-6zM10 5h5v1h-5zM10 6h2v1h-2zM10 7h2v1h-2zM10 8h2v1h-2zM17 0h2v1h-2zM17 1h2v1h-2zM17 2h2v1h-2zM17 3h2v1h-2zM17 4h2v1h-2zM17 5h2v1h-2zM17 6h2v1h-2zM17 7h6v1h-6zM17 8h6v1h-6zM25 0h4v1h-4zM24 1h6v1h-6zM24 2h2v1h-2zM28 2h2v1h-2zM24 3h2v1h-2zM28 3h2v1h-2zM24 4h6v1h-6zM24 5h6v1h-6zM24 6h2v1h-2zM28 6h2v1h-2zM24 7h2v1h-2zM28 7h2v1h-2zM24 8h2v1h-2zM28 8h2v1h-2zM31 0h2v1h-2zM35 0h2v1h-2zM31 1h2v1h-2zM35 1h2v1h-2zM31 2h2v1h-2zM35 2h2v1h-2zM31 3h6v1h-6zM32 4h4v1h-4zM33 5h2v1h-2zM33 6h2v1h-2zM33 7h2v1h-2zM33 8h2v1h-2z"/></svg></button>
+  </div>
+</div>
+
 <script>
 // Huevo de pascua: la meta en la carretera frente a la parcela 40227A00400058 abre el mini-juego de carreras (iframe, se carga solo al pulsarla)
 (function(){
 var w=document.getElementById('gamewrap'),f=document.getElementById('gameframe'),last=null;
 function cerrar(){w.hidden=true;f.removeAttribute('src')}
-function abrir(){f.src='juego/index.html?v=65';w.hidden=false;f.addEventListener('load',function(){try{f.contentWindow.focus()}catch(x){}},{once:true})}
+function abrir(){f.src='juego/index.html?v=73';w.hidden=false;f.addEventListener('load',function(){try{f.contentWindow.focus()}catch(x){}},{once:true})}
 addEventListener('message',function(ev){if(ev.source===f.contentWindow&&ev.data&&ev.data.juego==='cerrar')cerrar()});
 // --- meta 3D: arco con banderín de cuadros, coche parado debajo y público alrededor (prismas extruidos sobre la carretera)
 var LON=-3.753080,LAT=41.294641,TX=-0.99908,TY=-0.04282,KX=111320*Math.cos(LAT*Math.PI/180),KY=110574;
@@ -303,9 +315,37 @@ map.addSource('meta3d',{type:'geojson',data:{type:'FeatureCollection',features:f
 map.addLayer({id:'meta3d',type:'fill-extrusion',source:'meta3d',minzoom:13,paint:{'fill-extrusion-color':['get','c'],'fill-extrusion-base':['get','b'],'fill-extrusion-height':['get','t'],'fill-extrusion-opacity':1,'fill-extrusion-vertical-gradient':true}});
 var cont=map.getContainer();
 function hit(ev){if(!map.getLayer('meta3d'))return false;var r=cont.getBoundingClientRect(),p=[ev.clientX-r.left,ev.clientY-r.top];return map.queryRenderedFeatures(p,{layers:['meta3d']}).some(function(f){return f.properties.k!=='poste'})}
-cont.addEventListener('click',function(ev){if(hit(ev)){ev.stopPropagation();ev.preventDefault();abrir()}},true);
+cont.addEventListener('click',function(ev){if(hit(ev)){ev.stopPropagation();ev.preventDefault();records()}},true);
+copa();
 cont.addEventListener('mousemove',function(ev){var h2=hit(ev);if(h2!==last){last=h2;map.getCanvas().style.cursor=h2?'pointer':''}});
 }
+// --- copa giratoria sobre la pancarta y ventana de récords (lectura del ranking general)
+function copa(){
+var el=document.createElement('button');el.id='copa';el.type='button';el.title='Récords del rally';el.setAttribute('aria-label','Récords del rally');
+el.innerHTML='<img src="img/copa.png" alt="">';
+var mk=new maplibregl.Marker({element:el,anchor:'center'}).setLngLat(Q(0,0)).addTo(map);
+function coloca(){var z=map.getZoom(),b=map.project(Q(0,-5)),c=map.project(Q(0,5)),ppm=Math.hypot(c.x-b.x,c.y-b.y)/10,t=Math.round(Math.max(40,Math.min(96,ppm*9)));
+el.style.display=z<13?'none':'';el.style.width=el.style.height=t+'px';mk.setOffset([0,-(ppm*7.8*Math.sin(map.getPitch()*Math.PI/180)+t*0.6)])}
+map.on('move',coloca);coloca();
+el.addEventListener('click',function(ev){ev.stopPropagation();records()});
+}
+var COCHES=[['Rally','top5'],['Utilitario','top5_utilitario'],['Todoterreno','top5_todoterreno'],['Deportivo','top5_deportivo']],rec=document.getElementById('records'),sel=0,datos=[];
+function tiempo(cs){var t=cs/100,m=Math.floor(t/60),s=(t-m*60).toFixed(2);return m+':'+(s<10?'0':'')+s}
+function pinta(){
+var tabs=document.getElementById('rectabs'),tb=document.getElementById('rectabla'),d=datos[sel];tabs.textContent='';tb.textContent='';
+COCHES.forEach(function(c,i){var b=document.createElement('button');b.type='button';b.textContent=c[0];if(i===sel)b.className='on';b.onclick=function(){sel=i;pinta()};tabs.appendChild(b)});
+function fila(a){var tr=document.createElement('tr');a.forEach(function(x){var td=document.createElement('td');td.textContent=x;tr.appendChild(td)});tb.appendChild(tr)}
+if(d===undefined)return fila(['Cargando…']);if(d===null)return fila(['No se han podido leer los récords']);if(!d.length)return fila(['Aún no hay récords con este coche']);
+d.forEach(function(r,i){fila([i+1+'.',r.n,tiempo(r.t),String(r.f||'').split('-').reverse().join('/')])})}
+function records(){
+rec.hidden=false;datos=[];pinta();
+var url=window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.databaseURL;
+COCHES.forEach(function(c,i){fetch(url+'/juego/'+c[1]+'.json').then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(v){
+datos[i]=Object.values(v||{}).filter(function(x){return x&&typeof x.n==='string'&&typeof x.t==='number'}).sort(function(a,b){return a.t-b.t}).slice(0,5);if(i===sel)pinta()}).catch(function(){datos[i]=null;if(i===sel)pinta()})})}
+document.getElementById('recx').onclick=function(){rec.hidden=true};
+rec.addEventListener('click',function(ev){if(ev.target===rec)rec.hidden=true});
+addEventListener('keydown',function(ev){if(ev.key==='Escape')rec.hidden=true});
+document.getElementById('recplay').onclick=function(){rec.hidden=true;abrir()};
 // --- fuegos artificiales sobre la meta (capa 2D transparente; solo se anima cuando la meta está a la vista)
 var cv=document.createElement('canvas');cv.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:2';document.body.appendChild(cv);
 var cx=cv.getContext('2d'),P=[],ROC=[],nextR=0,run=false,tPrev=0,DPR=Math.min(devicePixelRatio||1,2);
