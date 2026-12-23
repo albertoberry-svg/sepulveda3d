@@ -90,7 +90,7 @@ export function buildAmbiente({ scene, CIR, NC, ground, hash, addSeg, X, onRoad,
     if (!on('personas') || hash(k, 31) > 0.7) return; const cnt = 2 + Math.floor(hash(k, 32) * 4);
     for (let j = 0; j < cnt; j++) { const t = (j - (cnt - 1) / 2) * 0.95 + (hash(k, 40 + j) - 0.5) * 0.5, d = 1.5 + (j % 2) * 0.9 + hash(k, 50 + j) * 0.8, px = f.x + f.ox * d + f.tx * t, pz = f.z + f.oz * d + f.tz * t; if (dSeg(px, pz) < 1.0 || onRoad(px, pz)) continue; addP(px, pz, Math.atan2(-f.ox, -f.oz) + (hash(k, 60 + j) - 0.5) * 0.5); }
   });
-  if (on('personas')) { const [x0, z0] = P(0), [tx, tz] = tan(0); for (let j = 0; j < 26; j++) { const sd = j % 2 ? 1 : -1, t = (Math.floor(j / 2) - 6.5) * 1.5 + (hash(j, 70) - 0.5), d = 7.8 + hash(j, 71) * 3.2, px = x0 - sd * tz * d + tx * t, pz = z0 + sd * tx * d + tz * t; if (dSeg(px, pz) < 1.2 || onRoad(px, pz)) continue; addP(px, pz, Math.atan2(sd * tz, -sd * tx), { wave: hash(j, 72) < 0.6 }); } }
+  if (on('personas')) { const [x0, z0] = P(0), [tx, tz] = tan(0); for (let j = 0; j < 26; j++) { const sd = j % 2 ? 1 : -1, t = (Math.floor(j / 2) - 6.5) * 1.5 + (hash(j, 70) - 0.5), d = 7.8 + hash(j, 71) * 3.2, px = x0 - sd * tz * d + tx * t, pz = z0 + sd * tx * d + tz * t; if ((cine && NC === 891 && t > -4.2 && t < 3.2) || dSeg(px, pz) < 1.2 || onRoad(px, pz)) continue; addP(px, pz, Math.atan2(sd * tz, -sd * tx), { wave: hash(j, 72) < 0.6 }); } }
   // ---- elementos colocados con el editor (elementos.json)
   const userRest = [];
   USR.forEach((e) => {

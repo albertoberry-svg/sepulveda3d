@@ -2,7 +2,7 @@
 // solo alrededor del circuito. GENERADO a partir de tejados.js: si allí cambia el filtro de casas, repetirlo aquí.
 import * as THREE from '../vendor/three.module.js';
 import { LIGERO, CAIDA, Lista } from './ligero.js?v=2';
-import { DIBUJADA, SIN_CAJA, preparaEconomia, construyeYa, crearRedibujado, cuadra, despejo, olvida } from './redibujado.js?v=4';
+import { DIBUJADA, SIN_CAJA, preparaEconomia, construyeYa, crearRedibujado, cuadra, despejo, asientaPlacita, olvida } from './redibujado.js?v=5';
 
 const LON0 = -3.74955, LAT0 = 41.29716; // mismo centro que pipeline/juego.py
 const KX = 111320 * Math.cos(LAT0 * Math.PI / 180), KZ = 110574;
@@ -173,6 +173,7 @@ function fundir(raiz, scene, cerca, NC, eje, muro, quita = () => false) {
   const FONDO = 9, SUB = 4, NB = NC * SUB, cel = new Map(), lejos = (x, y) => { const a = Math.floor(x / 6), b = Math.floor(y / 6), k = a + ',' + b; let v = cel.get(k); if (v === undefined) cel.set(k, (v = cerca(a * 6 + 3, b * 6 + 3)[0] > LIBRE + FONDO + 4.4)); return v; };
   const dato = (x, z) => { const k = Math.round(x * 10) + ',' + Math.round(z * 10); let c = memo.get(k); if (!c) memo.set(k, (c = lejos(x, -z) ? [99, 0, 0, 0, 0] : cerca(x, -z))); return c; };
   let inv = [new Float32Array(NB), new Float32Array(NB)]; const mide = (x, z) => { const [d, , , u, la] = dato(x, z); if (d < LIBRE) { const b = Math.floor(u * SUB) % NB; inv[la][b] = Math.max(inv[la][b], LIBRE - d); } };
+  if (NC === 891) asientaPlacita(raiz, cerca, eje, aLocal, muro.h, (u, s) => { const b = Math.floor(u * SUB) % NB; inv[0][b] = Math.max(inv[0][b], LIBRE - s); });
   const N = despejo(raiz, cerca, muro);
   raiz.traverse((o) => {
     if (N.empuja(o, mide)) return; if (!o.isMesh || !o.visible || Array.isArray(o.material) || /^casa-(liso|teja)/.test(o.material.name) || (o.parent?.userData.fino && !/^(casa|muro)-/.test(o.material.name))) return; // aleros, rejas y balcones sí pueden volar
@@ -217,7 +218,7 @@ function fundir(raiz, scene, cerca, NC, eje, muro, quita = () => false) {
         const T = trozos.pop();
         if (parte) { let k = 0, m = 0; for (let q = 0; q < 3; q++) { const a = T[q], b = T[(q + 1) % 3], h = Math.hypot(a[0] - b[0], a[2] - b[2]); if (h > m) { m = h; k = q; } } if (m > PASO) { const a = T[k], b = T[(k + 1) % 3], c = T[(k + 2) % 3], w = a.map((x, q) => (x + b[q]) / 2); trozos.push([a, w, c], [w, b, c]); continue; } }
         for (const q of T) {
-          v.set(q[0], q[1], q[2]); aparta(v); l.p.push(v.x, v.y, v.z);
+          v.set(q[0], q[1], q[2]); if (!o.userData.fijo) aparta(v); l.p.push(v.x, v.y, v.z);
           if (mu) { l.u.push(4, q[4] * 4 - 2); l.c.push(cm.r, cm.g, cm.b); continue; }
           l.u.push(q[3], q[4]); if (plano) l.c.push(tono.r, tono.g, tono.b); else if (o.material.vertexColors) l.c.push(q[5], q[6], q[7]);
         }

@@ -1,7 +1,7 @@
 // Carrera por Sepúlveda — prototipo. Mundo en metros: x este, z sur, origen en la plaza de España.
 import * as THREE from 'three';
 import { pixText, textW } from './font.js?v=54';
-import { buildExtras } from './extras.js?v=76';
+import { buildExtras } from './extras.js?v=77';
 import { crearPlataforma } from './plataforma.js?v=79';
 import { rank } from './ranking.js?v=72';
 import { crearFX } from './fx.js?v=68';
@@ -9,7 +9,7 @@ import { crearFuegos } from './fuegos.js?v=54';
 import { crearSonido } from './sound.js?v=55';
 import { CARS, STAT_NAMES, buildCar } from './cars.js?v=77';
 import { REAL, lamb, filtros } from './estilo.js?v=54';
-import { buildAmbiente } from './ambiente.js?v=96';
+import { buildAmbiente } from './ambiente.js?v=97';
 import { cajaDe, mueve } from './choque.js?v=1';
 import { LIGERO, CAIDA, apunta, sueltaMallas, encoge } from './ligero.js?v=2';
 import { crearCalidad, NOMBRE, ORDEN, AJUSTES, QUITA, PERDIDA, apuntaPerdida } from './calidad.js?v=14';
@@ -22,7 +22,7 @@ import { crearSonidoCine } from './sonido.js?v=18';
 import { crearPublico, FLASH } from './publico.js?v=18';
 import { crearSalpica, HUELLA } from './salpica.js?v=39';
 import { crearCosas } from './cosas.js?v=2';
-import { crearRestos } from './restos.js?v=3';
+import { crearRestos } from './restos.js?v=4';
 import { crearHud } from './hud.js?v=11';
 import { crearTiempos, MORADO, VERDE } from './tiempos.js?v=3';
 import { crearRally2 } from './rally2/fisica.js?v=94';
@@ -203,10 +203,10 @@ PL.arcen(scene, CINE ? MA.matArcen() : undefined); PL.acera(scene, CINE ? MA.mat
 await window.__carga?.(34, 'Construyendo Sepúlveda');
 // los edificios de la web se cargan si el nivel gráfico los usa; si fallan, quedan las cajas de siempre
 let PUEBLO = null, VIOLETA = null; const viol = REAL && NC === 891 ? await import('./violeta.js?v=1') : null; if (viol) try { VIOLETA = await viol.cargaVioleta(); } catch (e) { console.error('violeta', e); } // si no llega, queda la fachada de siempre
-if (REAL && !/sinpueblo/.test(location.search)) { try { const t0 = performance.now(); PUEBLO = await (await import('./pueblo.js?v=20')).crearPueblo({ scene, ground, pl: PL, pintada: PL.pintada(HALF, 5, 4), CIR, NC, casas: D.b, fino: CINE ? Q.fino : 26, sin: VIOLETA ? [viol.RC] : [] }); window.__pueblo = { ...PUEBLO.stats, ms: Math.round(performance.now() - t0) }; } catch (e) { console.error('pueblo', e); } }
+if (REAL && !/sinpueblo/.test(location.search)) { try { const t0 = performance.now(); PUEBLO = await (await import('./pueblo.js?v=21')).crearPueblo({ scene, ground, pl: PL, pintada: PL.pintada(HALF, 5, 4), CIR, NC, casas: D.b, fino: CINE ? Q.fino : 26, sin: VIOLETA ? [viol.RC] : [] }); window.__pueblo = { ...PUEBLO.stats, ms: Math.round(performance.now() - t0) }; } catch (e) { console.error('pueblo', e); } }
 if (CINE && PUEBLO) PUEBLO.objetos.forEach((o) => { if (o.material.isMeshLambertMaterial) o.material = /^casa-/.test(o.material.name) ? MA.matCasa(o.material.name.slice(5)) : o.material.name === 'solado' ? MA.matSolado(o.material) : MA.matEdificio(o.material); });
 if (CINE && PUEBLO) PUEBLO.objetos = MA.fundeEdificios(scene, PUEBLO.objetos);
-const OCULTAS = CINE && PUEBLO && NC === 891 && !/todo=1/.test(location.search) ? (await import('./ocultas.js?v=2')).crearOcultas(PUEBLO.objetos, CIR, NC, ground) : null;
+const OCULTAS = CINE && PUEBLO && NC === 891 && !/todo=1/.test(location.search) ? (await import('./ocultas.js?v=3')).crearOcultas(PUEBLO.objetos, CIR, NC, ground) : null;
 const MINIS = CINE && PUEBLO ? PUEBLO.objetos.filter((m) => m.userData.mini) : []; // carpintería menuda: solo se dibuja de cerca
 const RESERVA = []; // cajas sencillas de las casas que dibuja PUEBLO: se ven si hay que quitarlo
 // edificios (una sola malla con colores por vértice) + segmentos para colisiones
@@ -292,7 +292,7 @@ const cercaDeCalle = (() => { // cualquier calle o camino dibujado (también pis
   console.log('árboles', D.t.length / 2, '->', n);
 
 }
-{ // postes del arco de salida
+if (!(CINE && NC === 891)) { // arco de salida sencillo; en Sepúlveda, el de meta.js
   const x0 = CIR[0], z0 = CIR[1], dx = CIR[2] - x0, dz = CIR[3] - z0, L = Math.hypot(dx, dz), nx = -dz / L, nz = dx / L, y = ground(x0, z0);
   const mat = lamb(0xffffff);
   [-4.5, 4.5].forEach((s) => { const p = new THREE.Mesh(new THREE.BoxGeometry(0.6, 7, 0.6), mat); p.position.set(x0 + nx * s, y + 3.5, z0 + nz * s); scene.add(p); });
@@ -380,6 +380,8 @@ if (CINE) {
   var SOS = await (await import('./emergencias.js?v=1')).crearEmergencias(scene, AMB.sos3d, true).catch((e) => { console.error('emergencias', e); return null; });
   var ACC = AMB.accidente && await (await import('./accidente.js?v=2')).crearAccidente(scene, AMB.accidente, ground).catch((e) => { console.error('accidente', e); return null; });
   if (AMB.quiosco) await (await import('./quiosco.js?v=1')).crearQuiosco(scene, AMB.quiosco, ground).catch((e) => console.error('quiosco', e));
+  var META = null, libreArco = () => true; if (NC === 891) try { const mt = await import('./meta.js?v=1'); META = await mt.crearMeta({ scene, CIR, H: PL.H, addSeg }); libreArco = mt.libreMeta; } catch (e) { console.error('meta', e); } // arco de salida y meta
+  var TELE = null, MEGA = null, libreTele = () => true; if (NC === 891) try { const tl = await import('./pantalla.js?v=3'); TELE = await tl.crearPantalla({ scene, ground, renderer, CIR, NC, H: PL.H, addSeg }); libreTele = tl.librePantalla; if (CINE) MEGA = (await import('./megafonia.js?v=3')).crearMegafonia({ snd, centro: TELE.centro }); } catch (e) { console.error('pantalla', e); } // pantalla gigante de la horquilla
   var APARC = await crearAparcados(scene, AMB.aparcados3d); var ROCAS = null; const M2 = [], libre = (x, z, d) => !onRoad(x, z) && EXTRAS.dSeg(x, z) > d;
   for (let i = 0; i < NC; i++) { const k2 = (i + 1) % NC, tx = CIR[k2 * 2] - CIR[i * 2], tz = CIR[k2 * 2 + 1] - CIR[i * 2 + 1], l = Math.hypot(tx, tz) || 1, nx = -tz / l, nz = tx / l;
     for (const s of [-1, 1]) {
@@ -387,7 +389,7 @@ if (CINE) {
       for (let q = 0; q < 3; q++) { if (hash(i * 7 + q, 501 + s) > 0.42) continue; const d = 5.3 + hash(i * 7 + q, 511 + s) * 13, j = hash(i * 7 + q, 521 + s) * l, x = CIR[i * 2] + nx * d * s + tx / l * j, z = CIR[i * 2 + 1] + nz * d * s + tz / l * j, p = PL.proj(x, z), a = hash(i * 7 + q, 531 + s), tp = a < 0.38 ? 11 : a < 0.66 ? 9 : a < 0.9 ? 10 : 7; if ((p && p.d < 5.4) || !libre(x, z, 1.3) || cercaDeCalle(x, z)) continue; CINE_ARB.push([x, ground(x, z), z, [1.9, 1.7, 1.5, 0, 0.85][tp === 7 ? 0 : tp - 8] * (0.65 + hash(i + q, 541 + s) * 0.7), tp, hash(i, 551 + q) * 6.28]); }
       for (let q = 0; q < 2; q++) { if (hash(i * 3 + q, 301 + s) > 0.40) continue; const d = 8.5 + hash(i * 3 + q, 311 + s) * 42, x = CIR[i * 2] + nx * d * s, z = CIR[i * 2 + 1] + nz * d * s, p = PL.proj(x, z), a = hash(i * 3 + q, 321 + s), tp = especie(x, z, a), alta = ALTURA[tp] > 4; if ((p && p.d < (alta ? 7.5 : 6)) || !libre(x, z, alta ? 4 : 2) || cercaDeCalle(x, z)) continue; CINE_ARB.push([x, ground(x, z), z, ALTURA[tp] * (0.75 + hash(i + q, 331 + s) * 0.7), tp, hash(i, 341 + q) * 6.28]); }
     } }
-  CINE_ARB = CINE_ARB.filter((q) => !limpio(q[0], q[2], 0.8)); M2.splice(0, M2.length, ...M2.filter((q) => !limpio(q[0], q[2], 0.6)));
+  CINE_ARB = CINE_ARB.filter((q) => !limpio(q[0], q[2], 0.8) && libreTele(q[0], q[2], q[3] > 3 ? 3 : 0.5) && libreArco(q[0], q[2], q[3] > 3 ? 2 : 0.5)); M2.splice(0, M2.length, ...M2.filter((q) => !limpio(q[0], q[2], 0.6)));
   { // hierbas de cuneta: brotan en el borde del asfalto, a rachas
     const H = [], casa = []; for (let i = 0; i < NC; i++) { const k2 = (i + 1) % NC, tx = CIR[k2 * 2] - CIR[i * 2], tz = CIR[k2 * 2 + 1] - CIR[i * 2 + 1], l = Math.hypot(tx, tz) || 1; let c = 0; for (const s of [-1, 1]) for (const d of [7.5, 10]) if (EXTRAS.dSeg(CIR[i * 2] - tz / l * d * s, CIR[i * 2 + 1] + tx / l * d * s) < 2.5) c++; casa.push(c / 4); }
     const pueblo = casa.map((_, i) => { let c = 0; for (let q = -10; q <= 10; q++) c += casa[(i + q + NC) % NC]; return c / 21 > 0.3; }); FIRME.pueblo(pueblo); console.log('tramo de pueblo', pueblo.filter(Boolean).length); // entre casas: poca hierba y baja
@@ -799,6 +801,13 @@ function frame(now) {
   if (REAL && !DENTRO && st.phase !== 'ready') cam.rotateZ(-st.steer * Math.min(1, sp / 30) * 0.075); // inclina la cámara en las curvas
   { const spd = $('speed'), sg = spd.getContext('2d'); sg.clearRect(0, 0, spd.width, spd.height); if (st.phase === 'race' && sp > 22) { const W = spd.width, H = spd.height, n = Math.min(40, Math.floor((sp - 22) * 2.4)); for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, r0 = 0.55 + Math.random() * 0.25, l = 0.06 + Math.random() * 0.14 * Math.min(1, (sp - 22) / 14); sg.strokeStyle = `rgba(255,255,255,${0.05 + Math.random() * 0.16})`; sg.lineWidth = 1 + Math.random() * 1.6; sg.beginPath(); sg.moveTo(W / 2 + Math.cos(a) * r0 * W * 0.62, H / 2 + Math.sin(a) * r0 * H * 0.62); sg.lineTo(W / 2 + Math.cos(a) * (r0 + l) * W * 0.62, H / 2 + Math.sin(a) * (r0 + l) * H * 0.62); sg.stroke(); } } }
   if (CINE) COCHE3D.retro(renderer, scene, DENTRO && CAMARA === 'cabina', [LLUVIA]);
+  if (META) META.paso(st.paused ? 0 : dt, cam);
+  if (MEGA && !VISTA) MEGA.paso({ dt, cam, dentro: DENTRO && CAMARA === 'cabina', corre: st.phase === 'race' && !st.paused, carrera: st.phase === 'race', k: st.idx, v: sp, lap: st.lap, id: CFG.id, difer: LIEBRE.dif !== null ? LIEBRE.dif : TIEMPOS.dif, modo: TELE.M.modo, parado: TELE.M.para });
+  if (TELE && !VISTA && st.phase !== 'ready' && st.phase !== 'load') { const cb = DENTRO && CAMARA === 'cabina', gi = gearInfo(sp, st.vx * Math.cos(st.th) + st.vz * Math.sin(st.th), st.fx && st.fx.thr); // la tele: tu coche visto desde fuera
+    TELE.paso({ dt: st.paused ? 0 : dt, ahora: now / 1000, cam, car, cuerpo: COCHE3D.cuerpo, k: st.idx, v: sp, nivel: vivo, corre: st.phase === 'race' && !st.paused, di: snd.di, largo: (carObj && carObj.L) || 4, fuera: [LLUVIA],
+      D: { lista: rank.lista, dif: LIEBRE.dif !== null ? LIEBRE.dif : TIEMPOS.dif, lap: Math.min(st.lap, LAPS), t: Math.max(0, st.time - st.laps.reduce((q, v) => q + v, 0)), col: TIEMPOS.enVivo, mejor: TIEMPOS.mejor, coche: CFG.nombre.toUpperCase(), v: sp, rpm: st.rpm || 0, marcha: gi.gear, x: st.x, z: st.z },
+      visto(c, h) { COCHE3D.camara(false, false); COCHE3D.situa(car); skyDome.position.copy(c.position); skyDome.scale.setScalar(0.3); FLASH.alto.value = h; },
+      repon() { COCHE3D.camara(cb, DENTRO); COCHE3D.situa(car); skyDome.position.copy(cam.position); skyDome.scale.setScalar(1); FLASH.alto.value = renderer.domElement.height; } }); }
   if (CINE && sombraCada <= 1) renderer.shadowMap.autoUpdate = true; else if (CINE) { renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = (frame.nS = (frame.nS || 0) + 1) % sombraCada === 0 || corte0 !== st.camCorte; }
   if (POST) POST.render(scene, cam, dt, corte0 !== st.camCorte || st.phase === 'ready'); else renderer.render(scene, cam); corte0 = st.camCorte;
   const b = best();
@@ -909,5 +918,5 @@ last = performance.now(); requestAnimationFrame(frame);
 window.__ve = (k, v = 0, f = 40) => { st.phase = 'race'; $('listo').hidden = true; st.idx = ((k % NC) + NC) % NC; rescue(); st.t0 = performance.now(); st.vx = Math.cos(st.th) * v; st.vz = Math.sin(st.th) * v; if (esR2()) R2.pon(v); if (FIS) FIS.marcha = [9, 14.4, 20, 26, 33, 99].findIndex((q) => v < q) + 1; let n = last; for (let i = 0; i < f; i++) { n += 16; frame.solo = true; frame(n); } frame.solo = false; st.paused = true; return [st.x | 0, st.z | 0]; };
 window.__piloto = (vm = 24) => { const id = setInterval(() => { if (st.phase !== 'race') return; const v = Math.hypot(st.vx, st.vz), k = (st.idx + 2 + Math.round(v / 6)) % NC, a = Math.atan2(CIR[k * 2 + 1] - st.z, CIR[k * 2] - st.x); let e = a - st.th; e = Math.atan2(Math.sin(e), Math.cos(e)); keys.ArrowRight = e > 0.03; keys.ArrowLeft = e < -0.03; const lim = Math.abs(e) > 0.35 ? 9 : Math.abs(e) > 0.15 ? 15 : vm; keys.ArrowUp = v < lim; keys.ArrowDown = v > lim + 4; }, 16); return id; };
 // lo que choca es lo que se ve: las paredes del Catastro de las casas ya dibujadas se cambian por las de su dibujo (Alberto, 23-12-2026). Va al final para no mover público, piedras ni vallas, que se colocan con las otras
-if (CINE && PUEBLO && NC === 891) try { const { PAREDES: Z } = await import('./paredes-datos.js?v=2'); if (Z.casas === D.b.length) { const fuera = new Set(); for (const [b, L] of Object.entries(Z.quita)) for (const i of L) { const s = CATASTRO.get(b + ',' + i); if (s) fuera.add(s); } for (const [k, l] of SEG) SEG.set(k, l.filter((s) => !fuera.has(s))); let n = 0; for (const p of Z.pon) { let x = p[0], z = p[1]; for (let i = 2; i < p.length; i += 2) { const x1 = x + p[i], z1 = z + p[i + 1]; addSeg([x / 100, z / 100, x1 / 100, z1 / 100]); x = x1; z = z1; n++; } } console.log('paredes', fuera.size, '->', n); } } catch (e) { console.error('paredes', e); }
-window.__juego = { cajaDe, mueve, MONTONES, OCULTAS, CAPA, MANTO, RELIEVE, get PUEBLO() { return PUEBLO; }, MANDO, ajustaCine, FLU, get vivo() { return vivo; }, get px() { return CINE_PX; }, COSAS, raton, LIMPIO, FIRME, RESTOS, ground, TIEMPOS, vert, LRAS, SALPICA, LIEBRE, FIS, COCHE3D, PUBLICO, EXTRAS, cambiaCamara, get camara() { return CAMARA; }, set camara(v) { CAMARA = v; }, keys, gearInfo, snd, POST, CI, sun, LUZ, renderer, cam, CAL, PL, MUROS, natural, THREE, scene, car, fuegos, AMB, SEG, CELL, ck, layout: AMB.layout, st, step, onRoad, ground, NC, CIR, rescue, finish, CARS, ponCoche, reset, empezar };
+if (CINE && PUEBLO && NC === 891) try { const { PAREDES: Z } = await import('./paredes-datos.js?v=3'); if (Z.casas === D.b.length) { const fuera = new Set(); for (const [b, L] of Object.entries(Z.quita)) for (const i of L) { const s = CATASTRO.get(b + ',' + i); if (s) fuera.add(s); } for (const [k, l] of SEG) SEG.set(k, l.filter((s) => !fuera.has(s))); let n = 0; for (const p of Z.pon) { let x = p[0], z = p[1]; for (let i = 2; i < p.length; i += 2) { const x1 = x + p[i], z1 = z + p[i + 1]; addSeg([x / 100, z / 100, x1 / 100, z1 / 100]); x = x1; z = z1; n++; } } console.log('paredes', fuera.size, '->', n); } } catch (e) { console.error('paredes', e); }
+window.__juego = { get TELE() { return TELE; }, get MEGA() { return MEGA; }, get META() { return META; }, snd, cajaDe, mueve, MONTONES, OCULTAS, CAPA, MANTO, RELIEVE, get PUEBLO() { return PUEBLO; }, MANDO, ajustaCine, FLU, get vivo() { return vivo; }, get px() { return CINE_PX; }, COSAS, raton, LIMPIO, FIRME, RESTOS, ground, TIEMPOS, vert, LRAS, SALPICA, LIEBRE, FIS, COCHE3D, PUBLICO, EXTRAS, cambiaCamara, get camara() { return CAMARA; }, set camara(v) { CAMARA = v; }, keys, gearInfo, snd, POST, CI, sun, LUZ, renderer, cam, CAL, PL, MUROS, natural, THREE, scene, car, fuegos, AMB, SEG, CELL, ck, layout: AMB.layout, st, step, onRoad, ground, NC, CIR, rescue, finish, CARS, ponCoche, reset, empezar };

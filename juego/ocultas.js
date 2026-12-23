@@ -1,6 +1,6 @@
 // Casas del pueblo que desde cada tramo del circuito quedan tapadas por el monte o por otras casas: no se mandan dibujar. Se ve igual y la gráfica trabaja menos.
 // Los datos (ocultas-datos.js) se calculan aparte con taller_blender/rendimiento/calcula.js. SI CAMBIAN EL TERRENO, LAS CASAS O EL TRAZADO HAY QUE REHACERLOS.
-import { DATOS } from './ocultas-datos.js?v=3';
+import { DATOS } from './ocultas-datos.js?v=4';
 export const firma = (C) => { let a = 0; for (let i = 0; i < C.length; i++) a = (a * 31 + Math.round(C[i] * 10)) | 0; return a; };
 // huella de las casas: si se cambia alguna y no se rehacen los datos, se dibuja todo (nunca falta una casa)
 export const huella = (objetos) => { let a = 0, n = 0, v = 0; for (const o of objetos) { if (o.userData.mini) continue; const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox; n++; v += g.attributes.position.count; a += Math.round((b.min.x + b.max.x) * 3) + Math.round((b.min.y + b.max.y) * 5) + Math.round((b.min.z + b.max.z) * 7); } return [n, v, a]; };

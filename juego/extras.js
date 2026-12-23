@@ -126,7 +126,7 @@ export function buildExtras({ scene, CIR, NC, ground, hash, SEG, CELL, ck, addSe
   }
   // pancarta sobre el arco de salida (las dos caras)
   let bannerTex = tex(512, 72, (g, w, h) => { g.fillStyle = '#efeae2'; g.fillRect(0, 0, w, h); g.fillStyle = '#a98a5b'; g.fillRect(0, 0, w, 4); g.fillRect(0, h - 4, w, 4); const t = 'SEBASTIÁN GIL ARQUITECTOS'; pixText(g, t, Math.round((w - textW(t, 3)) / 2), 25, 3, '#14130f'); });
-  { const [x0, z0] = P(0), [tx, tz] = tan(0), y = ground(x0, z0) + 6.8; for (const s of [-1, 1]) { const b = board(9.2, 1.3, (user && user.pancartaImg) ? texturaDeImagen(user.pancartaImg, 1024, 145, true) : bannerTex); b.position.set(x0 + tx * 0.5 * s, y, z0 + tz * 0.5 * s); b.lookAt(x0 + tx * 10 * s, y, z0 + tz * 10 * s); scene.add(b); } }
+  if (!(cine && NC === 891)) { const [x0, z0] = P(0), [tx, tz] = tan(0), y = ground(x0, z0) + 6.8; for (const s of [-1, 1]) { const b = board(9.2, 1.3, (user && user.pancartaImg) ? texturaDeImagen(user.pancartaImg, 1024, 145, true) : bannerTex); b.position.set(x0 + tx * 0.5 * s, y, z0 + tz * 0.5 * s); b.lookAt(x0 + tx * 10 * s, y, z0 + tz * 10 * s); scene.add(b); } }
 
   // ---- decoración: balas de paja y pilas de neumáticos en los ápices; banderines en la salida
   const hay = [], tires = [];
@@ -142,7 +142,7 @@ export function buildExtras({ scene, CIR, NC, ground, hash, SEG, CELL, ck, addSe
   });
   if (hay.length) { const g = new THREE.CylinderGeometry(0.85, 0.85, 1.3, REAL ? 28 : 9); g.rotateZ(Math.PI / 2); inst(g, REAL ? pajaMat() : lamb(0xd8b84a), hay.map((o) => [o[0], o[1], o[2], o[3]])); }
   if (tires.length) inst(REAL ? new THREE.TorusGeometry(0.30, 0.115, 14, 32).rotateX(Math.PI / 2).scale(1, 1.05, 1) : new THREE.CylinderGeometry(0.62, 0.62, 0.45, 9), lamb(REAL ? 0x17181a : 0x222222), tires.map((o, n) => [o[0] + (REAL ? (n % 3 - 1) * 0.03 : 0), REAL ? ground(o[0], o[2]) + 0.11 + (n % 3) * 0.225 : o[1], o[2], 0]));
-  { const [x0, z0] = P(0), [tx, tz] = tan(0), cols = [0xd8261c, 0xf4f4f4, 0xffd23f, 0x2a8a3a], fl = [];
+  if (!(cine && NC === 891)) { const [x0, z0] = P(0), [tx, tz] = tan(0), cols = [0xd8261c, 0xf4f4f4, 0xffd23f, 0x2a8a3a], fl = [];
     for (let k = -4.4; k <= 4.4; k += 0.9) for (const d of [-14, 14]) { const px = x0 - tz * k + tx * d, pz = z0 + tx * k + tz * d, y = ground(x0, z0) + 6.2 - Math.abs(k) * 0.04; fl.push([px, y, pz, yaw(tx, tz) + Math.PI / 2, 1, 1, 1]); }
     const tri = new THREE.ConeGeometry(0.34, 0.8, 3); tri.rotateX(Math.PI); inst(tri, new THREE.MeshBasicMaterial({ color: 0xffffff }), fl, fl.map((_, n) => cols[n % 4]));
     for (const d of [-14, 14]) for (const s of [-1, 1]) { const px = x0 - tz * s * 4.6 + tx * d, pz = z0 + tx * s * 4.6 + tz * d, p = new THREE.Mesh(new THREE.BoxGeometry(0.22, 6.4, 0.22), mast); p.position.set(px, ground(px, pz) + 3.2, pz); scene.add(p); } }

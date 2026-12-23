@@ -109,6 +109,36 @@ function suelosDe(grupos, { aLocal, ground, pintada, cerca, villa = () => null }
   return [...lotes.values()].map((l) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(l.p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(l.u, 2)); g.computeVertexNormals(); l.m.name = 'solado'; const m = new THREE.Mesh(g, l.m); m.receiveShadow = true; m.matrixAutoUpdate = false; m.userData.suelo = true; return m; });
 }
 
+// El muro de la placita (entrada.js, W) cruza el eje del circuito: cada punta se iba a su lado y la cara de piedra de los primeros 9 m acababa,
+// suelta y sin grueso, en la acera de enfrente, con el muro de verdad hueco (Alberto, 23-12-2026). Aquí se asienta entero a la izquierda, siguiendo la curva.
+const PLACITA = [[-299, -94.6], [-291, -90.8], [-284, -87.0], [-273, -79.7], [-265.8, -74.6]], CARA = 3.62;
+export function asientaPlacita(raiz, cerca, eje, aLocal, alto, mide) {
+  const O = aLocal(ORIGEN), W = PLACITA.map(([x, y]) => [O[0] + x, O[1] + y * NORTE]), NC = eje.length, v = new THREE.Vector3(), salen = [];
+  const T = W.slice(1).map((b, i) => { const a = W[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]); return { a, L, t: [(b[0] - a[0]) / L, (b[1] - a[1]) / L] }; });
+  const en = (x, y) => { let m = null; T.forEach((q, i) => { const s = (x - q.a[0]) * q.t[0] + (y - q.a[1]) * q.t[1], f = (x - q.a[0]) * q.t[1] - (y - q.a[1]) * q.t[0], g = s < 0 ? -s : s > q.L ? s - q.L : 0; if (g < 0.06 && f > -0.8 && f < 0.2 && (!m || g < m.g)) m = { i, s: Math.max(0, Math.min(q.L, s)), f, g }; }); return m; };
+  const normal = (i) => { const a = eje[(i - 1 + NC) % NC], b = eje[(i + 1) % NC], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; }; // hacia la izquierda (x este, y norte)
+  const pon = (x, y) => { const m = en(x, y), q = T[m.i], u = cerca(q.a[0] + q.t[0] * m.s, q.a[1] + q.t[1] * m.s)[3], i = Math.floor(u) % NC, t = u - Math.floor(u), a = eje[i], b = eje[(i + 1) % NC], n = normal(i), n2 = normal((i + 1) % NC), nx = n[0] + (n2[0] - n[0]) * t, ny = n[1] + (n2[1] - n[1]) * t, l = Math.hypot(nx, ny), d = CARA - m.f; return [a[0] + (b[0] - a[0]) * t + nx / l * d, a[1] + (b[1] - a[1]) * t + ny / l * d]; };
+  for (const q of T) for (let s = 0; s <= q.L; s += 0.5) { const w = cerca(q.a[0] + q.t[0] * s, q.a[1] + q.t[1] * s); mide(w[3], w[4] ? -w[0] : w[0]); } // lo de detrás (árboles, matas) se sigue apartando lo mismo
+  const g = new THREE.Group(); g.userData.fino = true;
+  raiz.traverse((o) => { if (!o.isMesh || o.parent?.userData.modulo !== 'entrada' || Array.isArray(o.material)) return;
+    const G = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, P = G.attributes.position, N = P.count / 3, va = new Uint8Array(N); let k = 0;
+    for (let i = 0; i < N; i++) { const X = []; for (let j = 0; j < 3; j++) { v.fromBufferAttribute(P, i * 3 + j).applyMatrix4(o.matrixWorld); if (!en(v.x, -v.z) || v.y > alto(cerca(v.x, -v.z)[3]) + 2.5) break; X.push(v.clone()); } const K = o.material.map ? null : G.attributes.color, c0 = o.material.color, verde = K ? K.getY(i * 3) > K.getX(i * 3) * 1.08 : !o.material.map && c0 && c0.g > c0.r * 1.08; if (!verde && X.length === 3 && Math.max(X[0].distanceTo(X[1]), X[1].distanceTo(X[2]), X[2].distanceTo(X[0])) > 0.7) { va[i] = 1; k++; } }
+    if (!k) return; const piedra = o.material.name === 'dibujo', AT = Object.entries(G.attributes).filter(([n]) => n !== 'normal'), sale = Object.fromEntries(AT.map(([n]) => [n, []])), queda = new THREE.BufferGeometry();
+    for (let i = 0; i < N; i++) if (va[i]) { const pila = [[0, 1, 2].map((j) => { v.fromBufferAttribute(P, i * 3 + j).applyMatrix4(o.matrixWorld); return AT.map(([n, A]) => (n === 'position' ? [v.x, -v.z, v.y] : Array.from({ length: A.itemSize }, (_, c) => A.getComponent(i * 3 + j, c)))); })], ip = AT.findIndex(([n]) => n === 'position');
+      while (pila.length) { const t = pila.pop(); let m = 0, e = 0; for (let j = 0; j < 3; j++) { const a = t[j][ip], b = t[(j + 1) % 3][ip], h = Math.hypot(a[0] - b[0], a[1] - b[1]); if (h > m) { m = h; e = j; } }
+        if (m > 1.3) { const a = t[e], b = t[(e + 1) % 3], c = t[(e + 2) % 3], w = a.map((A, q) => A.map((x, r) => (x + b[q][r]) / 2)); pila.push([a, w, c], [w, b, c]); continue; }
+        for (const p of t) AT.forEach(([n], q) => { if (n === 'position') { const [x, y] = pon(p[q][0], p[q][1]); sale[n].push(x, y, p[q][2]); } else sale[n].push(...p[q]); }); } }
+    // la testa del arranque, que quedaba abierta: la misma piedra dando la vuelta a la esquina
+    if (piedra) { const F = []; for (let i = 0; i < N && F.length < 2; i++) if (va[i]) { const t = [0, 1, 2].map((j) => { v.fromBufferAttribute(P, i * 3 + j).applyMatrix4(o.matrixWorld); const m = en(v.x, -v.z); return { i: m.i, s: m.s, y: v.y, u: G.attributes.uv.getX(i * 3 + j), v: G.attributes.uv.getY(i * 3 + j) }; }); if (t.every((q) => q.i === 0 || q.s < 0.05)) F.push(t); }
+      if (F.length) { const Q = F.flat(), y0 = Math.min(...Q.map((q) => q.y)), y1 = Math.max(...Q.filter((q) => q.s < 0.5).map((q) => q.y)), [a, b, c] = F[0], D = (b.s - a.s) * (c.y - a.y) - (c.s - a.s) * (b.y - a.y), uv = (s, y) => { const p = ((s - a.s) * (c.y - a.y) - (c.s - a.s) * (y - a.y)) / D, q = ((b.s - a.s) * (y - a.y) - (s - a.s) * (b.y - a.y)) / D; return [a.u + p * (b.u - a.u) + q * (c.u - a.u), a.v + p * (b.v - a.v) + q * (c.v - a.v)]; }, q = T[0], G0 = 0.6, es = (f, y) => ({ position: [...pon(q.a[0] + q.t[0] * 0.01 + q.t[1] * f, q.a[1] + q.t[1] * 0.01 - q.t[0] * f), y], uv: uv(-f, y) });
+        for (const p of [es(-G0, y0), es(0, y0), es(0, y1), es(-G0, y0), es(0, y1), es(-G0, y1)]) for (const [n, A] of AT) sale[n].push(...(p[n] || Array(A.itemSize).fill(1))); } }
+    for (const [n, A] of Object.entries(G.attributes)) { const s = A.itemSize, B = new A.array.constructor((N - k) * 3 * s); let w = 0; for (let i = 0; i < N; i++) if (!va[i]) { B.set(A.array.subarray(i * 3 * s, (i + 1) * 3 * s), w); w += 3 * s; } queda.setAttribute(n, new THREE.BufferAttribute(B, s, A.normalized)); }
+    o.geometry = queda; const h = new THREE.BufferGeometry(); for (const [n, A] of AT) h.setAttribute(n, new THREE.Float32BufferAttribute(sale[n], A.itemSize)); salen.push([h, o.material]);
+  });
+  for (const [h, m] of salen) { const q = new THREE.Mesh(h, m); q.userData.fijo = true; g.add(q); }
+  raiz.add(g); g.updateMatrixWorld(true); return salen.length;
+}
+
 // ---- la calzada, libre. En el mapa las casas nuevas llevan su acera, sus macetas y sus pretiles; el circuito es más ancho que alguna calle.
 // Los muros y fachadas que invaden se empujan enteros (lo hace pueblo.js con `empuja`); lo suelto que siga dentro (contenedores, mesas, árboles,
 // bordillos, pretiles repetidos) se quita con `quita`. Cada malla se separa en piezas: las que comparten vértices.
