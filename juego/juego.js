@@ -826,7 +826,7 @@ if ('ontouchstart' in window || matchMedia('(pointer:coarse)').matches) document
 { // joystick de dirección: el giro es proporcional a lo que se desplaza el dedo; zona muerta en el centro y suave al principio
   const z = $('joy'), base = $('joyb'), pomo = $('joyp'); let id = null;
   const pon = (dx, dy, R) => { const l = Math.hypot(dx, dy), k = l > R ? R / l : 1; pomo.style.transform = `translate(${(dx * k).toFixed(1)}px,${(dy * k).toFixed(1)}px)`; };
-  const mueve = (e) => { const r = base.getBoundingClientRect(), R = r.width * 0.34, dx = e.clientX - r.left - r.width / 2, dy = e.clientY - r.top - r.height / 2, a = Math.max(0, Math.min(1, (Math.abs(dx) / R - 0.1) / 0.9)); touch.x = Math.sign(dx) * a ** 1.35; pon(dx, dy, R); };
+  const mueve = (e) => { const r = base.getBoundingClientRect(), R = r.width * 0.31, dx = e.clientX - r.left - r.width / 2, dy = e.clientY - r.top - r.height / 2, a = Math.max(0, Math.min(1, (Math.abs(dx) / R - 0.06) / 0.94)); touch.x = Math.sign(dx) * a ** 1.2; pon(dx, dy, R); };
   const suelta = (e) => { if (e && e.pointerId !== id) return; id = null; touch.x = 0; z.classList.remove('on'); pomo.style.transform = ''; };
   z.addEventListener('pointerdown', (e) => { if (id !== null) return; id = e.pointerId; z.setPointerCapture(id); z.classList.add('on'); mueve(e); });
   z.addEventListener('pointermove', (e) => { if (e.pointerId === id) mueve(e); });
