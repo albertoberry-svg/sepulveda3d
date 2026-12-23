@@ -1,5 +1,5 @@
 // Monocilíndrico atmosférico de 686 cc: respuesta directa, retención fuerte, caja secuencial y temperatura (en arena blanda se calienta).
-import { desarrollo } from './config.js?v=5';
+import { desarrollo } from './config.js?v=7';
 const RPM = 60 / (2 * Math.PI), lim = (x, a, b) => Math.max(a, Math.min(b, x));
 export function crearMotor(C) {
   const cero = () => ({ marcha: 1, rpm: C.motor.ralenti, turbo: 0, bar: 0, gas: 0, cambio: 0, par: 0, sube: false, baja: false, peta: false, corte: 0, espera: 0, terco: 0, temp: C.motor.temperatura.normal, ventilador: false }), M = cero(), T = C.transmision; let antes = 0;

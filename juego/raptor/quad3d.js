@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from '../../vendor/jsm/GLTFLoader.js';
 import { leeGlb } from '../glb.js?v=3';
 import { COCHE_INV } from '../cine.js?v=17';
-import { CONFIG } from './config.js?v=5';
+import { CONFIG } from './config.js?v=7';
 import { reflejaCristal } from '../rally2/pegatinas.js?v=15';
 const V3 = THREE.Vector3, Q4 = THREE.Quaternion, M4 = THREE.Matrix4, lim = (x, a, b) => Math.max(a, Math.min(b, x));
 const CALCA = { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, alphaTest: 0.02, side: THREE.FrontSide, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
@@ -38,6 +38,10 @@ export async function monta(E, { prepara, comun }) {
   for (const n of MOV) { const g = mv[n] = new THREE.Group(), o = nodo(n); g.position.copy(o.position); if (n.startsWith('mue')) { const lado = n[3], A = nodo('amor' + lado).position; g.userData.q0 = new Q4().setFromUnitVectors(Yv, o.position.clone().sub(A).normalize()); junta(o, g, [], new M4().makeRotationFromQuaternion(g.userData.q0.clone().invert())); } else junta(o, g); cuerpo.add(g); }
   // ruedas y manguetas: la mangueta gira con la dirección pero no rueda
   const rD = junta(nodo('ruedaD'), new THREE.Group()), rT = junta(nodo('ruedaT'), new THREE.Group()), wheels = [[E.XF, -E.VD, rD, 'manguetaI'], [E.XF, E.VD, rD, 'manguetaD'], [E.XR, -E.VT, rT], [E.XR, E.VT, rT]].map(([x, z, r, mg]) => { const piv = new THREE.Group(), spin = new THREE.Group(), v = r.clone(); if (z > 0) v.rotation.y = Math.PI; spin.add(v); piv.add(spin); if (mg) junta(nodo(mg), piv); piv.position.set(x, E.RAD, z); grupo.add(piv); return { piv, spin, front: x > 0, R: E.RAD }; });
+  // ruedas de cada terreno: se bajan la primera vez que se eligen. Las palas tienen sentido de giro, así que las del otro lado van en espejo
+  let juego = 'mixta', otras = null; const originales = wheels.map((w) => w.spin.children[0]);
+  async function calza(tipo) { juego = tipo; if (tipo !== 'mixta' && !otras) otras = leeGlb(L, new URL(`../mat/raptor_ruedas.glb?v=${E.v}`, import.meta.url).href).then((g) => { g.scene.updateMatrixWorld(true); const o = {}; for (const t of ['palas', 'piedra']) o[t] = ['D', 'T'].map((e) => junta(g.scene.getObjectByName(`rueda${e}_${t}`), new THREE.Group())); return o; }).catch((e) => { otras = null; console.warn('ruedas', e); return null; });
+    const R = tipo === 'mixta' ? null : await otras; if (juego !== tipo) return; wheels.forEach((w, i) => { const m = R ? R[tipo][w.front ? 0 : 1].clone() : originales[i]; if (R && i & 1) m.scale.z = -1; w.spin.clear(); w.spin.add(m); }); }
   // pantallas: velocidad, vueltas y marcha, y rumbo con cuentakilómetros
   const lz = (n, w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const m = prepara(Object.assign(new THREE.MeshStandardMaterial({ color: 0, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 1.0, roughness: 0.25 }), { name: 'int_pantalla' })); cuerpo.traverse((o) => { if (o.isMesh && o.material.name === n) o.material = m; }); return { t, g: c.getContext('2d'), w, h, k: '' }; }, PA = lz('pantalla_a', 256, 128), PB = lz('pantalla_b', 256, 128), PC = lz('pantalla_c', 256, 128);
   const LT = '"Avenir Next Condensed", "Arial Narrow", sans-serif', pinta = (p, k, f) => { if (p.k === k) return; p.k = k; const c = p.g; c.fillStyle = '#060b0d'; c.fillRect(0, 0, p.w, p.h); c.textAlign = 'center'; f(c); p.t.needsUpdate = true; };
@@ -76,7 +80,7 @@ export async function monta(E, { prepara, comun }) {
   function articula() { cuerpo.updateMatrix(); inC.copy(cuerpo.matrix).invert(); const dy = wheels.map((w) => hub.copy(w.piv.position).applyMatrix4(inC).y - E.RAD);
     for (const t of TR) { const d = dy[t.i]; for (const q of [t.inf, t.sup]) q.g.rotation.x = q.a0 - Math.atan2(q.y + d - q.p.y, q.z - q.p.z); vb.copy(t.B).sub(t.inf.p).applyAxisAngle(Xx, t.inf.g.rotation.x).add(t.inf.p); estira(t, vb); }
     const m = (dy[2] + dy[3]) / 2, x = E.XR - bp.x, y = E.RAD - bp.y; mv.basculante.rotation.set(Math.atan2(dy[2] - dy[3], 2 * E.VT), 0, Math.atan2(y + m, x) - Math.atan2(y, x), 'ZXY'); vb.copy(TT.B).sub(bp).applyEuler(mv.basculante.rotation).add(bp); estira(TT, vb); }
-  const base = { E, grupo, cuerpo, wheels, piloto, mats, vuelta: 0, ojo: new V3(...E.ojos), jinete: pi, est, mv,
+  const base = { E, grupo, cuerpo, wheels, piloto, mats, vuelta: 0, ojo: new V3(...E.ojos), jinete: pi, est, mv, calza,
     get lodo() { return lodo.value; }, set lodo(v) { lodo.value = v; }, lava() { lodo.value = fango.value = 0; }, salpica() { }, cae(imp) { vsy -= Math.min(2.2, 0.4 + imp * 0.30); }, async firme() { },
     ensucia(dt, campo, v, agua) { const q = campo * Math.min(1, v / 16); lodo.value = lim(lodo.value + dt * (q * 0.30 * (1.15 - lodo.value) - (campo > 0.05 ? 0 : 0.006 + 0.05 * agua * Math.min(1, v / 20))), 0, 1); },
     pon() { return { group: grupo, wheels, cuerpo, parts: {}, L: E.L, W: E.W, cine: true }; },

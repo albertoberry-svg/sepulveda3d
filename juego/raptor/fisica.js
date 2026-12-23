@@ -1,6 +1,6 @@
 // Física del Raptor 700R del Dakar: tracción trasera 4x2 con eje rígido, sin diferencial, piloto que mueve su peso y suspensión de largo recorrido.
-import { CONFIG, velocidadA } from './config.js?v=5';
-import { crearMotor } from './motor.js?v=5';
+import { CONFIG, velocidadA } from './config.js?v=7';
+import { crearMotor } from './motor.js?v=7';
 import { montaSuspension } from './suspension.js?v=1';
 import { crearPiloto } from './piloto.js?v=1';
 import { crearSuelo } from '../raid/superficie.js?v=1';
@@ -10,9 +10,10 @@ import { pisaFirme } from '../firme.js?v=4';
 import { crearFrenos } from './frenos.js?v=1';
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)), RAD = Math.PI / 180;
 export function crearRaptor(f) { // f: el estado que lee el resto del juego (marcha, rpm, derrape…)
-  const C = CONFIG, g = C.chasis; g.masa = g.masaLlena; const M = crearMotor(C), P = crearPiloto(C), W = montaSuspension(C, crearRuedas(C), P), D = crearMasas(C, W), S = crearSuelo(C), SU = { neumaticos: C.neumaticos.suelos }, X = { cfg: C, motor: M, ruedas: W, deposito: D, suelo: S, piloto: P, gas: 0, freno: 0, mano: false, superficie: 'asfalto', ge: 9.81, reparto: [48, 52], derrape: 0, velocidadA: (rpm, marcha) => velocidadA(C, rpm, marcha) * 3.6 };
+  const C = CONFIG, g = C.chasis; g.masa = g.masaLlena; const M = crearMotor(C), P = crearPiloto(C), W = montaSuspension(C, crearRuedas(C), P), D = crearMasas(C, W), S = crearSuelo(C), SU = { neumaticos: { ...C.neumaticos.suelos } }, X = { cfg: C, motor: M, ruedas: W, deposito: D, suelo: S, piloto: P, gas: 0, freno: 0, mano: false, superficie: 'asfalto', ge: 9.81, reparto: [48, 52], derrape: 0, velocidadA: (rpm, marcha) => velocidadA(C, rpm, marcha) * 3.6 };
   let vy0 = null, gef = 9.81, atras = false, sac = 0; const HM = X.frenos = crearFrenos(C);
   X.combustible = (p) => { if (p !== undefined && p !== null) D.pon(p); return C.fuelLoadPercent; };
+  X.terreno = (t) => { const q = C.montajes[t] || C.montajes['']; C.superficiePrueba = C.montajes[t] ? t : ''; X.montaje = q; C.transmision.corona = q.corona; C.neumaticos.delante = q.delante; C.neumaticos.detras = q.detras; SU.neumaticos = { ...C.neumaticos.suelos }; if (q.suelo) SU.neumaticos[t] = { ...SU.neumaticos[t], ...q.suelo }; return q.ruedas; }; X.terreno(C.superficiePrueba);
   X.reinicia = () => { HM.reinicia(); M.reinicia(); W.reinicia(); S.reinicia(); P.reinicia(); D.pon(C.fuelLoadPercent); Object.assign(W.vuelo, { activo: false, t: 0, altura: 0, ultimo: 0, ultimaAltura: 0, golpe: 0, saltos: 0 }); W.dosRuedas = 0; vy0 = null; gef = 9.81; atras = false; sac = 0; X.gas = X.freno = X.derrape = 0; };
   X.pon = (v) => { W.forEach((q) => { q.w = v / C.neumaticos.radio; }); let n = 1; while (n < C.transmision.relaciones.length && velocidadA(C, 7000, n) < v) n++; M.marcha = n; M.rpm = lim(C.motor.corte * v / velocidadA(C, C.motor.corte, n), C.motor.ralenti, C.motor.corte); };
   X.aire = (dt, gas, alto) => { W.vuela(dt, alto); P.paso(dt, 0, 0, 0, 20, 0, true); const n = Math.max(1, Math.ceil(dt / 0.002)), h = dt / n; for (let i = 0; i < n; i++) W.suspension(h, 0, 0, 0.4); M.gas = gas; M.rpm = lim(M.rpm + ((gas ? C.motor.corte : 2800) - M.rpm) * Math.min(1, dt * (gas ? 8 : 2.2)), C.motor.ralenti, C.motor.corte); M.sopla(dt, gas); if (M.peta) f.peta = true; M.peta = false; vy0 = null; gef = 9.81; f.rpm = M.rpm / C.motor.corte; f.turbo = 0; };

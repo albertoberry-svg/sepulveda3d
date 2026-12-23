@@ -3,7 +3,15 @@
 // Unidades: metros, kilos, segundos, Newton. Ángulos en grados.
 export const CONFIG = {
   fuelLoadPercent: 100,           // 0..100: carga de los depósitos
-  superficiePrueba: '',           // '' = la del tramo. 'arena', 'duna' o 'pedregal' fuerza ese suelo
+  superficiePrueba: '',           // '' = la del tramo. 'arena', 'duna' o 'pedregal' fuerza ese suelo. Se cambia con __raptor.terreno('duna'), que monta también sus ruedas
+  // Montaje de cada terreno, como en una asistencia del Dakar: ruedas, presión y corona. «suelo» es lo que esas ruedas mejoran respecto a las mixtas (neumaticos.suelos)
+  montajes: {
+    // dif, goma, nota y truco: lo que se cuenta en la pantalla de elegir. Medido con el mismo conductor: 75 km/h de media a tope en el tramo, 68 en pedregal, 64 en arena y 58 en dunas; entrando despacio en las curvas, 70, 70 y 67
+    '':       { ruedas: 'mixta',  presion: 0.45, corona: 38, delante: 0.98, detras: 1.18, dif: 1, goma: 'mixtas de tacos', nota: 'El suelo real de Sepúlveda. Agarra bien y responde enseguida.', truco: 'Puedes ir a tope.' },
+    arena:    { ruedas: 'palas',  presion: 0.30, corona: 41, delante: 1.06, detras: 1.16, dif: 3, goma: 'palas detrás, lisas delante', nota: 'Si vas despacio se hunde y le cuesta salir. En las curvas se va de lado.', truco: 'Frena antes de la curva y sal con gas. No te pares.', suelo: { muX: 0.98, muY: 0.76, picoX: 0.36, picoY: 18, hunde: 0.80, flota: 9, cava: 0.07 } },
+    duna:     { ruedas: 'palas',  presion: 0.22, corona: 43, delante: 1.05, detras: 1.16, dif: 4, goma: 'palas, casi sin aire', nota: 'Lo más blando: arranca lento, corre menos y el motor se calienta.', truco: 'Gas seguido en las rectas y frena mucho antes de cada curva.', suelo: { muX: 0.92, muY: 0.68, picoX: 0.42, picoY: 21, hunde: 1.0, flota: 11, cava: 0.10 } },
+    pedregal: { ruedas: 'piedra', presion: 0.65, corona: 39, delante: 1.00, detras: 1.17, dif: 2, goma: 'reforzadas, a más presión', nota: 'Corre casi como en el tramo, pero resbala si entras fuerte.', truco: 'Suelta gas un poco antes de girar.', suelo: { muX: 0.97, muY: 0.86, rodadura: 0.040 } },
+  },
   neumaticos: {                   // 22 x 7-10 delante y 22 x 10-9 detrás, seis lonas y mousse (no pinchan). Taco de desierto: en asfalto agarra menos que un coche
     radio: 0.279,                 // 22 pulgadas. Con 0.267 son de 21: gana salida y pierde punta
     inercia: 0.30, sensibilidadCarga: 0.04,
