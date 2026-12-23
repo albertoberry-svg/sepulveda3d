@@ -4,6 +4,7 @@ import { MAT } from './ligero.js?v=2';
 import { rasanteReal, crearPuente, bajoTablero, TRAMO } from './puente.js?v=2';
 import { DESDE, FACHADA } from './aceras.js?v=1';
 
+const MACHONES = [[-139.13, 43.93, 0.08, 0.5, 0.62, -0.7, 2.12]];
 const PLANO = 4.2;   // semiancho a nivel: 3,7 de asfalto + 0,2 de arcén + 0,3 de muro
 const ASFALTO = 3.7, BORDE = 3.9, EJE_MURO = 4.05, ALTO = 1.0, GRUESO = 0.3;
 const MEDIR = 5.4;   // distancia al eje a la que se mide el desnivel
@@ -114,6 +115,7 @@ export function crearPlataforma(natural, CIR, NC) {
       limpia(false, 20); limpia(true, 24); // sin huecos ni vallas de menos de 20 m
       for (let i = 0; i < NM; i++) { const t = defensa(i / 4, lado); if (t === 'pueblo') { if (w[i] && (i < 600 * 4 || i >= 790 * 4)) muro[i] = true; } else { w[i] = t === 'muro' || t === 'valla' || (t === 'campo' && campo[i]); muro[i] = t === 'muro'; } }
     }
+    if (NC === 891 && lado < 0) for (let i = 776.25 * 4; i < 781.75 * 4; i++) w[i] = muro[i] = true; // antes del molino: el pretil del mapa era hueco; aquí sigue el muro macizo
     for (const Z of ZONAS) if (Z.lado === lado) for (let i = Math.round(Z.U[0] * 4); i < Z.U[1] * 4; i++) w[i] = muro[i] = !!Z.pretil && i >= Z.pretil[0] * 4 && i < Z.pretil[1] * 4;
     if (NC === 891) for (let i = 600 * 4; i < 790 * 4; i++) if (w[i] && !muro[i]) { w[i] = false; if (i % 2 === 0 && !(PUENTE && i >= TRAMO[0] * 4 && i < TRAMO[1] * 4)) CONOS.push([M[i].x + M[i].nx * 4.35 * lado, M[i].z + M[i].nz * 4.35 * lado]); } // casco antiguo: conos en vez de quitamiedos (Alberto, 23-12-2026)
     MURO[lado] = { w, muro, baja: f.map((d) => d < 0) };
@@ -251,14 +253,17 @@ export function crearPlataforma(natural, CIR, NC) {
       for (const [S, si, d] of [[A, tapaA, 1], [B, tapaB, -1]]) if (si) { const t = S.t - CAN; cara(P3(q(S, g * d), S.b), P3(q(S, -g * d), S.b), P3(q(S, -g * d), t), P3(q(S, g * d), t), 0.05, 0.19, v(S.b, S), v(t, S)); copa(P3(q(S, e * d), t), P3(q(S, -e * d), t), P3(q(S, -e * d), S.t), P3(q(S, e * d), S.t), 0.05, 0.2, 0, 0.3); } };
     const vallas = [];
     for (const lado of [1, -1]) {
-      const { w, muro, baja } = MURO[lado]; let acc = 0; const clase = (k) => (w[k] ? (muro[k] ? 2 : 1) : 0);
+      const { w, muro, baja } = MURO[lado]; let acc = 0; const pto = (m, o) => [m.x + m.nx * o * lado, m.z + m.nz * o * lado], medio = (i) => { const p = pto(M[i], EJE_MURO), q = pto(M[(i + 1) % NM], EJE_MURO); return [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; };
+      // hay: tramos que de verdad se levantan (sin invadir la calzada en cruces y horquillas ni meterse en un edificio). Con esto se sabe dónde acaba cada muro y se cierra su testa; los huecos sueltos de medio metro o un metro se rellenan
+      const hay = new Uint8Array(NM), casa = new Uint8Array(NM); for (let i = 0; i < NM; i++) { const j = (i + 1) % NM, a = M[i]; if (!w[i] || !w[j] || (PUENTE && i >= TRAMO[0] * 4 && i < TRAMO[1] * 4)) continue; const [cx, cz] = medio(i), p = proj(cx, cz);
+        if (p && p.d < BORDE - (GRAVA && lado < 0 && a.i >= 750 && a.i < 757 ? 0.75 : 0.05)) continue; /* en el vértice de la horquilla los tramos se apelotonan, pero el muro no se corta */ const i1 = pto(a, EJE_MURO - GRUESO / 2), i2 = pto(M[j], EJE_MURO - GRUESO / 2); if (Math.hypot(i2[0] - i1[0], i2[1] - i1[1]) > 4) continue; if (!(GRAVA && lado < 0 && a.i >= 752 && a.i < 757) && !libre(cx, cz)) { casa[i] = 1; continue; } hay[i] = 1; }
+      for (let i = 0; i < NM; i++) if (casa[i] && muro[i] && hay[(i + NM - 1) % NM]) { let n = 1; while (n < 3 && casa[(i + n) % NM]) n++; if (hay[(i + n) % NM] && muro[(i + n) % NM]) for (let q = 0; q < n; q++) hay[(i + q) % NM] = 1; }
+      const clase = (k) => (hay[k] ? (muro[k] ? 2 : 1) : 0);
       for (let i = 0; i < NM; i++) {
         const j = (i + 1) % NM, a = M[i], b = M[j];
         if (!w[i] || !w[j] || (PUENTE && i >= TRAMO[0] * 4 && i < TRAMO[1] * 4)) continue;
         const pt = (m, o) => [m.x + m.nx * o * lado, m.z + m.nz * o * lado];
-        // no invadir la calzada (cruces y horquillas) ni meterse en un edificio
-        const [cx, cz] = [(pt(a, EJE_MURO)[0] + pt(b, EJE_MURO)[0]) / 2, (pt(a, EJE_MURO)[1] + pt(b, EJE_MURO)[1]) / 2], p = proj(cx, cz);
-        if ((p && p.d < BORDE - (GRAVA && lado < 0 && a.i >= 750 && a.i < 757 ? 0.75 : 0.05)) || (!(GRAVA && lado < 0 && a.i >= 752 && a.i < 757) && !libre(cx, cz))) continue; /* en el vértice de la horquilla los tramos se apelotonan, pero el muro no se corta */
+        if (!hay[i]) continue; const [cx, cz] = medio(i);
         const i1 = pt(a, EJE_MURO - GRUESO / 2), i2 = pt(b, EJE_MURO - GRUESO / 2), e1 = pt(a, EJE_MURO + GRUESO / 2), e2 = pt(b, EJE_MURO + GRUESO / 2);
         const largo = Math.hypot(i2[0] - i1[0], i2[1] - i1[1]); if (largo > 4) continue;
         const base = (m) => Math.min(m.h, natural(m.x + m.nx * 4.6 * lado, m.z + m.nz * 4.6 * lado)) - 0.5 - (GRAVA && lado < 0 && m.i > 741 && m.i < 757 ? 7.5 : 0); /* el muro de contención baja hasta el aparcamiento */
@@ -272,10 +277,12 @@ export function crearPlataforma(natural, CIR, NC) {
           addSeg([i1[0], i1[1], i2[0], i2[1], { h: a.h, baja: baja[i], x: cx, z: cz, valla: true }]); lista.push([cx, cz, lado]); vallas.push([i, lado]); continue;
         }
         if (VILLA && lado === 1 && j <= VILLA[0] * 4 && j > 2500) arranque = j; if (VIOL && lado === -1 && !vuelve && i >= VIOL[1] * 4 - 1 && i < VIOL[1] * 4 + 12) vuelve = i;
-        const sec = (m, y) => ({ p: pt(m, EJE_MURO), n: [m.nx * lado, m.nz * lado], t: m.h + ALTO, b: y }); pieza(sec(a, ya), sec(b, yb), u0, u1, clase((i + NM - 1) % NM) !== 2, clase(j) !== 2 || clase((j + 1) % NM) === 0);
+        const sec = (m, y) => ({ p: pt(m, EJE_MURO), n: [m.nx * lado, m.nz * lado], t: m.h + ALTO, b: y }); pieza(sec(a, ya), sec(b, yb), u0, u1, clase((i + NM - 1) % NM) !== 2, clase(j) !== 2);
         addSeg([i1[0], i1[1], i2[0], i2[1], { h: a.h, baja: baja[i], x: cx, z: cz }]); lista.push([cx, cz, lado]);
       }
     }
+    // machones macizos que cierran la testa de un muro del mapa que acababa hueco: [x, z, rumbo, largo, ancho, base, alto]
+    if (NC === 891) for (const [x, z, a, l, g, y0, y1] of MACHONES) { const caja = (f, vu, b, t, u) => { const c = Math.cos(a), s = Math.sin(a), q = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [x + c * i * (l / 2 + vu) - s * j * (g / 2 + vu), z + s * i * (l / 2 + vu) + c * j * (g / 2 + vu)]); for (let k = 0; k < 4; k++) f(P3(q[(k + 1) % 4], b), P3(q[k], b), P3(q[k], t), P3(q[(k + 1) % 4], t), 0.02, 0.02 + u, 0, Math.min(0.9, (t - b) / 1.1)); f(P3(q[3], t), P3(q[2], t), P3(q[1], t), P3(q[0], t), 0.05, 0.05 + u, 0.3, 0.9); f(P3(q[0], b), P3(q[1], b), P3(q[2], b), P3(q[3], b), 0.05, 0.05 + u, 0.3, 0.9); }; const h = proj(x, z).h; caja(cara, 0, h + y0, h + y1 - 0.12, 0.2); { const c = Math.cos(a), t = Math.sin(a), q = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [x + c * i * l / 2 - t * j * g / 2, z + t * i * l / 2 + c * j * g / 2]); for (let k = 0; k < 4; k++) addSeg([...q[k], ...q[(k + 1) % 4]]); } caja(copa, 0.05, h + y1 - 0.12, h + y1, 0.25); }
     if (VILLA) { // el muro de la carretera sigue hasta el pretil del mirador, sin hueco, bordeando la acera; el pretil también para el coche
       const m = M[arranque || Math.round(VILLA[0] * 4)], a = [m.x + m.nx * EJE_MURO, m.z + m.nz * EJE_MURO], fin = [15.84, 21.0], c1 = [a[0] + m.nz * 1.6 + m.nx * 1.2, a[1] - m.nx * 1.6 + m.nz * 1.2], c2 = [fin[0] - 0.6, fin[1] - 3.2], N = 10, B = (t) => [0, 1].map((k) => a[k] * (1 - t) ** 3 + 3 * c1[k] * t * (1 - t) ** 2 + 3 * c2[k] * t * t * (1 - t) + fin[k] * t ** 3), y0 = m.h + ALTO, y1 = MIRADOR, L = [];
       for (let i = 0; i <= N; i++) { const p = B(i / N), q = B(Math.min(1, i / N + 0.02)), o = B(Math.max(0, i / N - 0.02)), l = Math.hypot(q[0] - o[0], q[1] - o[1]), n = [-(q[1] - o[1]) / l, (q[0] - o[0]) / l], t = y0 + (y1 - y0) * i / N; L.push({ p, n, t, b: Math.min(t - 1, natural(p[0] + n[0] * 0.7, p[1] + n[1] * 0.7)) - 0.6 }); }

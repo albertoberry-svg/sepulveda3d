@@ -2,45 +2,47 @@
 import * as THREE from 'three';
 import { pixText, textW } from './font.js?v=54';
 import { buildExtras } from './extras.js?v=76';
-import { crearPlataforma } from './plataforma.js?v=78';
-import { rank } from './ranking.js?v=71';
-import { crearFX } from './fx.js?v=65';
+import { crearPlataforma } from './plataforma.js?v=79';
+import { rank } from './ranking.js?v=72';
+import { crearFX } from './fx.js?v=68';
 import { crearFuegos } from './fuegos.js?v=54';
 import { crearSonido } from './sound.js?v=55';
 import { CARS, STAT_NAMES, buildCar } from './cars.js?v=77';
 import { REAL, lamb, filtros } from './estilo.js?v=54';
 import { buildAmbiente } from './ambiente.js?v=96';
+import { cajaDe, mueve } from './choque.js?v=1';
 import { LIGERO, CAIDA, apunta, sueltaMallas, encoge } from './ligero.js?v=2';
 import { crearCalidad, NOMBRE, ORDEN, AJUSTES, QUITA, PERDIDA, apuntaPerdida } from './calidad.js?v=14';
 import * as CI from './cine.js?v=17';
-import * as MA from './materiales.js?v=33';
+import * as MA from './materiales.js?v=35';
 import * as BO from './bosque.js?v=16';
 import { crearMando } from './mando.js?v=4';
-import { crearFisica } from './fisica.js?v=82';
-import { crearSonidoCine } from './sonido.js?v=16';
+import { crearFisica } from './fisica.js?v=94';
+import { crearSonidoCine } from './sonido.js?v=18';
 import { crearPublico, FLASH } from './publico.js?v=18';
-import { crearSalpica, HUELLA } from './salpica.js?v=36';
+import { crearSalpica, HUELLA } from './salpica.js?v=39';
 import { crearCosas } from './cosas.js?v=2';
-import { crearRestos } from './restos.js?v=2';
+import { crearRestos } from './restos.js?v=3';
 import { crearHud } from './hud.js?v=11';
 import { crearTiempos, MORADO, VERDE } from './tiempos.js?v=3';
-import { crearRally2 } from './rally2/fisica.js?v=82';
+import { crearRally2 } from './rally2/fisica.js?v=94';
 import { crearTelemetria } from './rally2/telemetria.js?v=7';
-import { crearSierra } from './sierra/fisica.js?v=80';
+import { crearSierra } from './sierra/fisica.js?v=92';
 import { crearTelemetria as telemetriaSierra } from './sierra/telemetria.js?v=5';
-import { crearMini } from './mini/fisica.js?v=61';
+import { crearMini } from './mini/fisica.js?v=73';
 import { crearTelemetria as telemetriaMini } from './mini/telemetria.js?v=4';
-import { crearRaid } from './raid/fisica.js?v=49';
+import { crearRaid } from './raid/fisica.js?v=61';
 import { crearTelemetria as telemetriaRaid } from './raid/telemetria.js?v=3';
-import { crearRaptor } from './raptor/fisica.js?v=37';
+import { crearRaptor } from './raptor/fisica.js?v=49';
 import { crearTelemetria as telemetriaRaptor } from './raptor/telemetria.js?v=3';
 import { ponPintadas } from './pintadas.js?v=6';
-import { crearRally1 } from './yaris/fisica.js?v=80';
+import { crearRally1 } from './yaris/fisica.js?v=92';
 import { crearTelemetria as telemetriaYaris } from './yaris/telemetria.js?v=5';
-import { crearFirme } from './firme.js?v=4';
+import { crearFirme, altoManto, altoMonton, MANTO, RELIEVE, MONTONES } from './firme.js?v=6';
+import { crearManto } from './manto.js?v=3';
 import { crearLiebre } from './liebre.js?v=3';
 import { crearRocas } from './rocas.js?v=5';
-import { CADA as COCHES_CADA, cargaCoche, crearAparcados } from './coche3d.js?v=75';
+import { CADA as COCHES_CADA, cargaCoche, crearAparcados } from './coche3d.js?v=76';
 document.body.classList.add(REAL ? 'real' : 'pixel');
 
 const $ = (id) => document.getElementById(id);
@@ -97,7 +99,7 @@ g.lineCap = g.lineJoin = 'round';
   if (c <= 2) stroke(m, pts, WID[c] + 1, '#fff', SM);
 });
 const CIR = D.c; const NC = CIR.length / 2;
-const PL = crearPlataforma(natural, CIR, NC); ground = PL.ground;
+const PL = crearPlataforma(natural, CIR, NC); ground = (x, z) => MANTO.t === 'duna' ? PL.ground(x, z) + altoMonton(PL.proj(x, z)) : PL.ground(x, z); // en dunas, los montones de arena levantan el suelo
 stroke(g, CIR, 6.5, '#707078', S);
 g.setLineDash([2.2 * S, 2.2 * S]); stroke(g, CIR, 0.35, '#f2e9c9', S); g.setLineDash([]);
 { // línea de salida a cuadros
@@ -180,6 +182,7 @@ const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; 
     const m = new THREE.Mesh(g, mat); m.receiveShadow = true; scene.add(m); suelos.push(m);
   });
 }
+let CAPA = null; // arena, dunas o pedregal sobre la carretera (solo con el quad)
 if (REAL) { // asfalto del circuito: malla en cinta con textura propia (nítida a cualquier distancia)
   const ac = document.createElement('canvas'); ac.width = 256; ac.height = 512; const ag = ac.getContext('2d');
   ag.fillStyle = '#4a4b50'; ag.fillRect(0, 0, 256, 512);
@@ -194,20 +197,20 @@ if (REAL) { // asfalto del circuito: malla en cinta con textura propia (nítida 
     for (const sd of [-1, 1]) { const px = x + nx * RW * sd, pz = z + nz * RW * sd; pos.push(px, PL.H[k] + 0.07, pz); uv.push(sd < 0 ? 0 : 1, acc / 7); }
     if (i < NC) { const q = i * 2; ix.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); } }
   const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); rg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); rg.setIndex(ix); rg.computeVertexNormals();
-  const rm = new THREE.Mesh(rg, CINE ? MA.matCalzada() : new THREE.MeshStandardMaterial({ map: at, roughness: 0.88, metalness: 0, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, side: THREE.DoubleSide })); rm.receiveShadow = true; scene.add(rm);
+  const rm = new THREE.Mesh(rg, CINE ? MA.matCalzada() : new THREE.MeshStandardMaterial({ map: at, roughness: 0.88, metalness: 0, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, side: THREE.DoubleSide })); rm.receiveShadow = true; scene.add(rm); if (CINE) CAPA = crearManto(scene, rm, CIR, NC, PL.H, RW, LIGERO || Q.detalle === 0);
 }
 PL.arcen(scene, CINE ? MA.matArcen() : undefined); PL.acera(scene, CINE ? MA.matSolado : undefined);
 await window.__carga?.(34, 'Construyendo Sepúlveda');
 // los edificios de la web se cargan si el nivel gráfico los usa; si fallan, quedan las cajas de siempre
 let PUEBLO = null, VIOLETA = null; const viol = REAL && NC === 891 ? await import('./violeta.js?v=1') : null; if (viol) try { VIOLETA = await viol.cargaVioleta(); } catch (e) { console.error('violeta', e); } // si no llega, queda la fachada de siempre
-if (REAL && !/sinpueblo/.test(location.search)) { try { const t0 = performance.now(); PUEBLO = await (await import('./pueblo.js?v=19')).crearPueblo({ scene, ground, pl: PL, pintada: PL.pintada(HALF, 5, 4), CIR, NC, casas: D.b, fino: CINE ? Q.fino : 26, sin: VIOLETA ? [viol.RC] : [] }); window.__pueblo = { ...PUEBLO.stats, ms: Math.round(performance.now() - t0) }; } catch (e) { console.error('pueblo', e); } }
+if (REAL && !/sinpueblo/.test(location.search)) { try { const t0 = performance.now(); PUEBLO = await (await import('./pueblo.js?v=20')).crearPueblo({ scene, ground, pl: PL, pintada: PL.pintada(HALF, 5, 4), CIR, NC, casas: D.b, fino: CINE ? Q.fino : 26, sin: VIOLETA ? [viol.RC] : [] }); window.__pueblo = { ...PUEBLO.stats, ms: Math.round(performance.now() - t0) }; } catch (e) { console.error('pueblo', e); } }
 if (CINE && PUEBLO) PUEBLO.objetos.forEach((o) => { if (o.material.isMeshLambertMaterial) o.material = /^casa-/.test(o.material.name) ? MA.matCasa(o.material.name.slice(5)) : o.material.name === 'solado' ? MA.matSolado(o.material) : MA.matEdificio(o.material); });
 if (CINE && PUEBLO) PUEBLO.objetos = MA.fundeEdificios(scene, PUEBLO.objetos);
 const OCULTAS = CINE && PUEBLO && NC === 891 && !/todo=1/.test(location.search) ? (await import('./ocultas.js?v=2')).crearOcultas(PUEBLO.objetos, CIR, NC, ground) : null;
 const MINIS = CINE && PUEBLO ? PUEBLO.objetos.filter((m) => m.userData.mini) : []; // carpintería menuda: solo se dibuja de cerca
 const RESERVA = []; // cajas sencillas de las casas que dibuja PUEBLO: se ven si hay que quitarlo
 // edificios (una sola malla con colores por vértice) + segmentos para colisiones
-const SEG = new Map(), CELL = 16, ck = (i, j) => i * 4096 + j;
+const CATASTRO = new Map(), SEG = new Map(), CELL = 16, ck = (i, j) => i * 4096 + j;
 function addSeg(s) {
   const [ax, az, bx, bz] = s, i0 = Math.floor((Math.min(ax, bx) + HALF) / CELL), i1 = Math.floor((Math.max(ax, bx) + HALF) / CELL), j0 = Math.floor((Math.min(az, bz) + HALF) / CELL), j1 = Math.floor((Math.max(az, bz) + HALF) / CELL);
   for (let ii = i0; ii <= i1; ii++) for (let jj = j0; jj <= j1; jj++) { const k = ck(ii, jj); (SEG.get(k) || SEG.set(k, []).get(k)).push(s); }
@@ -255,7 +258,7 @@ function addSeg(s) {
         for (let i = 0; i < bp.length; i += 3) { P.push(bp[i], bp[i + 1], bp[i + 2]); Nn.push(bn[i], bn[i + 1], bn[i + 2]); Cc.push(sc.r, sc.g, sc.b); Uv.push(0.03, 0.03); } bg.dispose(); }
     }
     for (let i = 0; i < pts.length; i++) { // segmentos del perímetro
-      const a = pts[i], c = pts[(i + 1) % pts.length]; addSeg([a[0], a[1], c[0], c[1]]);
+      const a = pts[i], c = pts[(i + 1) % pts.length], s = [a[0], a[1], c[0], c[1]]; addSeg(s); if (deReserva) CATASTRO.set(bi + ',' + i, s);
     }
   });
   if (enReserva) [P, Nn, Cc, Uv, RP, RN, RC, RU, ...otra] = [...otra, P, Nn, Cc, Uv, RP, RN, RC, RU];
@@ -298,21 +301,27 @@ const cercaDeCalle = (() => { // cualquier calle o camino dibujado (también pis
 // coche
 await window.__carga?.(52, 'Preparando el coche');
 const TIEMPOS = crearTiempos(NC);
-const FIRME = CINE ? crearFirme(CIR, NC, PL.proj) : null; const HUD = CINE ? crearHud(LAPS, NC, CIR) : null, LIEBRE = crearLiebre(scene, CINE), RESTOS = CINE ? crearRestos(scene, ground, (x, z) => onRoad(x, z)) : null, SALPICA = CINE ? crearSalpica(scene, PL.proj, 3.7, (q) => { if (q > 0.45) COCHE3D.salpica(q); }, (x, z) => onRoad(x, z), RESTOS) : null, COCHE3D = CINE ? await cargaCoche((() => { try { return localStorage.getItem('sep3d_juego_coche'); } catch (e) { return null; } })() || 'utilitario') : null, FIS = CINE ? crearFisica() : null, SIMS = CINE ? { utilitario: crearRally2(FIS), sierra: crearSierra(FIS), yaris: crearRally1(FIS), mini: crearMini(FIS), raid: crearRaid(FIS), raptor: crearRaptor(FIS) } : {}, TELES = CINE ? { utilitario: crearTelemetria(SIMS.utilitario), sierra: telemetriaSierra(SIMS.sierra), yaris: telemetriaYaris(SIMS.yaris), mini: telemetriaMini(SIMS.mini, FIS), raid: telemetriaRaid(SIMS.raid), raptor: telemetriaRaptor(SIMS.raptor) } : {}; let R2 = null, TELEM = null, oido = null; // física y telemetría del coche elegido
+const FIRME = CINE ? crearFirme(CIR, NC, PL.proj) : null; const HUD = CINE ? crearHud(LAPS, NC, CIR) : null, LIEBRE = crearLiebre(scene, CINE), RESTOS = CINE ? crearRestos(scene, ground, (x, z) => onRoad(x, z), (x, z) => (MANTO.t ? altoManto(PL.proj(x, z)) : 0)) : null, SALPICA = CINE ? crearSalpica(scene, PL.proj, 3.7, (q) => { if (q > 0.45) COCHE3D.salpica(q); }, (x, z) => onRoad(x, z), RESTOS) : null, COCHE3D = CINE ? await cargaCoche((() => { try { return localStorage.getItem('sep3d_juego_coche'); } catch (e) { return null; } })() || 'utilitario') : null, FIS = CINE ? crearFisica() : null, SIMS = CINE ? { utilitario: crearRally2(FIS), sierra: crearSierra(FIS), yaris: crearRally1(FIS), mini: crearMini(FIS), raid: crearRaid(FIS), raptor: crearRaptor(FIS) } : {}, TELES = CINE ? { utilitario: crearTelemetria(SIMS.utilitario), sierra: telemetriaSierra(SIMS.sierra), yaris: telemetriaYaris(SIMS.yaris), mini: telemetriaMini(SIMS.mini, FIS), raid: telemetriaRaid(SIMS.raid), raptor: telemetriaRaptor(SIMS.raptor) } : {}; let R2 = null, TELEM = null, oido = null; // física y telemetría del coche elegido
 const esR2 = () => !!R2; // cada coche de Cine lleva su propia física: carpetas rally2/ (i20 N) y sierra/
 if (CINE) { const ri = FIS.reinicia; FIS.reinicia = () => { ri(); Object.values(SIMS).forEach((s) => s.reinicia()); }; window.__rally2 = SIMS.utilitario; window.__sierra = SIMS.sierra; window.__yaris = SIMS.yaris; window.__mini = SIMS.mini; window.__raid = SIMS.raid; window.__raptor = SIMS.raptor; Object.assign(CARS.find((q) => q.id === 'raptor'), { desc: 'Monocilíndrico de 62 CV, tracción trasera y 28 cm de suspensión. El piloto mueve su peso para no volcar. Tecla F: telemetría.' }); try { SIMS.raptor.combustible(localStorage.getItem('sep3d_juego_combustible') ?? undefined); } catch (e) { /* sin almacenamiento */ } Object.assign(CARS.find((q) => q.id === 'raid'), { desc: '1.8 turbo de 390 CV, 4x4 35/65 y 32 cm de suspensión. Pesa más cuanto más combustible lleva. Tecla F: telemetría.' }); try { SIMS.raid.modo(localStorage.getItem('sep3d_juego_firme_raid')); SIMS.raid.combustible(localStorage.getItem('sep3d_juego_combustible') ?? undefined); } catch (e) { /* sin almacenamiento */ } Object.assign(CARS.find((q) => q.id === 'mini'), { desc: '95 CV, 650 kg y tracción delantera. Gas y freno a la vez en la curva: frenada con el pie izquierdo, la zaga gira sola. Tecla F: telemetría.' }); try { SIMS.mini.modo(localStorage.getItem('sep3d_juego_firme_mini')); } catch (e) { /* sin almacenamiento */ } { const c = CARS.find((q) => q.id === 'yaris'), Y = SIMS.yaris; Object.assign(c, { desc: '1.6 turbo de 380 CV con anti-lag, 4x4 sin diferencial central y hasta 540 kg de carga. En las horquillas, freno de mano. Tecla F: telemetría.' }); try { Y.modo(localStorage.getItem('sep3d_juego_firme')); } catch (e) { /* sin almacenamiento */ } } Object.assign(CARS.find((c) => c.id === 'sierra'), { desc: SIMS.sierra.cfg.isSapphire4x4Version ? 'Evolución 4x4 de 1990. 315 CV y 66 % del par atrás. Tecla F: telemetría.' : 'Grupo A de 1987: 315 CV al eje trasero, turbo y 1.120 kg. Dosifica el gas. Tecla F: telemetría.' }); Object.assign(CARS.find((c) => c.id === 'utilitario'), { nombre: 'HYUNDAI i20 N', desc: '290 CV, tracción total y cinco marchas. Tecla F: telemetría.', stats: [5, 5, 4, 3] }); }
 if (!CINE) CARS.splice(CARS.findIndex((q) => q.id === 'raptor'), 1); // con gráficos clásicos no hay modelo de quad
 const car = new THREE.Group(); let carObj = null, CFG = CARS.find((c) => c.id === (() => { try { return localStorage.getItem('sep3d_juego_coche'); } catch (e) { return null; } })()) || CARS[0];
 // tierra o asfalto (coches que lo admiten): altura, recorrido, discos, ruedas y agarre; cada preajuste guarda sus propios récords
 function ponFirme() { if (CINE && R2 && R2.modo) COCHE3D.firme(R2.modo() !== 'TARMAC', R2.ajuste.altura, R2.modo() === 'SNOW_ICE_STUDS').catch((e) => console.error('firme', e)); }
-async function cambiaFirme() { if (!R2 || !R2.modo || st.phase !== 'ready') return; { const l = R2.modos || ['TARMAC', 'GRAVEL']; R2.modo(l[(l.indexOf(R2.modo()) + 1) % l.length]); } try { localStorage.setItem('sep3d_juego_firme' + ({ mini: '_mini', raid: '_raid' }[CFG.id] || ''), R2.modo()); } catch (e) { /* sin almacenamiento */ } ponFirme(); pintaListo(); await rank.usa(CFG.id, clas()); pintaListo(); }
+async function cambiaFirme() { if (!R2 || !R2.modo || st.phase !== 'ready') return; { const l = R2.modos || ['TARMAC', 'GRAVEL']; R2.modo(l[(l.indexOf(R2.modo()) + 1) % l.length]); } try { localStorage.setItem('sep3d_juego_firme' + ({ mini: '_mini', raid: '_raid' }[CFG.id] || ''), R2.modo()); } catch (e) { /* sin almacenamiento */ } ponFirme(); pintaListo(); await rank.usa(CFG.id, clasR()); pintaListo(); }
 // Grand Raid: carga de combustible (B) y terreno de prueba (T). Con un terreno forzado el tiempo va a una clasificación aparte
+const ETIQ = [['TRAMO', '#4b545b', '#fff'], ['ARENA', '#d9b26a', '#221a0c'], ['DUNAS', '#e07b1f', '#fff'], ['PEDREGAL', '#a39c90', '#1b1916']]; // etiqueta de cada terreno en la tabla de récords del quad
+const etiq = (r) => { if (!conTerr()) return ''; const e = ETIQ[r.c || 0] || ETIQ[0]; return `<span class="etq" style="background:${e[1]};color:${e[2]}">${e[0]}</span>`; }, clasR = () => base(); // cada coche reúne todos los terrenos en una tabla; la liebre y los parciales siguen siendo de cada terreno
 const TERR = [['', 'EL DEL TRAMO'], ['arena', 'ARENA BLANDA'], ['duna', 'DUNAS'], ['pedregal', 'PEDREGAL']];
 function cambiaComb() { if (!R2 || !R2.combustible || st.phase !== 'ready') return; const p = R2.combustible(), n = p > 75 ? 75 : p > 50 ? 50 : p > 25 ? 25 : p > 0 ? 0 : 100; R2.combustible(n); try { localStorage.setItem('sep3d_juego_combustible', n); } catch (e) { /* sin almacenamiento */ } pintaListo(); }
-async function cambiaTerreno() { if (!R2 || !R2.combustible || st.phase !== 'ready') return; const i = TERR.findIndex((q) => q[0] === R2.cfg.superficiePrueba); const tn = TERR[(i + 1) % TERR.length][0]; if (R2.terreno) COCHE3D.calza?.(R2.terreno(tn)); else R2.cfg.superficiePrueba = tn; pintaListo(); await rank.usa(CFG.id, clas()); pintaListo(); }
+const HUNDE = { arena: 0.050, duna: 0.062, pedregal: 0.030 }; // lo que se clavan las ruedas en cada suelo
+const conTerr = () => !!(CINE && R2 && (R2.montaje || R2.cfg.terrenos)); // coches que eligen arena, dunas o pedregal: quad, 205, Yaris y Mini
+function ponManto() { if (!CAPA) return; const t = conTerr() ? R2.cfg.superficiePrueba : ''; COCHE3D.seca?.(!!t); CAPA.pon(t); RESTOS.tono(t); LLUVIA.visible = !t; } // la carretera se cubre y deja de llover: con polvo no pega
+let gomaTramo = null; // el neumático que llevaba el jugador antes de elegir terreno
+async function cambiaTerreno() { if (!conTerr() || st.phase !== 'ready') return; const i = TERR.findIndex((q) => q[0] === R2.cfg.superficiePrueba); const tn = TERR[(i + 1) % TERR.length][0]; if (R2.terreno) { COCHE3D.calza?.(R2.terreno(tn)); } else { if (R2.cfg.superficiePrueba === '') gomaTramo = R2.modo(); R2.cfg.superficiePrueba = tn; const g = tn ? R2.cfg.terrenos[tn].goma : gomaTramo; if (g && g !== R2.modo()) { R2.modo(g); ponFirme(); } } ponManto(); pintaListo(); if (CFG.id === 'raptor') return; await rank.usa(CFG.id, clasR()); pintaListo(); }
 function ponCoche(cfg) {
   CFG = cfg;  document.querySelectorAll('[data-k=" "] span').forEach((q) => { q.textContent = CFG.id === 'raptor' ? 'Freno trasero' : 'Freno de mano'; }); if (CINE) { const v = !!TELEM && TELEM.visible; if (TELEM) TELEM.alterna(false); R2 = SIMS[cfg.id] || null; TELEM = TELES[cfg.id] || null; if (TELEM && v) TELEM.alterna(true); if (oido) oido.caracter(cfg.id); } try { localStorage.setItem('sep3d_juego_coche', cfg.id); } catch (e) { /* sin almacenamiento */ }
-  if (CINE) { if (carObj) car.remove(carObj.group); carObj = COCHE3D.pon(cfg); car.add(carObj.group); HUELLA.splice(0, 5, ...(COCHE3D.E.huella || [1.22, -1.26, 0.82, 1.3, 0.95])); ponFirme(); if (R2 && R2.montaje) COCHE3D.calza?.(R2.montaje.ruedas); return; }
+  if (CINE) { if (carObj) car.remove(carObj.group); carObj = COCHE3D.pon(cfg); car.add(carObj.group); HUELLA.splice(0, 5, ...(COCHE3D.E.huella || [1.22, -1.26, 0.82, 1.3, 0.95])); ponFirme(); if (R2 && R2.montaje) COCHE3D.calza?.(R2.montaje.ruedas); ponManto(); return; }
   if (carObj) { car.remove(carObj.group); carObj.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
   carObj = buildCar(cfg); car.add(carObj.group); if (CINE) MA.marcaCoche(carObj.group); miniPonCoche();
 }
@@ -393,7 +402,7 @@ if (CINE) {
 const POST = CINE ? CI.crearPost(renderer, Q) : null;
 // ---------------------------------------------------------------- estado de carrera
 const st = { x: 0, z: 0, th: 0, vx: 0, vz: 0, steer: 0, pitchUp: new THREE.Vector3(0, 1, 0), phase: 'load', t0: 0, time: 0, prog: 0, idx: 0, lap: 1, laps: [], wrong: 0, count: 0, camInit: false };
-const dicho = new Set(), RK = CINE ? '_cine' : '', clas = () => ({ utilitario: '_rally2', sierra: '_grupoa', yaris: SIMS.yaris && SIMS.yaris.modo() === 'GRAVEL' ? '_rally1t' : '_rally1', raid: SIMS.raid && (SIMS.raid.modo() === 'DUNAS' ? '_dakard' : '_dakar') + (SIMS.raid.cfg.superficiePrueba ? '_' + SIMS.raid.cfg.superficiePrueba : ''), raptor: '_quad' + (SIMS.raptor && SIMS.raptor.cfg.superficiePrueba ? '_' + SIMS.raptor.cfg.superficiePrueba : ''), mini: { TARMAC: '_monte', GRAVEL: '_montet', SNOW_ICE_STUDS: '_monten' }[SIMS.mini && SIMS.mini.modo()] }[CINE ? CFG.id : ''] || RK); // la física nueva lleva su propia clasificación
+const dicho = new Set(), RK = CINE ? '_cine' : '', base = () => ({ utilitario: '_rally2', sierra: '_grupoa', yaris: SIMS.yaris && SIMS.yaris.modo() === 'GRAVEL' ? '_rally1t' : '_rally1', raid: SIMS.raid && (SIMS.raid.modo() === 'DUNAS' ? '_dakard' : '_dakar'), raptor: '_quad', mini: { TARMAC: '_monte', GRAVEL: '_montet', SNOW_ICE_STUDS: '_monten' }[SIMS.mini && SIMS.mini.modo()] }[CINE ? CFG.id : ''] || RK), clas = () => { const t = conTerr() ? R2.cfg.superficiePrueba : ''; return base() + (t ? '_' + t + (t === 'duna' ? 3 : 2) : ''); }; // la física nueva lleva su propia clasificación
 const keys = {}, touch = { g: false, b: false, x: 0 }; const MANDO = crearMando({ fase: () => (!$('otra').hidden ? 'otra' : !$('top5').hidden ? 'top' : !$('nombre').hidden ? 'nombre' : st.phase === 'ready' && $('listo').hidden ? 'load' : st.phase), tecla: (k) => ['keydown', 'keyup'].forEach((t) => dispatchEvent(new KeyboardEvent(t, { key: k }))), pulsa: (k, si) => { keys[k] = si; }, mira: (x, y) => { raton.ty = x; raton.tp = y; raton.quieto = 0; }, avisa: (t) => flash(t) }); // x: joystick de dirección, de -1 (izquierda) a 1 (derecha)
 function gearInfo(sp, vf, thr) {
   if (CINE) return { gear: vf < -0.5 ? 'R' : sp < 0.6 && !thr ? 'N' : String(FIS.marcha), rpm: Math.min(1, FIS.rpm) };
@@ -417,9 +426,9 @@ function reset() { if (CINE) { COSAS.limpia(); RESTOS.limpia(); fx.limpia(); }
 function pintaListo() {
   const i = CARS.indexOf(CFG); $('lcar').textContent = CFG.nombre; $('ldesc').textContent = SINTEC ? CFG.desc.replace(/ (En las horquillas, freno de mano|Tecla F: telemetría)\./g, '') : CFG.desc; $('lnum').textContent = CARS.length > 1 ? `${i + 1}/${CARS.length}` : ''; $('lprev').hidden = $('lnext').hidden = CARS.length < 2;
   $('lstats').innerHTML = STAT_NAMES.map((n, k) => `<div><span>${n}</span><b>${'■'.repeat(CFG.stats[k])}<i>${'■'.repeat(5 - CFG.stats[k])}</i></b></div>`).join('');
-  const r = rank.lista[0]; $('lrec').innerHTML = r ? `Récord con este coche: <b>${fmt(r.t)}</b> · ${esc(r.n)}` : 'Aún no hay récord con este coche: ¡sé el primero!'; LIEBRE.carga(CFG.id + clas()); $('llie').textContent = LIEBRE.t ? `Corres contra la liebre: ${fmt(LIEBRE.t)}${LIEBRE.v < 3 ? ` (${LIEBRE.v} ${LIEBRE.v === 1 ? 'vuelta' : 'vueltas'})` : ''}` : 'La liebre saldrá en cuanto completes una vuelta'; $('kF').hidden = !esR2(); { const m = CINE && R2 && R2.modo ? R2.ajuste : null; $('lfirme').hidden = !m; if (m) $('lfirme').innerHTML = `<span>PREPARADO PARA</span><b>${m.nombre}</b><small>${SINTEC ? 'toca' : 'G'} para cambiar</small>`; const q = !!(CINE && R2 && R2.combustible); $('lcomb').hidden = $('lterr').hidden = !q; if (q) { const D = R2.deposito; $('lcomb').innerHTML = `<span>COMBUSTIBLE</span><b>${Math.round(D.litros)} l · ${Math.round(R2.cfg.chasis.masa)} kg</b><small>${SINTEC ? 'toca' : 'B'} para cambiar</small>`; $('lterr').innerHTML = `<span>TERRENO</span><b>${TERR.find((t) => t[0] === R2.cfg.superficiePrueba)?.[1] || ''}</b><small>${SINTEC ? 'toca' : 'T'} para cambiar</small>`; } const mo = q && R2.montaje; $('lmont').hidden = !mo; if (mo) $('lmont').innerHTML = `<div class="d d${mo.dif}"><i>${'●'.repeat(mo.dif)}<u>${'●'.repeat(4 - mo.dif)}</u></i> ${['', 'Fácil', 'Media', 'Difícil', 'Muy difícil'][mo.dif]}</div><div><b>Ruedas:</b> ${mo.goma} (${String(mo.presion.toFixed(2)).replace('.', ',')} bar)</div><div><b>Se nota:</b> ${mo.nota}</div><div><b>Truco:</b> ${mo.truco}</div>${R2.cfg.superficiePrueba ? '<div class="o">La carretera se ve igual. Los tiempos van aparte.</div>' : ''}`; } $('lmodo').textContent = rank.modo === 'global' ? '🌍 ranking general' : '💾 ranking en este navegador';
+  const r = rank.lista[0]; $('lrec').innerHTML = r ? `Récord con este coche: <b>${fmt(r.t)}</b> · ${etiq(r)}${esc(r.n)}` : 'Aún no hay récord con este coche: ¡sé el primero!'; LIEBRE.carga(CFG.id + clas()); $('llie').textContent = LIEBRE.t ? `Corres contra la liebre: ${fmt(LIEBRE.t)}${LIEBRE.v < 3 ? ` (${LIEBRE.v} ${LIEBRE.v === 1 ? 'vuelta' : 'vueltas'})` : ''}` : 'La liebre saldrá en cuanto completes una vuelta'; $('kF').hidden = !esR2(); { const m = CINE && R2 && R2.modo ? R2.ajuste : null; $('lfirme').hidden = !m; if (m) $('lfirme').innerHTML = `<span>PREPARADO PARA</span><b>${m.nombre}</b><small>${SINTEC ? 'toca' : 'G'} para cambiar</small>`; const q = !!(CINE && R2 && R2.combustible); $('lcomb').hidden = !q; $('lterr').hidden = !conTerr(); if (q) { const D = R2.deposito; $('lcomb').innerHTML = `<span>COMBUSTIBLE</span><b>${Math.round(D.litros)} l · ${Math.round(R2.cfg.chasis.masa)} kg</b><small>${SINTEC ? 'toca' : 'B'} para cambiar</small>`; } if (conTerr()) { $('lterr').innerHTML = `<span>TERRENO</span><b>${TERR.find((t) => t[0] === R2.cfg.superficiePrueba)?.[1] || ''}</b><small>${SINTEC ? 'toca' : 'T'} para cambiar</small>`; } const mo = q && R2.montaje, te = !mo && conTerr() && R2.cfg.terrenos[R2.cfg.superficiePrueba], DIF = (n) => `<div class="d d${n}"><i>${'●'.repeat(n)}<u>${'●'.repeat(4 - n)}</u></i> ${['', 'Fácil', 'Media', 'Difícil', 'Muy difícil'][n]}</div>`; $('lmont').hidden = !mo && !te; if (te) $('lmont').innerHTML = `${DIF(te.dif[R2.modo()])}${R2.modo() === te.goma ? '' : `<div><b>Ojo:</b> va mejor con ${R2.cfg.modos[te.goma].nombre} (${SINTEC ? 'toca PREPARADO PARA' : 'tecla G'})</div>`}<div><b>Se nota:</b> ${te.nota}</div><div><b>Truco:</b> ${te.truco}</div><div class="o">El tiempo entra en la tabla de este coche con la etiqueta de este terreno.</div>`; if (mo) $('lmont').innerHTML = `${DIF(mo.dif)}<div><b>Ruedas:</b> ${mo.goma} (${String(mo.presion.toFixed(2)).replace('.', ',')} bar)</div><div><b>Se nota:</b> ${mo.nota}</div><div><b>Truco:</b> ${mo.truco}</div>${R2.cfg.superficiePrueba ? '<div class="o">El tiempo entra en la tabla del quad con la etiqueta de este terreno.</div>' : ''}`; } $('lmodo').textContent = rank.modo === 'global' ? '🌍 ranking general' : '💾 ranking en este navegador';
 }
-let trayendo = false; async function cambiaCoche(d) { if (trayendo) return; const nuevo = CARS[(CARS.indexOf(CFG) + d + CARS.length) % CARS.length]; if (CINE) { trayendo = true; $('lcar').textContent = 'PREPARANDO…'; try { await COCHE3D.trae(nuevo.id); } catch (e) { console.error('coche', e); trayendo = false; pintaListo(); return; } trayendo = false; if (st.phase !== 'ready') return; } ponCoche(nuevo); pintaListo(); await rank.usa(CFG.id, clas()); pintaListo(); }
+let trayendo = false; async function cambiaCoche(d) { if (trayendo) return; const nuevo = CARS[(CARS.indexOf(CFG) + d + CARS.length) % CARS.length]; if (CINE) { trayendo = true; $('lcar').textContent = 'PREPARANDO…'; try { await COCHE3D.trae(nuevo.id); } catch (e) { console.error('coche', e); trayendo = false; pintaListo(); return; } trayendo = false; if (st.phase !== 'ready') return; } ponCoche(nuevo); pintaListo(); await rank.usa(CFG.id, clasR()); pintaListo(); }
 let txLie = ''; function pintaLiebre() { const d = LIEBRE.dif, ver = d !== null && (st.phase === 'race' || st.phase === 'done') && LIEBRE.t > 0 && !st.lieFin, tx = ver ? `Liebre ${d < 0 ? '−' : '+'}${Math.abs(d).toFixed(1)} s` : ''; if (tx === txLie) return; txLie = tx; const e = $('dlie'); e.hidden = !ver; e.textContent = tx; e.className = d < 0 ? 'gana' : 'pierde'; }
 function empezar() { if (st.phase !== 'ready' || trayendo) return; LIEBRE.carga(CFG.id + clas()); LIEBRE.viste(carObj.group); LIEBRE.empieza(); TIEMPOS.carga(CFG.id + clas()); TIEMPOS.empieza(); st.tLie = 0; st.lieFin = false; if (CINE) { COCHE3D.lava(); st.vibra = 0; } $('listo').hidden = true; st.phase = 'count'; cd0 = 0; st.luz = 0; snd.start(); }
 const best = () => rank.mejor();
@@ -427,7 +436,7 @@ const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 function setPause(on) { if (on && st.phase === 'race' && !st.paused) { st.paused = true; st.pausedAt = performance.now(); } else if (!on && st.paused) { st.paused = false; st.t0 += performance.now() - st.pausedAt; } }
 function pintaTop(hl) {
   const a = rank.lista; let h = '';
-  for (let i = 0; i < 5; i++) { const r = a[i]; h += r ? `<tr class="${i === hl ? 'hl' : ''}"><td>${i + 1}</td><td>${esc(r.n)}</td><td>${fmt(r.t)}</td><td class="fe">${esc((r.f || '').split('-').reverse().join('/'))}</td></tr>` : `<tr class="vacio"><td>${i + 1}</td><td>---</td><td>-:--.--</td><td></td></tr>`; }
+  for (let i = 0; i < 5; i++) { const r = a[i]; h += r ? `<tr class="${i === hl ? 'hl' : ''}"><td>${i + 1}</td><td>${etiq(r)}${esc(r.n)}</td><td>${fmt(r.t)}</td><td class="fe">${esc((r.f || '').split('-').reverse().join('/'))}</td></tr>` : `<tr class="vacio"><td>${i + 1}</td><td>---</td><td>-:--.--</td><td></td></tr>`; }
   $('top5t').innerHTML = h;
   $('top5h').textContent = (rank.modo === 'global' ? '🌍 ' : '🏆 ') + CFG.nombre;
   $('top5n').textContent = rank.modo === 'global' ? '3 vueltas · compartido con todos los jugadores' : '3 vueltas · sin conexión con el ranking general: se guarda solo en este navegador';
@@ -440,7 +449,7 @@ function otraNo() { $('otra').hidden = true; salir(); }
 async function guardarNombre() {
   if ($('nombre').hidden || st.guardando) return; st.guardando = true; $('nok').disabled = true;
   const n = $('ninp').value.replace(/[^\p{L}\p{N} ._-]/gu, '').trim().toUpperCase().slice(0, 10) || 'ANÓNIMO';
-  const i = await rank.guarda(n, st.finTime); st.guardando = false; $('nok').disabled = false; $('nombre').hidden = true; mostrarTop(i);
+  const i = await rank.guarda(n, st.finTime, conTerr() ? Math.max(0, TERR.findIndex((q) => q[0] === R2.cfg.superficiePrueba)) : 0); st.guardando = false; $('nok').disabled = false; $('nombre').hidden = true; mostrarTop(i);
 }
 const fmt = (t) => { const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s.toFixed(2).padStart(5, '0')}`; };
 
@@ -469,7 +478,7 @@ function vertCine(dt, gy) {
   const gv = (gy - st.gyp) / dt, v = Math.hypot(st.vx, st.vz); st.gyp = gy; st.tSuelo = (st.tSuelo || 0) + dt;
   if (st.vfly) {
     const air = st.ya - gy; st.vy -= 9.81 * (air > 0.9 ? 1.9 : 1) * dt; st.ya += st.vy * dt; st.peak = Math.max(st.peak || 0, st.ya - gy); st.tAire = (st.tAire || 0) + dt;
-    if (st.ya <= gy) { const imp = Math.max(0, gv - st.vy); st.vfly = false; st.ya = gy; st.gvs = gv; st.tSuelo = 0; if (st.peak > 0.10) { const f = Math.min(1, 0.25 + imp / 6.5); COCHE3D.cae(imp); if (esR2()) R2.cae(imp); snd.aterriza(f); SALPICA.cae(st, gy, f); SALPICA.pend = { t: 0.10, f: f * 0.55 }; st.tiembla = 0.12 + 0.34 * f; golpeCam.v -= 1.1 + 2.6 * f; golpeCam.g += (Math.random() < 0.5 ? -1 : 1) * 0.10 * f; if (st.peak > 0.35) fx.chispas(st, f); st.tHuella = 0.10 + 0.14 * f; st.vx *= 1 - 0.02 * f; st.vz *= 1 - 0.02 * f; const lar = Math.hypot(st.x - st.sx0, st.z - st.sz0); if (st.peak > 0.3 && lar > 7) flash(`¡Salto! ${lar.toFixed(0)} m`); st.saltos = (st.saltos || 0) + 1; } }
+    if (st.ya <= gy) { const imp = Math.max(0, gv - st.vy); st.vfly = false; st.ya = gy; st.gvs = gv; st.tSuelo = 0; if (st.peak > 0.10) { const f = Math.min(1, 0.25 + imp / 6.5); COCHE3D.cae(imp); if (esR2()) R2.cae(imp); snd.aterriza(f, MANTO.t); SALPICA.cae(st, gy, f); SALPICA.pend = { t: 0.10, f: f * 0.55 }; st.tiembla = 0.12 + 0.34 * f; golpeCam.v -= 1.1 + 2.6 * f; golpeCam.g += (Math.random() < 0.5 ? -1 : 1) * 0.10 * f; if (st.peak > 0.35 && (!MANTO.t || MANTO.t === 'pedregal')) fx.chispas(st, f); st.tHuella = 0.10 + 0.14 * f; st.vx *= 1 - 0.02 * f; st.vz *= 1 - 0.02 * f; const lar = Math.hypot(st.x - st.sx0, st.z - st.sz0); if (st.peak > 0.3 && lar > 7 && MANTO.t !== 'duna') flash(`¡Salto! ${lar.toFixed(0)} m`); st.saltos = (st.saltos || 0) + 1; } }
   } else {
     const yb = st.ya + st.gvs * dt - 0.5 * 9.81 * dt * dt, k = RASANTES.get(st.idx) || 0, e = v * v * k, a = st.tSuelo > 0.9 && st.fx && st.fx.vf > 13 && st.fx.road && !st.wrong && e > 2.1;
     if (a || (v > 13 && gy < yb - 0.004)) { st.vfly = true; st.vy = Math.min(st.gvs + (a ? Math.min(4.3, 2.8 + 0.40 * (e - 2.1)) * Math.min(1, (v - 8) / 14) : 0), 8); st.ya = Math.max(yb, gy); st.peak = 0; st.tAire = 0; st.sx0 = st.x; st.sz0 = st.z; if (a) { snd.despega(); } } else { st.ya = gy; st.gvs += (gv - st.gvs) * Math.min(1, 25 * dt); }
@@ -491,11 +500,11 @@ function vert(dt, gy) {
 }
 function sueloCoche() { // sobre la carretera, las pendientes se miden solo con la rasante (sin lo que hay tras el muro)
   const p = PL.proj(st.x, st.z); if (!p || p.d > PL.PLANO) return ground;
-  return (x, z) => { const q = PL.proj(x, z); return q ? q.h : ground(x, z); };
+  return (x, z) => { const q = PL.proj(x, z); return q ? q.h + altoMonton(q) : ground(x, z); };
 }
 const gasV = () => ((keys.ArrowUp || keys.w || touch.g) ? 1 : MANDO.g); // teclado y pantalla, todo o nada; el mando, progresivo
 function step(dt) {
-  const f = [Math.cos(st.th), Math.sin(st.th)];
+  const f = [Math.cos(st.th), Math.sin(st.th)], antes = [st.x, st.z];
   let thr = gasV(), brk = (keys.ArrowDown || keys.s || touch.b) ? 1 : MANDO.b;
   const str = Math.max(-1, Math.min(1, ((keys.ArrowRight || keys.d) ? 1 : 0) - ((keys.ArrowLeft || keys.a) ? 1 : 0) + touch.x + MANDO.x)) * (st.fly ? 0.25 : 1);
   if (st.phase !== 'race' || st.fly) { thr = brk = 0; }
@@ -528,27 +537,17 @@ function step(dt) {
     [st.x, st.z, st.th] = parrilla; st.vx = st.vz = nvf = slip0 = 0; if (FIS) FIS.r = FIS.ax = FIS.ay = 0; if (R2) R2.ruedas.forEach((q) => { q.w = 0; });
   }
   const sp = Math.hypot(st.vx, st.vz);
-  // colisiones con edificios (dos círculos, delantero y trasero)
-  const R = 1.25; let hit = 0;
-  for (const off of [1.1, -1.1]) {
-    for (let it = 0; it < 2; it++) {
-      const cx = st.x + Math.cos(st.th) * off, cz = st.z + Math.sin(st.th) * off, i = Math.floor((cx + HALF) / CELL), j = Math.floor((cz + HALF) / CELL);
-      for (let ii = i - 1; ii <= i + 1; ii++) for (let jj = j - 1; jj <= j + 1; jj++) {
-        const ss = SEG.get(ck(ii, jj)); if (!ss) continue;
-        for (const [ax, az, bx, bz, muro] of ss) {
-          if (muro && (st.salto || (st.air || 0) > ALTO_MURO)) continue;
-          const ex = bx - ax, ez = bz - az, l2 = ex * ex + ez * ez || 1, t = Math.max(0, Math.min(1, ((cx - ax) * ex + (cz - az) * ez) / l2)), px = ax + ex * t, pz = az + ez * t;
-          let nx = cx - px, nz = cz - pz, d = Math.hypot(nx, nz); if (d >= R || d < 1e-4) continue;
-          nx /= d; nz /= d; st.x += nx * (R - d); st.z += nz * (R - d);
-          const vn = st.vx * nx + st.vz * nz;
-          if (muro && muro.baja && st.phase === 'race' && vn < -GOLPE_SALTO) { st.salto = { t: 0, k: st.idx, h: muro.h }; st.vfly = true; st.vy = 4; st.ya = muro.h + 1.1; st.peak = 1; st.gyp = ground(st.x, st.z); snd.thump(6); st.x -= nx * (R - d); st.z -= nz * (R - d); continue; }
-          if (vn < 0) { st.vx -= 1.25 * vn * nx; st.vz -= 1.25 * vn * nz; hit = Math.max(hit, -vn); }
-        }
-      }
-    }
-  }
+  // colisiones con edificios, muros y vallas: con el contorno real de cada vehículo (choque.js)
+  let hit = 0;
+  { const i = Math.floor((st.x + HALF) / CELL), j = Math.floor((st.z + HALF) / CELL), cerca = []; for (let ii = i - 1; ii <= i + 1; ii++) for (let jj = j - 1; jj <= j + 1; jj++) { const ss = SEG.get(ck(ii, jj)); if (ss) for (const s of ss) if (!(s[4] && (st.salto || (st.air || 0) > ALTO_MURO))) cerca.push(s); }
+    const p = mueve(cajaDe(CFG.id), antes[0], antes[1], st.x, st.z, st.th, cerca, ([, , , , muro], nx, nz) => {
+      const vn = st.vx * nx + st.vz * nz;
+      if (muro && muro.baja && st.phase === 'race' && vn < -GOLPE_SALTO) { st.salto = { t: 0, k: st.idx, h: muro.h }; st.vfly = true; st.vy = 4; st.ya = muro.h + 1.1; st.peak = 1; st.gyp = ground(st.x, st.z); snd.thump(6); return 'pasa'; }
+      if (st.salto && muro) return 'pasa';
+      if (vn < 0) { st.vx -= 1.25 * vn * nx; st.vz -= 1.25 * vn * nz; hit = Math.max(hit, -vn); }
+    }); st.x = p.x; st.z = p.z; }
   if (st.phase === 'race') st.odo += Math.hypot(st.vx, st.vz) * dt;
-  st.fx = { road, thr, brk, slip: slip0, vf: nvf, sp: Math.hypot(st.vx, st.vz), hit: Math.max(hit, (st.fx && st.fx.hit) || 0) }; st.slide = !!keys[' '] && st.fx.sp > 6; if (MANDO.on) { if (hit > 0.6) MANDO.vibra(hit / 7, 220); else if (!road && st.fx.sp > 5 && performance.now() - (st.tVib || 0) > 150) { st.tVib = performance.now(); MANDO.vibra(0.12 + Math.min(0.22, st.fx.sp * 0.008), 170); } } if (CINE) { if (hit > 0.6) snd.choque(hit); if (hit > 2 && performance.now() - (st.tResto || 0) > 250) { st.tResto = performance.now(); const l = Math.hypot(st.vx, st.vz) || 1; RESTOS.golpe(st.x + st.vx / l * 1.6, st.z + st.vz / l * 1.6, st.vx, st.vz, Math.min(10, hit), CFG.id === 'sierra' ? 0xf1f0ea : CFG.id === 'raid' ? 0xf0aa14 : CFG.id === 'raptor' ? 0x123a9c : CFG.id === 'mini' ? 0x9b1218 : 0x8d9094); } } else if (hit > 2.5) snd.thump(hit);
+  st.fx = { road, thr, brk, slip: slip0, vf: nvf, sp: Math.hypot(st.vx, st.vz), hit: Math.max(hit, (st.fx && st.fx.hit) || 0) }; st.slide = !!keys[' '] && st.fx.sp > 6; if (MANDO.on) { if (hit > 0.6) MANDO.vibra(hit / 7, 220); else if (!road && st.fx.sp > 5 && performance.now() - (st.tVib || 0) > 150) { st.tVib = performance.now(); MANDO.vibra(0.12 + Math.min(0.22, st.fx.sp * 0.008), 170); } } if (CINE) { if (hit > 0.6) snd.choque(hit); if (hit > 2 && performance.now() - (st.tResto || 0) > 250) { st.tResto = performance.now(); const l = Math.hypot(st.vx, st.vz) || 1; RESTOS.golpe(st.x + st.vx / l * cajaDe(CFG.id)[1] * 0.8, st.z + st.vz / l * cajaDe(CFG.id)[1] * 0.8, st.vx, st.vz, Math.min(10, hit), CFG.id === 'sierra' ? 0xf1f0ea : CFG.id === 'raid' ? 0xf0aa14 : CFG.id === 'raptor' ? 0x123a9c : CFG.id === 'mini' ? 0x9b1218 : 0x8d9094); } } else if (hit > 2.5) snd.thump(hit);
   if (hit > 0) { const k2 = Math.max(0.55, 1 - hit * 0.035); st.vx *= k2; st.vz *= k2; if (FIS) FIS.r *= 0.6; } // el golpe frena según su fuerza, rozar apenas frena
   const lim = HALF - 25; st.x = Math.max(-lim, Math.min(lim, st.x)); st.z = Math.max(-lim, Math.min(lim, st.z));
   if (st.salto) { // ha saltado el muro
@@ -615,7 +614,8 @@ const NUM = ['', 'horquilla', 'dos', 'tres', 'cuatro', 'cinco', 'seis'], LADO = 
 function copiloto() { // canta la curva con unos cuatro segundos de margen y enlaza la siguiente si va pegada
   const N = EXTRAS.notes || []; if (st.phase !== 'race' || st.paused || !N.length) return; const v = Math.hypot(st.vx, st.vz); if (v < 3) return;
   for (let q = 0; q < N.length; q++) { const n = N[q], d = ((n.i - st.idx) % NC + NC) % NC * 4, id = st.lap + ':' + n.i; if (d < 8 || d > 22 + v * 3.6 || dicho.has(id)) continue; dicho.add(id); const di = (m) => (m.sev === 1 ? `horquilla ${LADO(m)}` : `${LADO(m)} ${NUM[m.sev]}`); let t = di(n); const m = N[(q + 1) % N.length], e = ((m.i - n.i) % NC + NC) % NC * 4; if (e < 60) { t += ', y ' + di(m); dicho.add(st.lap + ':' + m.i); } else if (e < 400) t += `, ${Math.round(e / 50) * 50}`; snd.di(t); return; }
-  for (const i of LRAS) { const d = ((i - st.idx) % NC + NC) % NC * 4, id = st.lap + ':s' + i; if (d < 14 || d > v * 2.6 || dicho.has(id) || (window.speechSynthesis && speechSynthesis.speaking)) continue; dicho.add(id); if (v * v * RASANTES.get(i) > 2.1) snd.di('¡salto!'); break; }
+  if (MANTO.t !== 'duna') for (const i of LRAS) { const d = ((i - st.idx) % NC + NC) % NC * 4, id = st.lap + ':s' + i; if (d < 14 || d > v * 2.6 || dicho.has(id) || (window.speechSynthesis && speechSynthesis.speaking)) continue; dicho.add(id); if (v * v * RASANTES.get(i) > 2.1) snd.di('¡salto!'); break; }
+  // en dunas hay un salto cada poco: ni voz ni letrero de «¡salto!» (Alberto, 23-12-2026)
 }
 function updatePace() {
   const notes = EXTRAS.notes || []; if (!notes.length) return;
@@ -733,7 +733,7 @@ if (CINE) canvas.addEventListener('webglcontextlost', (ev) => { ev.preventDefaul
   if (n > 4) { avisoGrafica('La tarjeta gráfica no da abasto. Cierra otras pestañas o programas con 3D y vuelve a intentarlo.' + (corre && ok ? ' Tu carrera está guardada.' : ''), true); return; }
   avisoGrafica(`La gráfica se ha saturado. Bajo la calidad${corre && ok ? ' y sigues la carrera donde estabas, con el tiempo parado' : ''}…`); setTimeout(() => location.reload(), 1800); });
 async function sigueCarrera(g) { // tras recargar: mismo coche, sitio, vuelta y tiempo, con su cuenta atrás
-  const c = CARS.find((q) => q.id === g.coche); if (!c) return; if (c !== CFG) { await COCHE3D.trae(c.id); ponCoche(c); reset(); await rank.usa(CFG.id, clas()); }
+  const c = CARS.find((q) => q.id === g.coche); if (!c) return; if (c !== CFG) { await COCHE3D.trae(c.id); ponCoche(c); reset(); await rank.usa(CFG.id, clasR()); }
   empezar(); TIEMPOS.retoma(g.tiempos); if (g.liebre) LIEBRE.retoma(g.liebre); Object.assign(st, { idx: g.idx, prog: g.prog, lap: g.lap, laps: g.laps, odo: g.odo, golpes: g.golpes, time: g.t, sigueT: g.t }); rescue();
 }
 let corte0 = 0; let antes = 0; // hora del cuadro anterior, para medir la fluidez
@@ -756,7 +756,7 @@ function frame(now) {
   st.pitchUp.lerp(tmpA, Math.min(1, (st.fly ? 5 : 10) * dt)).normalize();
   const fw = tmpB.set(Math.cos(st.th), 0, Math.sin(st.th)); fw.addScaledVector(st.pitchUp, -fw.dot(st.pitchUp)).normalize();
   const rt = new THREE.Vector3().crossVectors(fw, st.pitchUp).normalize();
-  mat4.makeBasis(fw, st.pitchUp, rt); car.quaternion.setFromRotationMatrix(mat4); car.position.set(st.x, y + 0.1, st.z);
+  mat4.makeBasis(fw, st.pitchUp, rt); car.quaternion.setFromRotationMatrix(mat4); car.position.set(st.x, y + 0.1 - (MANTO.t && !st.vfly ? HUNDE[MANTO.t] : 0), st.z);
   // cámara
   { const da = st.phase === 'race' && !st.paused && st.fx && st.fx.thr && !st.fly ? 0.30 + 0.70 * Math.max(0, Math.min(1, (FIS ? FIS.ax : 0) / 4.5)) : 0, a = st.alzaCam || 0; st.alzaCam = a + (da - a) * Math.min(1, dt * (da > a ? 2.6 : 1.7)); } // persecución: al acelerar la cámara se levanta y al soltar vuelve a bajar
   const sp = Math.hypot(st.vx, st.vz), ALTA = CINE && CAMARA === 'alta', back = ALTA ? 8.0 + sp * 0.075 : CINE ? (COCHE3D.E.atras3 || 4.9) + sp * 0.035 : 7.5 + sp * 0.07, tir = CINE ? COCHE3D.tiron || 0 : 0, atras = tir + (ALTA ? (st.libre = Math.min(back, (st.camInit ? st.libre || back : back) + 6 * dt, libreAtras(st.x, st.z, -Math.cos(st.th), -Math.sin(st.th), back))) : back), hgt = ALTA ? 5.7 + sp * 0.026 : CINE ? (COCHE3D.E.altoFuera || 1.75) + sp * 0.006 + 0.62 * st.alzaCam : 3.4 + sp * 0.02;
@@ -767,8 +767,8 @@ function frame(now) {
     const bk = st.fx && st.fx.brk; if (CINE) { const gi = gearInfo(sp, vfw, st.fx && st.fx.thr); st.rpm = gi.rpm; const peta = FIS.peta; FIS.peta = false; st.peta = peta; COCHE3D.mueve(dt, { peta, campo: st.phase === 'race' && !st.paused && !st.fly ? SALPICA.campo : 0, susp: esR2() ? R2.ruedas.cuerpo : null, firme: esR2() && !st.fly ? R2.ruedas.fb : null, aire: st.vfly ? st.air : 0, volante: st.fly ? st.steer : Math.max(-1, Math.min(1, FIS.d / 0.42)), ax: FIS.ax, ay: FIS.ay, v: sp, freno: !!keys[' '] || (gi.gear === 'R' ? !!(st.fx && st.fx.thr) : bk), marcha: gi.gear, metros: st.odo || 0, rpm: gi.rpm, bar: R2 && R2.motor ? R2.motor.bar || 0 : 0, giro: FIS.d, beta: FIS.beta, rumbo: st.th, piloto: R2 && !st.fly ? R2.piloto : null }); COCHE3D.situa(car); } else ['tailL', 'tailR'].forEach((q) => { const c = carObj.parts[q].material.color; if (CINE) c.setRGB(bk ? 14 : 2.6, bk ? 0.7 : 0.10, bk ? 0.3 : 0.05); else c.set(bk ? 0xff2a1a : 0x7a1010); }); }
   if (st.phase === 'race' || st.phase === 'done') { if (!st.paused && !frame.solo) { if (st.phase === 'done') st.tLie = (st.tLie || st.finTime) + dt; LIEBRE.paso(st.phase === 'race' ? st.time : st.tLie, st.prog, car, st.phase === 'race'); } } else LIEBRE.oculta();
   pintaLiebre();
-  if (SALPICA) { SALPICA.terreno = R2 && R2.montaje ? R2.cfg.superficiePrueba : ''; SALPICA.gas = st.fx && st.fx.thr ? 1 : 0; } if (SALPICA) SALPICA.update(st.paused || st.phase !== 'race' ? 0 : dt, st, car.position.y, CAMARA === 'cabina'); if (SALPICA) pisaCampo(st.paused || st.phase !== 'race' ? 0 : dt);
-  const fr = fx.update(st.paused ? 0 : dt, st, cam, renderer.domElement.height); if (CINE && SALPICA.campo > 0.02) fr.shake *= 0.25; if (st.tiembla > 0) { fr.shake = Math.max(fr.shake, st.tiembla); st.tiembla = Math.max(0, st.tiembla - dt * 0.9); } snd.update(Math.hypot(st.vx, st.vz), st.fx && st.fx.thr ? 1 : 0, st.fx ? st.fx.slip : 0, st.fx ? st.fx.road === false : false, (st.phase === 'race' || (CINE && st.phase === 'count')) && !st.paused, st.rpm || 0.2, CINE ? { fis: FIS, campo: SALPICA.campo, vel: Math.hypot(st.vx, st.vz), goma: SALPICA.goma, peta: st.peta, aire: st.fly, camara: st.phase === 'ready' ? 'fuera' : CAMARA, limpia: COCHE3D.vuelta } : undefined); if (CINE) copiloto();
+  if (SALPICA) { SALPICA.terreno = st.terreno = MANTO.t; SALPICA.gas = st.fx && st.fx.thr ? 1 : 0; } if (SALPICA) SALPICA.update(st.paused || st.phase !== 'race' ? 0 : dt, st, car.position.y, CAMARA === 'cabina'); if (SALPICA) pisaCampo(st.paused || st.phase !== 'race' ? 0 : dt);
+  const fr = fx.update(st.paused ? 0 : dt, st, cam, renderer.domElement.height); if (CINE && SALPICA.campo > 0.02) fr.shake *= 0.25; if (st.tiembla > 0) { fr.shake = Math.max(fr.shake, st.tiembla); st.tiembla = Math.max(0, st.tiembla - dt * 0.9); } snd.update(Math.hypot(st.vx, st.vz), st.fx && st.fx.thr ? 1 : 0, st.fx ? st.fx.slip : 0, st.fx ? st.fx.road === false : false, (st.phase === 'race' || (CINE && st.phase === 'count')) && !st.paused, st.rpm || 0.2, CINE ? { fis: FIS, campo: SALPICA.campo, vel: Math.hypot(st.vx, st.vz), goma: SALPICA.goma, terreno: st.terreno, peta: st.peta, aire: st.fly, camara: st.phase === 'ready' ? 'fuera' : CAMARA, limpia: COCHE3D.vuelta } : undefined); if (CINE) copiloto();
   if (VISTA) {
     if (!V.init) { V.x = CIR[0]; V.z = CIR[1]; V.init = true; }
     const sp2 = 40 * dt * (1 + V.r / 60), fw = [-Math.cos(V.ang), -Math.sin(V.ang)], rt = [-fw[1], fw[0]];
@@ -855,7 +855,7 @@ addEventListener('pointerdown', () => snd.start());
 if (CINE) { const av = $('avson'), mira = () => { av.hidden = snd.muted || snd.listo; }; setTimeout(() => { snd.start(); setTimeout(mira, 400); setInterval(() => { if (!av.hidden || !snd.listo) mira(); }, 500); }, 300); ['pointerup', 'touchend', 'click'].forEach((e) => addEventListener(e, () => { if (!snd.listo) snd.start(); }, { passive: true })); }
 $('top5x').onclick = cerrarTop; $('nok').onclick = guardarNombre;
 
-rank.usa(CFG.id, clas()).then(pintaListo);
+rank.usa(CFG.id, clasR()).then(pintaListo);
 if (VISTA) { // controles de la vista libre + mensajes del editor
   const cvs = $('c'); let dr = null; cvs.addEventListener('pointerdown', (e) => { dr = { x: e.clientX, y: e.clientY }; cvs.setPointerCapture(e.pointerId); });
   cvs.addEventListener('pointermove', (e) => { if (!dr) return; V.ang -= (e.clientX - dr.x) * 0.008; V.alt = Math.max(2, Math.min(600, V.alt + (e.clientY - dr.y) * 0.25)); dr = { x: e.clientX, y: e.clientY }; });
@@ -908,4 +908,6 @@ if (CINE && !VISTA && PERDIDA) { const n = ORDEN[Math.min(ORDEN.length - 1, ORDE
 last = performance.now(); requestAnimationFrame(frame);
 window.__ve = (k, v = 0, f = 40) => { st.phase = 'race'; $('listo').hidden = true; st.idx = ((k % NC) + NC) % NC; rescue(); st.t0 = performance.now(); st.vx = Math.cos(st.th) * v; st.vz = Math.sin(st.th) * v; if (esR2()) R2.pon(v); if (FIS) FIS.marcha = [9, 14.4, 20, 26, 33, 99].findIndex((q) => v < q) + 1; let n = last; for (let i = 0; i < f; i++) { n += 16; frame.solo = true; frame(n); } frame.solo = false; st.paused = true; return [st.x | 0, st.z | 0]; };
 window.__piloto = (vm = 24) => { const id = setInterval(() => { if (st.phase !== 'race') return; const v = Math.hypot(st.vx, st.vz), k = (st.idx + 2 + Math.round(v / 6)) % NC, a = Math.atan2(CIR[k * 2 + 1] - st.z, CIR[k * 2] - st.x); let e = a - st.th; e = Math.atan2(Math.sin(e), Math.cos(e)); keys.ArrowRight = e > 0.03; keys.ArrowLeft = e < -0.03; const lim = Math.abs(e) > 0.35 ? 9 : Math.abs(e) > 0.15 ? 15 : vm; keys.ArrowUp = v < lim; keys.ArrowDown = v > lim + 4; }, 16); return id; };
-window.__juego = { OCULTAS, get PUEBLO() { return PUEBLO; }, MANDO, ajustaCine, FLU, get vivo() { return vivo; }, get px() { return CINE_PX; }, COSAS, raton, LIMPIO, FIRME, RESTOS, ground, TIEMPOS, vert, LRAS, SALPICA, LIEBRE, FIS, COCHE3D, PUBLICO, EXTRAS, cambiaCamara, get camara() { return CAMARA; }, set camara(v) { CAMARA = v; }, keys, gearInfo, snd, POST, CI, sun, LUZ, renderer, cam, CAL, PL, MUROS, natural, THREE, scene, car, fuegos, AMB, SEG, CELL, ck, layout: AMB.layout, st, step, onRoad, ground, NC, CIR, rescue, finish, CARS, ponCoche, reset, empezar };
+// lo que choca es lo que se ve: las paredes del Catastro de las casas ya dibujadas se cambian por las de su dibujo (Alberto, 23-12-2026). Va al final para no mover público, piedras ni vallas, que se colocan con las otras
+if (CINE && PUEBLO && NC === 891) try { const { PAREDES: Z } = await import('./paredes-datos.js?v=2'); if (Z.casas === D.b.length) { const fuera = new Set(); for (const [b, L] of Object.entries(Z.quita)) for (const i of L) { const s = CATASTRO.get(b + ',' + i); if (s) fuera.add(s); } for (const [k, l] of SEG) SEG.set(k, l.filter((s) => !fuera.has(s))); let n = 0; for (const p of Z.pon) { let x = p[0], z = p[1]; for (let i = 2; i < p.length; i += 2) { const x1 = x + p[i], z1 = z + p[i + 1]; addSeg([x / 100, z / 100, x1 / 100, z1 / 100]); x = x1; z = z1; n++; } } console.log('paredes', fuera.size, '->', n); } } catch (e) { console.error('paredes', e); }
+window.__juego = { cajaDe, mueve, MONTONES, OCULTAS, CAPA, MANTO, RELIEVE, get PUEBLO() { return PUEBLO; }, MANDO, ajustaCine, FLU, get vivo() { return vivo; }, get px() { return CINE_PX; }, COSAS, raton, LIMPIO, FIRME, RESTOS, ground, TIEMPOS, vert, LRAS, SALPICA, LIEBRE, FIS, COCHE3D, PUBLICO, EXTRAS, cambiaCamara, get camara() { return CAMARA; }, set camara(v) { CAMARA = v; }, keys, gearInfo, snd, POST, CI, sun, LUZ, renderer, cam, CAL, PL, MUROS, natural, THREE, scene, car, fuegos, AMB, SEG, CELL, ck, layout: AMB.layout, st, step, onRoad, ground, NC, CIR, rescue, finish, CARS, ponCoche, reset, empezar };

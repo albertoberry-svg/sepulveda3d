@@ -1,5 +1,5 @@
 // Efectos: polvo, humo de neumáticos, chispas (partículas cuadradas, estilo pixel) y marcas de frenada.
-import { HUELLA } from './salpica.js?v=36';
+import { HUELLA } from './salpica.js?v=39';
 import * as THREE from 'three';
 
 export function crearFX(scene, ground, cine = false) {
@@ -43,13 +43,16 @@ export function crearFX(scene, ground, cine = false) {
       acc -= every;
       wheels.forEach(([wx, wz], wi) => {
         const y = ground(wx, wz);
-        if (cine && !fuera && sp > 5) { const q = Math.min(1, sp / 24); emit(wx, y + 0.25, wz, s.vx * 0.34 + (Math.random() - 0.5) * 2.4, 0.9 + Math.random() * 2.2 * q, s.vz * 0.34 + (Math.random() - 0.5) * 2.4, 0.35, 1.5 + 1.3 * q, 0.55, '#c3cad2', 0.30 + 0.42 * q); emit(wx, y + 0.15, wz, s.vx * 0.5 + (Math.random() - 0.5) * 4, 1.5 + Math.random() * 3 * q, s.vz * 0.5 + (Math.random() - 0.5) * 4, 0.05, 0.03, 0.45, '#b9c1c9', 1.5 * q, 9); for (let n = 0; n < 2; n++) emit(wx, y + 0.12, wz, s.vx * 0.42 + (Math.random() - 0.5) * 5, 1 + Math.random() * 3.6 * q, s.vz * 0.42 + (Math.random() - 0.5) * 5, 0.035, 0.025, 0.42, '#c8ced4', 1.6 * q, 9); }
+        if (cine && !fuera && s.terreno) { // arena o grava: polvo que se queda flotando detrás, en vez de agua
+          if (sp < 2 && !fx.thr) return; const q = Math.min(1, Math.max(sp / 24, fx.thr ? 0.35 : 0)), pe = s.terreno === 'pedregal', C = pe ? ['#c9bfb0', '#aca08d'] : s.terreno === 'duna' ? ['#f2d6a6', '#dcb985'] : ['#e6cb9f', '#cbab7c'];
+          for (let n = 0; n < 2; n++) emit(wx + (Math.random() - 0.5) * 0.5, y + 0.22, wz + (Math.random() - 0.5) * 0.5, s.vx * (0.10 + Math.random() * 0.25) + (Math.random() - 0.5) * 2.6, 0.5 + Math.random() * 1.5 * q, s.vz * (0.10 + Math.random() * 0.25) + (Math.random() - 0.5) * 2.6, 0.45, 1.9 + 3.0 * q, 1.0 + Math.random() * 1.1, C[n], (pe ? 0.62 : 0.95) * (0.30 + 0.70 * q) * (sliding ? 1.35 : 1), 0.15);
+        } else if (cine && !fuera && sp > 5) { const q = Math.min(1, sp / 24); emit(wx, y + 0.25, wz, s.vx * 0.34 + (Math.random() - 0.5) * 2.4, 0.9 + Math.random() * 2.2 * q, s.vz * 0.34 + (Math.random() - 0.5) * 2.4, 0.35, 1.5 + 1.3 * q, 0.55, '#c3cad2', 0.30 + 0.42 * q); emit(wx, y + 0.15, wz, s.vx * 0.5 + (Math.random() - 0.5) * 4, 1.5 + Math.random() * 3 * q, s.vz * 0.5 + (Math.random() - 0.5) * 4, 0.05, 0.03, 0.45, '#b9c1c9', 1.5 * q, 9); for (let n = 0; n < 2; n++) emit(wx, y + 0.12, wz, s.vx * 0.42 + (Math.random() - 0.5) * 5, 1 + Math.random() * 3.6 * q, s.vz * 0.42 + (Math.random() - 0.5) * 5, 0.035, 0.025, 0.42, '#c8ced4', 1.6 * q, 9); }
         else if (fuera) emit(wx, y + 0.3, wz, -s.vx * 0.12 + (Math.random() - 0.5) * 1.6, 0.8 + Math.random() * 1.4, -s.vz * 0.12 + (Math.random() - 0.5) * 1.6, cine ? 0.25 : 0.7, cine ? 0.9 : 2.4, 0.9, cine ? (Math.random() < 0.5 ? '#4a4030' : '#5c5140') : Math.random() < 0.5 ? '#c9b47c' : '#b59c63', cine ? 0.8 : 0.5, cine ? 6 : 0);
         else if (sliding) emit(wx, y + 0.3, wz, -s.vx * 0.05 + (Math.random() - 0.5) * 1.2, 0.5 + Math.random() * 0.9, -s.vz * 0.05 + (Math.random() - 0.5) * 1.2, 0.8, 3.2, 1.0, Math.random() < 0.5 ? '#f0f0f0' : '#c8c8c8', 0.55);
         else if (arranque && Math.random() < 0.5) emit(wx, y + 0.2, wz, (Math.random() - 0.5) * 0.8, 0.5, (Math.random() - 0.5) * 0.8, 0.5, 1.6, 0.6, '#d9d0b8', 0.35);
       });
     }
-    if (cine) { const der = fx.road !== false && sp > 5 && (slip > 3 || s.tHuella > 0 || fx.slide || s.slide || (fx.brk && fx.vf > 12)); [-1, 1].forEach((sd, wi) => { const wx = s.x - f[0] * 1.26 + r[0] * sd * 0.79, wz = s.z - f[1] * 1.26 + r[1] * sd * 0.79, d = Math.hypot(wx - lastMark[wi][0], wz - lastMark[wi][1]); if (!der || d > 3) { lastMark[wi][0] = wx; lastMark[wi][1] = wz; } else if (d > 0.45) { tira(lastMark[wi][0], lastMark[wi][1], wx, wz); lastMark[wi][0] = wx; lastMark[wi][1] = wz; } }); }
+    if (cine) { const der = !s.terreno && fx.road !== false && sp > 5 && (slip > 3 || s.tHuella > 0 || fx.slide || s.slide || (fx.brk && fx.vf > 12)); [-1, 1].forEach((sd, wi) => { const wx = s.x - f[0] * 1.26 + r[0] * sd * 0.79, wz = s.z - f[1] * 1.26 + r[1] * sd * 0.79, d = Math.hypot(wx - lastMark[wi][0], wz - lastMark[wi][1]); if (!der || d > 3) { lastMark[wi][0] = wx; lastMark[wi][1] = wz; } else if (d > 0.45) { tira(lastMark[wi][0], lastMark[wi][1], wx, wz); lastMark[wi][0] = wx; lastMark[wi][1] = wz; } }); }
     else if (sliding || (fx.road !== false && fx.slide)) wheels.forEach(([wx, wz], wi) => { const d = Math.hypot(wx - lastMark[wi][0], wz - lastMark[wi][1]); if (d > 0.7) { marca(wx, wz, Math.atan2(s.vx, s.vz)); lastMark[wi][0] = wx; lastMark[wi][1] = wz; } });
     if (fx.hit > 2.5) { // golpe: chispas y polvo
       for (let i = 0; i < 9; i++) emit(s.x + f[0] * 1.5, ground(s.x, s.z) + 0.8, s.z + f[1] * 1.5, (Math.random() - 0.5) * 9, 1 + Math.random() * 4, (Math.random() - 0.5) * 9, 0.28, 0.2, 0.45, '#ffc85a', 1, 14);

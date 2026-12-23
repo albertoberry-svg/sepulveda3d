@@ -21,8 +21,8 @@ function atlas() { // 4×2: mancha de barro, salpicado, hoja seca, hoja de chopo
   cel(7, () => { g.lineCap = 'round'; g.strokeStyle = '#4a3622'; const rama = (x, y, a, l, w) => { if (l < 14) return; const u = x + Math.cos(a) * l, v = y + Math.sin(a) * l; g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.lineTo(u, v); g.stroke(); rama(u, v, a + 0.35 * (r() - 0.3), l * 0.75, w * 0.75); if (r() < 0.8) rama(u, v, a - 0.8 + r() * 0.3, l * 0.5, w * 0.55); }; rama(-108, 26, -0.1, 70, 9); });
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
-export function crearRestos(scene, terreno, pista) {
-  const ground = (x, z) => terreno(x, z) + (pista(x, z) ? 0.066 : 0); // el asfalto se pinta unos 7 cm por encima del terreno
+export function crearRestos(scene, terreno, pista, manto = () => 0) { // manto: altura de la arena o la grava sobre la calzada
+  const ground = (x, z) => terreno(x, z) + (pista(x, z) ? 0.066 + manto(x, z) : 0); // el asfalto se pinta unos 7 cm por encima del terreno
   const MEZ = { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor }; // el barro tapa el brillo del agua
   const capa = (n, mat, tira) => { // calcas en el suelo; id: rodera = (v0, v1, opacidad), calca = (celda, opacidad, tono)
     const g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), id = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); g.setAttribute('id3', id);
@@ -49,6 +49,9 @@ export function crearRestos(scene, terreno, pista) {
       if (d > 0.5) { const op = campo ? 0.85 : Math.min(0.95, goma * 1.15), y0 = ground(u.x, u.z), y1 = ground(x, z), v1 = u.v + d / 0.9; E.set(-Math.atan2(y1 - y0, d), Math.atan2(x - u.x, z - u.z), 0, 'YXZ'); ROD.pon(M.compose(P.set((x + u.x) / 2, (y0 + y1) / 2 + (campo ? 0.045 : 0.018), (z + u.z) / 2), Q.setFromEuler(E), Z.set(0.27, 1, d * 1.03)), u.v % 64, u.v % 64 + d / 0.9, op); u.v = v1; u.x = x; u.z = z;
         if (!campo && R() < goma * 0.75) { const k = (R() - 0.5) * 0.9; suelto(x + (R() - 0.5) * 0.8 + k * 0.3, z + (R() - 0.5) * 0.8, goma); } }
     },
+    huella(w, x, z, c) { // en arena o grava cada rueda deja su surco
+      const u = ult[w], d = Math.hypot(x - u.x, z - u.z); if (c < 0.35 || d > 4 || !u.on) { u.on = c >= 0.35; u.x = x; u.z = z; return; } if (d > 0.5) { const y0 = ground(u.x, u.z), y1 = ground(x, z); E.set(-Math.atan2(y1 - y0, d), Math.atan2(x - u.x, z - u.z), 0, 'YXZ'); ROD.pon(M.compose(P.set((x + u.x) / 2, (y0 + y1) / 2 + 0.022, (z + u.z) / 2), Q.setFromEuler(E), Z.set(0.30, 1, d * 1.03)), u.v % 64, u.v % 64 + d / 0.9, 0.62 * c); u.v += d / 0.9; u.x = x; u.z = z; } },
+    tono(t) { ROD.m.material.color.setHex({ arena: 0x7d6240, duna: 0x95703f, pedregal: 0x4d4334 }[t] || 0x3a3124); }, // color de las roderas
     cae(x, z) { if (R() < 0.30 && pista(x, z)) { if (R() < 0.7) bulto(x, z, 0.02 + R() * R() * 0.09, TIERRA[R() * 4 | 0]); else calca(1, x, z, 0.25 + R() * 0.35, 0.25 + R() * 0.35, 0.9); } }, // terrones que vuelan y aterrizan en el asfalto
     golpe(x, z, vx, vz, f, color) { // trozos de carrocería, piedra del muro, cristales y polvo
       const l = Math.hypot(vx, vz) || 1, n = Math.round(4 + f * 5), en = (q) => [x + vx / l * R() * q + (R() - 0.5) * q * 0.7, z + vz / l * R() * q + (R() - 0.5) * q * 0.7];

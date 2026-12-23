@@ -13,7 +13,10 @@ const db = () => dbp || (dbp = (async () => {
 let KEY = 'sep3d_top5_v1', RUTA = 'juego/top5';
 const locales = () => { try { const a = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(a) ? a.filter((r) => r && typeof r.t === 'number').slice(0, 5) : []; } catch (e) { return []; } };
 const guardaLocal = (a) => { try { localStorage.setItem(KEY, JSON.stringify(a)); } catch (e) { /* sin almacenamiento */ } };
-const normaliza = (v) => Object.values(v || {}).filter((r) => r && typeof r.n === 'string' && typeof r.t === 'number').map((r) => ({ n: r.n, t: r.t / 100, f: r.f || '' })).sort((a, b) => a.t - b.t).slice(0, 5);
+// El quad tiene una sola tabla para todos sus terrenos. El terreno (c: 0 tramo, 1 arena, 2 dunas, 3 pedregal) viaja en el decimal de las centésimas: 21034.2 = 3:30.34 en dunas.
+// Así caben en Firebase con las reglas de siempre (n, t y f) y los récords antiguos, sin decimal, son del tramo.
+const sinC = (t) => Math.floor(t + 1e-3), conC = (t) => Math.round((t - sinC(t)) * 10);
+const normaliza = (v) => Object.values(v || {}).filter((r) => r && typeof r.n === 'string' && typeof r.t === 'number').map((r) => ({ n: r.n, t: sinC(r.t) / 100, f: r.f || '', c: conC(r.t) })).sort((a, b) => a.t - b.t).slice(0, 5);
 const hoy = () => new Date().toISOString().slice(0, 10);
 
 export const rank = {
@@ -28,8 +31,8 @@ export const rank = {
   mejor() { return this.lista.length ? this.lista[0].t : 0; },
   califica(t) { return this.lista.length < 5 || t < this.lista[this.lista.length - 1].t; },
   // Guarda el tiempo; devuelve la posición (0-4) en la lista, o -1 si ya no entra.
-  async guarda(n, t) {
-    const reg = { n, t: Math.round(t * 100), f: hoy() };
+  async guarda(n, t, c = 0) {
+    const cs = Math.round(t * 100), reg = { n, t: +(cs + c / 10).toFixed(1), f: hoy() };
     if (this.modo === 'global') {
       try {
         const { m, d } = await db();
@@ -38,9 +41,9 @@ export const rank = {
           const o = {}; arr.slice(0, 5).forEach((x, i) => { o[i] = { n: x.n, t: x.t, f: x.f || hoy() }; }); return o;
         }), 8000);
         if (!r.committed) throw new Error('rechazado');
-        this.lista = normaliza(r.snapshot.val()); return this.lista.findIndex((x) => x.n === n && Math.round(x.t * 100) === reg.t);
+        this.lista = normaliza(r.snapshot.val()); return this.lista.findIndex((x) => x.n === n && Math.round(x.t * 100) === cs && x.c === c);
       } catch (e) { this.modo = 'local'; this.error = String((e && e.message) || e); this.lista = locales(); }
     }
-    const a = locales(), loc = { n, t: +t.toFixed(2), f: reg.f }; a.push(loc); a.sort((x, y) => x.t - y.t); const b = a.slice(0, 5); guardaLocal(b); this.lista = b; return b.indexOf(loc);
+    const a = locales(), loc = { n, t: +t.toFixed(2), f: reg.f, c }; a.push(loc); a.sort((x, y) => x.t - y.t); const b = a.slice(0, 5); guardaLocal(b); this.lista = b; return b.indexOf(loc);
   },
 };

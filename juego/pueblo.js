@@ -2,7 +2,7 @@
 // solo alrededor del circuito. GENERADO a partir de tejados.js: si allí cambia el filtro de casas, repetirlo aquí.
 import * as THREE from '../vendor/three.module.js';
 import { LIGERO, CAIDA, Lista } from './ligero.js?v=2';
-import { DIBUJADA, SIN_CAJA, preparaEconomia, construyeYa, crearRedibujado, cuadra, despejo, olvida } from './redibujado.js?v=3';
+import { DIBUJADA, SIN_CAJA, preparaEconomia, construyeYa, crearRedibujado, cuadra, despejo, olvida } from './redibujado.js?v=4';
 
 const LON0 = -3.74955, LAT0 = 41.29716; // mismo centro que pipeline/juego.py
 const KX = 111320 * Math.cos(LAT0 * Math.PI / 180), KZ = 110574;
