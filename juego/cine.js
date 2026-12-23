@@ -77,18 +77,18 @@ void main(){ vec2 c0 = cen(uv0); float d = prof(c0); if (d >= 1.0) { gl_FragColo
   const mAOb = pase(COMUN + 'void main(){ vec2 c = textureLod(tC, uv0, 0.0).rg; float s = 0.0, w = 0.0; for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) { vec2 q = textureLod(tC, uv0 + vec2(x, y) * px * 2.0, 0.0).rg; float k = exp(-abs(q.g - c.g) * 6.0 / (1.0 + c.g * 0.1)); s += q.r * k; w += k; } gl_FragColor = vec4(s / w, c.g, 0.0, 1.0); }', { tC: ao.texture, tD: esc.depthTexture });
 
   // luz indirecta tapada + reflejos en lo mojado + niebla
-  const mComp = pase(COMUN + `uniform sampler2D tAO; uniform vec3 sol; uniform float near; ${NIEBLA}
+  const mComp = pase(COMUN + `uniform sampler2D tAO; uniform vec3 sol; uniform float near, conAO, pasos; ${NIEBLA}
 float lin(vec3 p){ return (VP * vec4(p, 1.0)).w; }
 vec3 color(vec2 u){ return min(textureLod(tC, u, 0.0).rgb, vec3(14.0)); }
 void main(){ vec4 c = textureLod(tC, uv0, 0.0); float d = prof(uv0); vec3 P = mundo(uv0, d), V = P - ojo; float z = length(V); V /= z; float coche = step(1.5, c.a);
   if (d < 1.0) {
-    ${Q.ao ? 'c.rgb *= mix(1.0, textureLod(tAO, uv0, 0.0).r, 0.85);' : ''}
+    ${Q.ao ? 'c.rgb *= mix(1.0, textureLod(tAO, uv0, 0.0).r, 0.85 * conAO); // sin oclusión, su textura está en negro: hay que dejar de usarla' : ''}
     float moj = clamp(1.0 - c.a, 0.0, 1.0);
     if (moj > 0.10 && z < 95.0) {
       vec3 N = normalize(cross(dFdx(P), dFdy(P))); if (N.y < 0.0) N = -N; N = normalize(mix(N, vec3(0.0, 1.0, 0.0), N.y < 0.8 ? 1.0 : 0.25));
       float jit = ign(gl_FragCoord.xy + fract(T) * 61.0), rug = (1.0 - moj) * 0.05 + 0.002; vec2 k = (vec2(h21(floor(P.xz * 90.0)), h21(floor(P.zx * 90.0) + 7.0)) - 0.5) * rug; N = normalize(N + vec3(k.x, 0.0, k.y));
       vec3 R = reflect(V, N); float fr = 0.04 + 0.96 * pow(1.0 - max(dot(-V, N), 0.0), 5.0); vec3 Q = P + N * (0.03 + z * 0.003); float paso = 0.16 + z * 0.012, t = paso * jit; bool ok = false; vec2 rh = normalize(R.xz), sh = normalize(sol.xz); float al = max(dot(rh, sh), 0.0); vec3 bru = nieC(normalize(vec3(R.x, abs(R.y) * 0.5, R.z)), sol) * moj * (0.55 * fr + 0.20 * pow(al, 7.0) * smoothstep(0.0, 0.10, fr + 0.03)); vec2 u; float ant = 0.0;
-      for (int i = 0; i < ${Q.reflejos}; i++) { t += paso; paso *= ${(1 + 0.19 * Math.pow(26 / Math.max(6, Q.reflejos), 0.95)).toFixed(3)}; vec3 S = Q + R * t; vec4 s = VP * vec4(S, 1.0); if (s.w < near) break; u = s.xy / s.w * 0.5 + 0.5; if (u.x < 0.0 || u.x > 1.0 || u.y < 0.0 || u.y > 1.0) break; float q = prof(u); if (q >= 1.0) { ant = t; continue; } float dz = s.w - lin(mundo(u, q));
+      for (int i = 0; i < ${Q.reflejos}; i++) { if (float(i) >= pasos) break; t += paso; paso *= ${(1 + 0.19 * Math.pow(26 / Math.max(6, Q.reflejos), 0.95)).toFixed(3)}; vec3 S = Q + R * t; vec4 s = VP * vec4(S, 1.0); if (s.w < near) break; u = s.xy / s.w * 0.5 + 0.5; if (u.x < 0.0 || u.x > 1.0 || u.y < 0.0 || u.y > 1.0) break; float q = prof(u); if (q >= 1.0) { ant = t; continue; } float dz = s.w - lin(mundo(u, q));
         if (dz > 0.0 && dz < paso * 1.6 + 0.25 && S.y - P.y > 0.10 + z * 0.004) { float a = ant, b = t; for (int j = 0; j < 5; j++) { float m = (a + b) * 0.5; vec4 e = VP * vec4(Q + R * m, 1.0); vec2 w = e.xy / e.w * 0.5 + 0.5; if (e.w - lin(mundo(w, prof(w))) > 0.0) { b = m; u = w; } else a = m; } t = b; ok = true; break; } ant = t; }
       if (ok) { float ab = (0.25 + (1.0 - moj) * 2.6) * clamp(t * 0.5, 0.2, 5.0) / z * 0.06; vec3 r = color(u) * 0.3 + color(u + vec2(0.0, ab)) * 0.22 + color(u - vec2(0.0, ab)) * 0.22 + color(u + vec2(ab * 0.2, 2.0 * ab)) * 0.13 + color(u - vec2(ab * 0.2, 2.0 * ab)) * 0.13;
         float bor = smoothstep(0.0, 0.08, u.x) * smoothstep(1.0, 0.92, u.x) * smoothstep(1.0, 0.9, u.y); c.rgb = mix(c.rgb, r, clamp(fr * 1.35, 0.0, 1.0) * moj * bor); c.rgb += bru * 0.75 * smoothstep(0.75, 0.35, moj); }
@@ -97,7 +97,7 @@ void main(){ vec4 c = textureLod(tC, uv0, 0.0); float d = prof(uv0); vec3 P = mu
   }
   float s = max(dot(V, sol), 0.0); vec3 nie = nieC(V, sol);
   float f = d < 1.0 ? 1.0 - exp(-pow(z * mix(0.0044, 0.0078, s * s * s), 1.15) * (1.0 - coche)) : exp(-max(V.y, 0.0) * 9.0) * 0.85;
-  c.rgb = mix(c.rgb, nie, clamp(f, 0.0, 0.93)); gl_FragColor = vec4(min(c.rgb, vec3(40.0)), coche); }`, { tC: esc.texture, tD: esc.depthTexture, tAO: ao2.texture });
+  c.rgb = mix(c.rgb, nie, clamp(f, 0.0, 0.93)); gl_FragColor = vec4(min(c.rgb, vec3(40.0)), coche); }`, { tC: esc.texture, tD: esc.depthTexture, tAO: ao2.texture, conAO: 1, pasos: Q.reflejos });
 
   const mBlur = pase(COMUN + `uniform mat4 VPa; uniform float blur; void main(){ vec4 c = textureLod(tC, uv0, 0.0); if (c.a > 0.5 || blur <= 0.0) { gl_FragColor = c; return; }
   float d = min(prof(uv0), 0.99999); vec4 q = VPa * vec4(mundo(uv0, d), 1.0); vec2 v = (uv0 - (q.xy / q.w * 0.5 + 0.5)) * blur; float l = length(v); if (l > 0.045) v *= 0.045 / l; if (l < 0.0006) { gl_FragColor = c; return; }
@@ -119,13 +119,14 @@ void main(){ vec2 q = uv0 - 0.5; float r2 = dot(q, q); vec2 ca = q * r2 * 0.006;
   const pinta = (m, d) => { quad.material = m; renderer.setRenderTarget(d); renderer.render(sq, cq); };
   let W = 0, H = 0; const v = new THREE.Vector2(), sv = new THREE.Vector4(), ultVP = new THREE.Matrix4(); let hay = false;
   function talla() { renderer.getDrawingBufferSize(v); if (v.x === W && v.y === H) return; W = v.x; H = v.y; esc.setSize(W, H); [A, B].forEach((r) => r.setSize(W, H)); const w2 = Math.ceil(W / 2), h2 = Math.ceil(H / 2); [ao, ao2].forEach((r) => r.setSize(w2, h2)); rayos.setSize(Math.ceil(W / 6), Math.ceil(H / 6)); baja.forEach((r, i) => r.setSize(Math.max(2, W >> (i + 1)), Math.max(2, H >> (i + 1)))); sube.forEach((r, i) => r.setSize(Math.max(2, W >> (i + 1)), Math.max(2, H >> (i + 1)))); U.px.value.set(1 / W, 1 / H); hay = false; }
-  const V = { ao: Q.ao > 0, estela: Q.estela, rayos: Q.rayos }; // lo que se puede apagar en marcha
+  const V = { reflejos: Q.reflejos, ao: Q.ao > 0, estela: Q.estela, rayos: Q.rayos }; // lo que se puede apagar en marcha
   return { esc, U, mFin, V, m: { mAO, mAOb, mComp, mBlur, mRay }, r: { ao, ao2, A, B, rayos },
     get objetivo() { talla(); return esc; },
     render(scene, cam, dt, corte) {
       talla(); cam.updateMatrixWorld(); renderer.setRenderTarget(esc); renderer.setClearColor(0x000000, 1); renderer.render(scene, cam);
       U.VP.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); U.iVP.value.copy(U.VP.value).invert(); U.VPa.value.copy(hay && !corte ? ultVP : U.VP.value); ultVP.copy(U.VP.value); hay = true; U.ojo.value.copy(cam.position); U.blur.value = dt > 0 ? Math.min(1.2, 0.011 / dt) : 0; U.near.value = cam.near;
       sv.set(cam.position.x + SOL_VISTO.x * 1000, cam.position.y + SOL_VISTO.y * 1000, cam.position.z + SOL_VISTO.z * 1000, 1).applyMatrix4(U.VP.value); const ax = sv.x / sv.w, ay = sv.y / sv.w; U.solP.value.set(ax * 0.5 + 0.5, ay * 0.5 + 0.5, sv.w > 0 ? Math.max(0, 1 - Math.max(0, Math.max(Math.abs(ax), Math.abs(ay)) - 0.9) * 1.6) : 0);
+      mComp.uniforms.conAO.value = V.ao ? 1 : 0; mComp.uniforms.pasos.value = V.reflejos;
       if (V.ao) { pinta(mAO, ao); pinta(mAOb, ao2); } if (V.estela) { pinta(mComp, A); pinta(mBlur, B); } else pinta(mComp, B);
       let src = B.texture, sw = W, sh = H; baja.forEach((r, i) => { mBaja.uniforms.tC.value = src; mBaja.uniforms.paso.value.set(1 / sw, 1 / sh); mBaja.uniforms.um.value = i ? 0 : 0.9; pinta(mBaja, r); src = r.texture; sw = r.width; sh = r.height; });
       let g = baja[NB - 1]; for (let i = NB - 2; i >= 0; i--) { mSube.uniforms.tC.value = baja[i].texture; mSube.uniforms.tG.value = g.texture; mSube.uniforms.paso.value.set(1 / g.width, 1 / g.height); pinta(mSube, sube[i]); g = sube[i]; }

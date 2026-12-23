@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { pixText, textW } from './font.js?v=54';
 import { lamb as lambE, REAL } from './estilo.js?v=54';
-import { crearSenales, crearHitos, crearBiondas, metalGalv } from './senales.js?v=2';
+import { crearSenales, crearHitos, crearBiondas, metalGalv, crearIndicadores } from './senales.js?v=3';
 
 const RAD = { personas: 1.2, aparcados: 4, guardia: 5, vallas: 3.5, carteles: 5, senales: 3.5, chevrones: 3, paja: 3.5, neumaticos: 3 };
 // imagen subida desde el editor -> textura 1024x384
@@ -41,28 +41,30 @@ export function buildExtras({ scene, CIR, NC, ground, hash, SEG, CELL, ck, addSe
   const notes = [];
   for (let i = 0; i < NC; i++) { const a = Math.abs(AA[i]); if (a < 0.55) continue; let mx = true; for (let k = -8; k <= 8; k++) if (Math.abs(AA[idx(i + k)]) > a) mx = false; if (mx && (!notes.length || idx(i - notes[notes.length - 1].i) > 8)) notes.push({ i, dir: ls(i), ang: a, sev: a >= 2.0 ? 1 : a >= 1.6 ? 2 : a >= 1.25 ? 3 : a >= 0.95 ? 4 : a >= 0.75 ? 5 : 6 }); }
   // ---- vallas solidas en el exterior de las curvas (rojo/blanco), con su colision
-  const fence = [], fcol = [], fencePts = [];
+  const fence = [], fcol = [], fencePts = [], conos = [], casco = (i) => cine && NC === 891 && i > 600 && i < 790; // en el casco antiguo, conos en vez de vallas
   for (let i = 0; i < NC; i += 2) {
     if (Math.abs(AA[i]) < 0.45) continue;
     const [x, z] = P(i), [tx, tz] = tan(i), s = ls(i); // giro a la derecha -> exterior a la izquierda
     const nx = s * tz, nz = -s * tx, fx = x + nx * 4.3, fz = z + nz * 4.3;
-    if (PL.muro(i, -s) || dSeg(fx, fz) < 2.6 || oc('vallas', fx, fz)) continue; // donde hay muro de piedra no hay valla
+    if (PL.muro(i, -s) || !PL.admite(i, -s) || dSeg(fx, fz) < 2.6 || oc('vallas', fx, fz)) continue; // donde hay muro de piedra no hay valla
     if (24 / Math.max(Math.abs(wrap(hd(i, i + 3) - hd(i - 3, i))), 1e-3) < 12) continue; // horquillas cerradas: sin valla (llevan chevrones, paja y neumáticos)
     { let mn = 1e9; for (const [qx, qz] of [[fx, fz], [fx - tx * 3.8, fz - tz * 3.8], [fx + tx * 3.8, fz + tz * 3.8]]) for (let k = 0; k < NC; k++) mn = Math.min(mn, Math.hypot(CIR[k * 2] - qx, CIR[k * 2 + 1] - qz)); if (mn < 3.9) continue; } // la valla nunca invade la calzada
     fencePts.push({ x: fx, z: fz, tx, tz, ox: nx, oz: nz });
+    if (casco(i)) { for (let q = -3; q <= 3; q += 2) conos.push([fx + tx * q, fz + tz * q]); fencePts[fencePts.length - 1].conos = true; continue; }
     fence.push([fx, ground(fx, fz) + 0.5, fz, yaw(tx, tz), 7.6, 0.9, 0.3]); fcol.push((i / 2) & 1 ? '#d8261c' : '#f4f4f4');
     addSeg([fx - tx * 3.8, fz - tz * 3.8, fx + tx * 3.8, fz + tz * 3.8]);
   }
-  if (REAL) crearBiondas(scene, fencePts.map((f) => { const g1 = ground(f.x - f.tx * 3.8, f.z - f.tz * 3.8), g2 = ground(f.x + f.tx * 3.8, f.z + f.tz * 3.8), v = -f.tz * f.ox + f.tx * f.oz > 0; return [f.x, (g1 + g2) / 2 + 0.58, f.z, yaw(f.tx, f.tz) + (v ? Math.PI : 0), Math.atan2(g2 - g1, 7.6) * (v ? -1 : 1)]; }), galv);
+  if (REAL) crearBiondas(scene, fencePts.filter((f) => !f.conos).map((f) => { const g1 = ground(f.x - f.tx * 3.8, f.z - f.tz * 3.8), g2 = ground(f.x + f.tx * 3.8, f.z + f.tz * 3.8), v = -f.tz * f.ox + f.tx * f.oz > 0; return [f.x, (g1 + g2) / 2 + 0.58, f.z, yaw(f.tx, f.tz) + (v ? Math.PI : 0), Math.atan2(g2 - g1, 7.6) * (v ? -1 : 1)]; }), galv);
   else if (fence.length) inst(new THREE.BoxGeometry(1, 1, 1), lamb(0xffffff), fence, fcol);
 
   // ---- balizas blancas con tapa roja a ambos lados cada 20 m
+  const eje = (x, z) => { let m = 1e9; for (let k = 0; k < NC; k++) { const [ax, az] = P(k), [bx, bz] = P(k + 1), ex = bx - ax, ez = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1))); m = Math.min(m, Math.hypot(x - ax - ex * t, z - az - ez * t)); } return m; }; // distancia a la calzada en todo el circuito: en las horquillas el otro tramo pasa al lado
   const post = [], cap = [];
   for (let i = 3; i < NC; i += 5) {
     const [x, z] = P(i), [tx, tz] = tan(i);
     for (const s of [1, -1]) {
       const px = x - s * tz * 4.7, pz = z + s * tx * 4.7; // s=1 derecha, s=-1 izquierda
-      if (PL.muro(i, s) || dSeg(px, pz) < 2.2) continue; const y = ground(px, pz);
+      if (PL.muro(i, s) || dSeg(px, pz) < 2.2 || eje(px, pz) < 4.2) continue; const y = ground(px, pz);
       hitos.push([px, y, pz, Math.atan2(-tx, -tz)]); post.push([px, y + 0.55, pz, 0, 0.18, 1.1, 0.18]); cap.push([px, y + 1.0, pz, 0, 0.2, 0.28, 0.2]);
     }
   }
@@ -100,6 +102,7 @@ export function buildExtras({ scene, CIR, NC, ground, hash, SEG, CELL, ck, addSe
   });
 
   if (REAL) crearSenales(scene, { paneles, avisos }, galv);
+  if (REAL && NC === 891) crearIndicadores(scene, (k, lado, fuera) => { const i = Math.floor(k), t = k - i, [ax, az] = P(i), [bx, bz] = P(i + 1), [ux, uz] = tan(i), x = ax + (bx - ax) * t - lado * uz * fuera, z = az + (bz - az) * t + lado * ux * fuera, [vx, vz] = P(i - 7); return { p: [x, z], mira: Math.atan2(vx - x, vz - z), suelo: ground(x, z), via: PL.H[idx(i)] }; }, galv);
   // ---- publicidad del estudio (en rectas, a un lado u otro, de cara al piloto)
   let adTex = tex(256, 96, (g, w, h) => {
     g.fillStyle = '#efeae2'; g.fillRect(0, 0, w, h); g.fillStyle = '#a98a5b'; g.fillRect(0, 0, w, 5); g.fillRect(0, h - 5, w, 5);
@@ -131,8 +134,9 @@ export function buildExtras({ scene, CIR, NC, ground, hash, SEG, CELL, ck, addSe
   apex.forEach((a) => {
     const dir = ls(a);
     for (let k = -4; k <= 4; k += 4) {
-      const [cx, cz] = P(a + k), [ux, uz] = tan(a + k), ox = cx + dir * uz * 6.8, oz = cz - dir * ux * 6.8; if (dSeg(ox, oz) < 2) continue; const y = ground(ox, oz);
-      if (!oc('paja', ox, oz)) hay.push([ox, y + 0.55, oz, hash(a, k) * 3]); if (k === 0 && !oc('paja', ox, oz)) hay.push([ox + 0.2, y + 1.6, oz, hash(a, 9) * 3]);
+      const [cx, cz] = P(a + k), [ux, uz] = tan(a + k), ox = cx + dir * uz * 6.8, oz = cz - dir * ux * 6.8; if (dSeg(ox, oz) < 2 || (casco(a) && a > 640 && a < 680)) continue; const y = ground(ox, oz);
+      const paja = !(NC === 891 && a > 596 && a < 792); // en el casco, nada de paja (Alberto, 23-12-2026)
+      if (paja && !oc('paja', ox, oz)) hay.push([ox, y + 0.55, oz, hash(a, k) * 3]); if (paja && k === 0 && !oc('paja', ox, oz)) hay.push([ox + 0.2, y + 1.6, oz, hash(a, 9) * 3]);
       const tx2 = ox + ux * 3, tz2 = oz + uz * 3; if (dSeg(tx2, tz2) > 2 && !oc('neumaticos', tx2, tz2)) for (let h = 0; h < 3; h++) tires.push([tx2, ground(tx2, tz2) + 0.25 + h * 0.5, tz2]);
     }
   });
@@ -142,5 +146,6 @@ export function buildExtras({ scene, CIR, NC, ground, hash, SEG, CELL, ck, addSe
     for (let k = -4.4; k <= 4.4; k += 0.9) for (const d of [-14, 14]) { const px = x0 - tz * k + tx * d, pz = z0 + tx * k + tz * d, y = ground(x0, z0) + 6.2 - Math.abs(k) * 0.04; fl.push([px, y, pz, yaw(tx, tz) + Math.PI / 2, 1, 1, 1]); }
     const tri = new THREE.ConeGeometry(0.34, 0.8, 3); tri.rotateX(Math.PI); inst(tri, new THREE.MeshBasicMaterial({ color: 0xffffff }), fl, fl.map((_, n) => cols[n % 4]));
     for (const d of [-14, 14]) for (const s of [-1, 1]) { const px = x0 - tz * s * 4.6 + tx * d, pz = z0 + tx * s * 4.6 + tz * d, p = new THREE.Mesh(new THREE.BoxGeometry(0.22, 6.4, 0.22), mast); p.position.set(px, ground(px, pz) + 3.2, pz); scene.add(p); } }
-  return { adTex, adRatio, adPts, hayPts: hay.map((h) => [h[0], h[2]]), tirePts: tires.map((h) => [h[0], h[2]]), galv, pajaMat: REAL ? pajaMat() : null, notes, paneles, avisos, dSeg, P, tan, AA, idx, fencePts, apexIdx: apex, apex: apex.length, fences: fence.length, ads: used.length, hay: hay.length, tires: tires.length };
+  for (const [x, z] of (cine && PL.conos) || []) { const p = PL.proj(x, z); if (p && p.d > 4.1 && dSeg(x, z) > 0.45 && !conos.some((c) => Math.hypot(c[0] - x, c[1] - z) < 1.5)) conos.push([x, z]); }
+  return { conos, adTex, adRatio, adPts, hayPts: hay.map((h) => [h[0], h[2]]), tirePts: tires.map((h) => [h[0], h[2]]), galv, pajaMat: REAL ? pajaMat() : null, notes, paneles, avisos, dSeg, P, tan, AA, idx, fencePts, apexIdx: apex, apex: apex.length, fences: fence.length, ads: used.length, hay: hay.length, tires: tires.length };
 }

@@ -12,6 +12,7 @@ export function crearTiempos(NC) {
     carga(k) { clave = k; ref = mia = null; T.cols = []; try { const d = JSON.parse(localStorage.getItem('sep3d_mejorvuelta_v1_' + k) || 'null'); if (d && d.t > 0 && Array.isArray(d.p)) ref = d; } catch (e) { ref = null; } },
     empieza() { P = []; pMax = 0; T.dif = T.difMia = null; },
     paso(t, prog) { while (pMax <= prog && pMax < NC) { P[pMax] = Math.round(t * 100); if (ref) T.dif = difCon(ref, t); if (mia) T.difMia = difCon(mia, t); pMax++; } }, // t y prog, desde el inicio de la vuelta
+    estado: () => ({ P, pMax, mia, cols: T.cols }), retoma(e) { P = e.P; pMax = e.pMax; mia = e.mia; T.cols = e.cols; }, // para seguir la carrera tras recargar
     cierra(t) { // la primera vuelta que no es récord queda en blanco: aún no hay tiempo tuyo que mejorar
       const nueva = !ref || t < ref.t, mejora = !mia || t < mia.t; T.cols.push(nueva ? MORADO : !mia ? '#ffffff' : mejora ? VERDE : NARANJA);
       if (nueva) { ref = { t, p: P }; try { localStorage.setItem('sep3d_mejorvuelta_v1_' + clave, JSON.stringify(ref)); } catch (e) { console.warn('mejor vuelta sin guardar', e); } }

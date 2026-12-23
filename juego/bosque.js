@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { MAT, LIGERO } from './ligero.js?v=2';
 import { GLTFLoader } from '../vendor/jsm/GLTFLoader.js';
-import { SOL, T as TT } from './cine.js?v=15';
+import { SOL, T as TT } from './cine.js?v=16';
 const carga = (u) => new Promise((ok, ko) => new THREE.TextureLoader().load(new URL(u.replace('mat/', MAT), import.meta.url).href, ok, undefined, ko));
 let ATLAS = null;
 export async function crearBosque(scene, lista, sombra = true) { // lista: [x, y, z, alto, tipo 0-15, giro]

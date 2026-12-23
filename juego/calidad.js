@@ -39,6 +39,12 @@ export function mideGrafica(gpu) {
 }
 const nombreGpu = (g) => { const m = /ANGLE \([^,]*, (.*?)(?:, [^,]*)?\)$/.exec(g || ''); return (m ? m[1] : g || '').replace(/ANGLE Metal Renderer: |\(TM\)|\(R\)|\s*Direct3D.*$|\s*\(0x[0-9a-f]+\)|, Unspecified Version/gi, '').trim(); };
 
+// La gráfica le quitó la imagen al juego (contexto perdido): juego.js apunta aquí la carrera y recarga. La primera vez se carga el mismo nivel
+// pero se empieza un escalón por debajo, para poder volver a subir; si se repite, se carga ya con un nivel menos cada vez.
+const KP = 'sep3d_juego_perdida', leeS = () => { try { const o = JSON.parse(sessionStorage.getItem(KP) || 'null'); sessionStorage.removeItem(KP); return o; } catch (e) { return null; } };
+export const PERDIDA = leeS(); // { n: veces seguidas, nivel, carrera }
+export const apuntaPerdida = (o) => { for (const q of [o, { ...o, carrera: o.carrera && { ...o.carrera, liebre: null } }]) try { sessionStorage.setItem(KP, JSON.stringify(q)); return true; } catch (e) { /* no cabe: sin la grabación */ } return false; };
+
 export function crearCalidad() {
   const d = diagnostica(), mapa = nivelActual();
   const gms = mideGrafica(d.gpu), porGrafica = gms <= 0.65 ? 'cine' : gms <= 1.3 ? 'alta' : gms <= 2.3 ? 'media' : gms <= 4.5 ? 'baja' : 'minima'; // medido conduciendo con gms 0,9: Cine pierde un 13 % de los cuadros y Alta ninguno; el resto de gráficas se estima en proporción
@@ -50,6 +56,7 @@ export function crearCalidad() {
   const fija = AJUSTES[url] ? url : AJUSTES[lee('sep3d_juego_calidad')] ? lee('sep3d_juego_calidad') : null; // elegida a mano
   const aprendida = lee('sep3d_juego_calidad_auto3'); // hasta donde hubo que bajar la última vez
   let nivel = fija || (AJUSTES[aprendida] && ORDEN.indexOf(aprendida) > ORDEN.indexOf(deSalida) ? aprendida : deSalida);
+  if (PERDIDA && AJUSTES[PERDIDA.nivel]) nivel = ORDEN[Math.min(ORDEN.length - 1, Math.max(ORDEN.indexOf(nivel), ORDEN.indexOf(PERDIDA.nivel) + (PERDIDA.n > 1 ? 1 : 0)))];
   let manual = !!fija, aplicar = null;
   const api = {
     get nivel() { return nivel; }, get manual() { return manual; }, equipo: { gpu: nombreGpu(d.gpu), gms, nucleos: d.nucleos, memoria: d.memoria, movil: d.movil },

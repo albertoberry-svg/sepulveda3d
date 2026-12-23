@@ -15,6 +15,7 @@ export function crearLiebre(scene, cine) {
     carga(k) { if (k === clave) { if (pend) { dato = pend; pend = null; } return; } pend = null; clave = k; dato = null; try { const d = JSON.parse(localStorage.getItem('sep3d_liebre_v1_' + k) || 'null'); if (d && d.t > 0 && d.f.length > 14) dato = { t: d.t, v: d.v || 3, f: abre(d.f, 7), p: abre(d.p, 1) }; } catch (e) { dato = null; } },
     viste(raiz) { g.clear(); raiz.updateMatrixWorld(true); const inv = raiz.matrixWorld.clone().invert(); raiz.traverse((o) => { if (!o.isMesh || o.isSkinnedMesh || o.isInstancedMesh || !o.geometry.attributes.normal) return; const nm = (Array.isArray(o.material) ? o.material[0] : o.material).name || ''; if (nm.startsWith('int_') || nm === 'cristal') return; for (let q = o; q && q !== raiz; q = q.parent) if (!q.visible) return; const m = new THREE.Mesh(o.geometry, mat); m.matrixAutoUpdate = false; m.matrix.multiplyMatrices(inv, o.matrixWorld); g.add(m); }); },
     empieza() { F = []; P = []; n = 0; ant = null; pMax = 0; L.dif = null; },
+    estado: () => ({ F, P, n, pMax }), retoma(e) { F = e.F; P = e.P; n = e.n; pMax = e.pMax; ant = null; }, // para seguir la carrera tras recargar
     // cada cuadro de carrera: graba lo que hace el jugador y mueve la liebre al mismo instante
     paso(t, prog, car, corre) {
       if (corre) { const s = [car.position.x, car.position.y, car.position.z, car.quaternion.x, car.quaternion.y, car.quaternion.z, car.quaternion.w];

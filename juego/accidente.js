@@ -1,0 +1,45 @@
+// Un coche de rally volcado junto a la ambulancia (curva del nº 38): sanitarios del SAMUR, los dos accidentados, comisario con bandera amarilla y vecinos que
+// piden que se vaya más despacio. Todo modelado en Blender (taller_blender/accidente/). Cada persona trae tres posturas (A, B, C) y el sombreador pasa de una a otra.
+import * as THREE from 'three';
+import { GLTFLoader } from '../vendor/jsm/GLTFLoader.js';
+import { MAT } from './ligero.js?v=2';
+import { leeGlb } from './glb.js?v=3';
+import { T } from './cine.js?v=16';
+import { FLASH } from './publico.js?v=17';
+
+export async function crearAccidente(scene, sitio, ground) { // sitio: {coche, rueda, gente, huella, x, z} (ambiente.js, «accidente»)
+  const L = new GLTFLoader(), url = (n) => new URL(`mat/${n}?v=1`, import.meta.url).href, tex = async (n) => { const t = await new THREE.TextureLoader().loadAsync(new URL(`${MAT}${n}.webp?v=1`, import.meta.url).href); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; return t; };
+  const [ga, gc, ta, tc] = await Promise.all([leeGlb(L, url('accidente.glb')), leeGlb(L, url('acc_coche.glb')), tex('accidente'), tex('acc_coche')]), G = new THREE.Group(); scene.add(G);
+  const malla = (o, n) => { let r = null; o.scene.updateMatrixWorld(true); o.scene.traverse((m) => { if (m.isMesh && (m.name === n || m.parent?.name === n)) r = m; }); if (!r) throw new Error('falta ' + n); return r; };
+  // --- personas: una sola malla
+  const P = [], N = [], U = [], A = [], C = [], F = [], O = [], I = []; let nv = 0;
+  for (const [n, x, z, rot, vel, esquiva] of sitio.gente) {
+    const g = malla(ga, n).geometry, p = g.attributes.position, no = g.attributes.normal, uv = g.attributes.uv, [mA, mC] = g.morphAttributes.position, c = Math.cos(rot), s = Math.sin(rot), y = ground(x, z), fa = (x * 7.3 + z * 3.1) % 6.28;
+    for (let i = 0; i < p.count; i++) { const gira = (a, D, dx = 0, dy = 0, dz = 0) => { const u = a.getX(i), v = a.getZ(i); D.push(u * c + v * s + dx, a.getY(i) + dy, v * c - u * s + dz); }; gira(p, P, x, y, z); gira(no, N); gira(mA, A); gira(mC, C); U.push(uv.getX(i), uv.getY(i)); F.push(fa, vel); O.push(x, z, esquiva ? 1 : 0); }
+    for (let i = 0; i < g.index.count; i++) I.push(g.index.getX(i) + nv); nv += p.count;
+  }
+  const g = new THREE.BufferGeometry(), at = (n, a, k) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, k)); at('position', P, 3); at('normal', N, 3); at('uv', U, 2); at('pA', A, 3); at('pC', C, 3); at('fase', F, 2); at('pie', O, 3); g.setIndex(I);
+  const m = new THREE.MeshStandardMaterial({ map: ta, roughness: 0.8, side: THREE.DoubleSide, envMapIntensity: 0.6 });
+  m.onBeforeCompile = (s) => { s.uniforms.T = T; s.uniforms.coche = FLASH.coche; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 pA, pC, pie; attribute vec2 fase; uniform float T; uniform vec3 coche;').replace('#include <begin_vertex>', `#include <begin_vertex>
+    { float t = sin(T * fase.y + fase.x); transformed += pA * (t * (t - 1.0) * 0.5) + pC * (t * (t + 1.0) * 0.5); vec2 q = pie.xy - coche.xz; float d = length(q); transformed.xz += pie.z * q / max(d, 0.05) * max(0.0, 2.7 - d); }`); };
+  m.customProgramCacheKey = () => 'accidente'; const gente = new THREE.Mesh(g, m); gente.castShadow = gente.receiveShadow = true; G.add(gente);
+  // --- coche volcado sobre un costado, y la rueda que ha perdido
+  const mc = new THREE.MeshStandardMaterial({ map: tc, roughness: 0.42, metalness: 0.05, side: THREE.DoubleSide, envMapIntensity: 0.7 });
+  const pon = (n, M, x, z, hunde) => { const o = new THREE.Mesh(malla(gc, n).geometry, mc); o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox.clone().applyMatrix4(M); const p = o.geometry.attributes.position, v = new THREE.Vector3(); let y0 = 1e9; for (let i = 0; i < p.count; i += 2) y0 = Math.min(y0, v.fromBufferAttribute(p, i).applyMatrix4(M).y); void b; o.matrixAutoUpdate = false; o.matrix.makeTranslation(x, ground(x, z) - y0 - hunde, z).multiply(M); o.castShadow = o.receiveShadow = true; G.add(o); o.updateMatrixWorld(true); return o; };
+  const [cx, cz, fx, fz] = sitio.coche, X = new THREE.Vector3(fx, 0.05, fz).normalize(), up = new THREE.Vector3(0, 1, 0), techo = new THREE.Vector3().crossVectors(up, X).normalize(); if (techo.x * (sitio.x0 - cx) + techo.z * (sitio.z0 - cz) < 0) techo.negate();
+  techo.addScaledVector(up, -0.13).normalize(); techo.addScaledVector(X, -techo.dot(X)).normalize(); const coche = pon('coche', new THREE.Matrix4().makeBasis(X, techo, new THREE.Vector3().crossVectors(X, techo)), cx, cz, 0.07);
+  pon('ruedasuelta', new THREE.Matrix4().makeRotationX(1.47), sitio.rueda[0], sitio.rueda[1], 0.02);
+  // --- cristales y trozos por el suelo
+  { const V = [], K = [], h = (i) => { const s = Math.sin(i * 91.7) * 43758.5; return s - Math.floor(s); }; for (let i = 0; i < 90; i++) { const a = h(i) * 6.28, r = 1 + h(i + 200) * 3.6, x = cx + Math.cos(a) * r + (sitio.x0 - cx) * 0.12, z = cz + Math.sin(a) * r + (sitio.z0 - cz) * 0.12, y = ground(x, z) + 0.012, t = i % 9 === 0 ? 0.16 : 0.035 + h(i + 50) * 0.05, c = i % 9 === 0 ? [[0.7, 0.72, 0.74], [0.02, 0.04, 0.16], [0.03, 0.03, 0.03]][i % 3] : [0.55, 0.72, 0.74]; for (let k = 0; k < 3; k++) { const b = h(i + 400) * 6.28 + k * 2.1; V.push(x + Math.cos(b) * t, y + h(i * 3 + k) * t * 0.4, z + Math.sin(b) * t); K.push(...c); } }
+    const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); q.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); q.computeVertexNormals(); G.add(new THREE.Mesh(q, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.15, side: THREE.DoubleSide }))); }
+  // --- rodadas en la grava, desde la calzada hasta el coche
+  { const V = [], Q = [], J = [], H = sitio.huella, n = 26; for (const lado of [-0.8, 0.8]) { const b0 = V.length / 3; for (let i = 0; i <= n; i++) { const t = i / n, a = (1 - t) ** 2, b = 2 * t * (1 - t), c = t * t, x = a * H[0][0] + b * H[1][0] + c * H[2][0], z = a * H[0][1] + b * H[1][1] + c * H[2][1]; let dx = 2 * (1 - t) * (H[1][0] - H[0][0]) + 2 * t * (H[2][0] - H[1][0]), dz = 2 * (1 - t) * (H[1][1] - H[0][1]) + 2 * t * (H[2][1] - H[1][1]); const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; for (const w of [-0.13, 0.13]) { const e = lado * (1 - 0.35 * t) + w * (1 + t), X2 = x - dz * e, Z2 = z + dx * e; V.push(X2, ground(X2, Z2) + 0.045, Z2); Q.push(w > 0 ? 1 : 0, t); } if (i < n) { const k = b0 + i * 2; J.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); } } }
+    const c = document.createElement('canvas'); c.width = 32; c.height = 256; const x = c.getContext('2d'); for (let y = 0; y < 256; y++) { const a = Math.min(1, y / 40, (256 - y) / 30) * (0.55 + 0.25 * Math.sin(y * 0.9) * Math.sin(y * 0.23)); const d = x.createLinearGradient(0, 0, 32, 0); d.addColorStop(0, 'rgba(38,29,20,0)'); d.addColorStop(0.3, `rgba(38,29,20,${a})`); d.addColorStop(0.7, `rgba(38,29,20,${a})`); d.addColorStop(1, 'rgba(38,29,20,0)'); x.fillStyle = d; x.fillRect(0, y, 32, 1); }
+    const tr = new THREE.CanvasTexture(c); tr.colorSpace = THREE.SRGBColorSpace; const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(Q, 2)); q.setIndex(J); q.computeVertexNormals(); const o = new THREE.Mesh(q, new THREE.MeshStandardMaterial({ map: tr, transparent: true, depthWrite: false, roughness: 0.95, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); o.renderOrder = 3; o.receiveShadow = true; G.add(o); }
+  // --- humo del motor
+  { const n = 22, S = new Float32Array(n * 3), Z = new Float32Array(n), v = new THREE.Vector3(1.35, 0.55, 0).applyMatrix4(coche.matrix); for (let i = 0; i < n; i++) { S.set([v.x, v.y, v.z], i * 3); Z[i] = i / n; }
+    const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(S, 3)); q.setAttribute('s', new THREE.BufferAttribute(Z, 1)); const o = new THREE.Points(q, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { T, alto: FLASH.alto },
+      vertexShader: 'attribute float s; uniform float T, alto; varying float vA, vS; void main(){ float t = fract(T * 0.16 + s); vS = s * 40.0; vA = smoothstep(0.0, 0.12, t) * pow(1.0 - t, 1.4) * 0.30; vec3 p = position + vec3(t * 1.3 + 0.25 * sin(vS + t * 5.0), t * 4.2, -0.5 * t + 0.25 * cos(vS * 1.7 + t * 4.0)); vec4 m = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * m; gl_PointSize = min(420.0, (0.5 + 2.2 * t) * alto * projectionMatrix[1][1] * 0.5 / max(0.5, -m.z)); }',
+      fragmentShader: 'varying float vA, vS; void main(){ vec2 p = gl_PointCoord * 2.0 - 1.0; float r = length(p + 0.18 * vec2(sin(p.y * 4.0 + vS), cos(p.x * 5.0 + vS))); float a = smoothstep(1.0, 0.1, r) * vA; if (a < 0.004) discard; gl_FragColor = vec4(vec3(0.30, 0.29, 0.28), a); }' })); o.frustumCulled = false; o.renderOrder = 4; G.add(o); }
+  return { G, mira(x, z) { const d = Math.hypot(x - sitio.x, z - sitio.z); G.visible = d < 150; coche.castShadow = gente.castShadow = d < 60; } };
+}

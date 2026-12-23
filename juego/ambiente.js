@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import { REAL, lamb } from './estilo.js?v=54';
 import { buildCar } from './cars.js?v=75';
-import { texturaDeImagen } from './extras.js?v=72';
-import { crearBiondas } from './senales.js?v=2';
+import { texturaDeImagen } from './extras.js?v=76';
+import { crearBiondas } from './senales.js?v=3';
 import { juntaQuietos } from './junta.js?v=1';
 
 export function buildAmbiente({ scene, CIR, NC, ground, hash, addSeg, X, onRoad, user, cine }) {
@@ -31,6 +31,12 @@ export function buildAmbiente({ scene, CIR, NC, ground, hash, addSeg, X, onRoad,
     if (cine) { c.group = new THREE.Group(); c.group.userData.calle = { color: cv.color, tipo: cv.tipo }; }
     const yawN = (hash(i, 4) - 0.5) * 0.09; placeCar(c.group, px, pz, tx * Math.cos(yawN) - tz * Math.sin(yawN), tz * Math.cos(yawN) + tx * Math.sin(yawN)); rectSegs(px, pz, tx, tz, c.L || 4, c.W || 1.8); layout.aparcados.push([px, pz]); parked++; last = i;
   }
+  // los del aparcamiento del Cristóbal (calles.js pinta las plazas)
+  if (NC === 891 && on('aparcados')) for (const [u, d] of [[606.75, 15.6], [607.5, 15.6], [609, 15.6], [609.75, 15.6]]) { const k = Math.floor(u), t = u - k, [ax, az, tx, tz] = side(k, -1, d), [bx, bz] = side(k + 1, -1, d), px = ax + (bx - ax) * t, pz = az + (bz - az) * t, cv = { color: colorAzar(px, pz), tipo: modeloAzar(px, pz) }, c = buildCar({ id: 'civ', nombre: '', color: cv.color, acento: 0x1a1a1a, tipo: cv.tipo, num: '', civil: true }); if (cine) { c.group = new THREE.Group(); c.group.userData.calle = cv; } placeCar(c.group, px, pz, tz, -tx); rectSegs(px, pz, tz, -tx, 4, 1.8); layout.aparcados.push([px, pz]); }
+  // el aparcamiento de grava bajo el muro de Sancho García (plataforma.js lo allana): tres coches con el morro al muro
+  const GRAVA = NC === 891 ? [[757, 4], [758, 4], [759, 4], [760, 4], [761, 4], [762, 4], [763, 4], [764, 4], [765, 4], [766, 4]].map(([k, d]) => side(k, -1, d)).concat([748, 749, 750, 751, 752, 753, 754, 755].map((k) => side(k, -1, 4))) : [], enGrava = (x, z) => { let c = false; for (let i = 0, j = GRAVA.length - 1; i < GRAVA.length; j = i++) { const [ax, az] = GRAVA[i], [bx, bz] = GRAVA[j]; if ((az > z) !== (bz > z) && x < (bx - ax) * (z - az) / (bz - az) + ax) c = !c; } return c; };
+  const enU = (u, d) => { const k = Math.floor(u), t = u - k, a = side(k, -1, d), b = side(k + 1, -1, d); return a.map((v, i) => v + (b[i] - v) * t); };
+  if (NC === 891 && on('aparcados')) for (const [u, d, g] of [[759.5, 13.4, 0.05], [760.35, 14.6, -0.06], [762.2, 16.9, 0.04]]) { const [px, pz, ax, az] = enU(u, d), c0 = Math.cos(g), s0 = Math.sin(g), tx = az * c0 + ax * s0, tz = -ax * c0 + az * s0, cv = { color: colorAzar(px, pz), tipo: modeloAzar(px, pz) }, c = buildCar({ id: 'civ', nombre: '', color: cv.color, acento: 0x1a1a1a, tipo: cv.tipo, num: '', civil: true }); if (cine) { c.group = new THREE.Group(); c.group.userData.calle = cv; } placeCar(c.group, px, pz, tx, tz); rectSegs(px, pz, tx, tz, 4, 1.8); layout.aparcados.push([px, pz]); }
   info.aparcados = parked;
 
   // ---- coches de la Guardia Civil con la barra de luces azul parpadeando
@@ -38,21 +44,23 @@ export function buildAmbiente({ scene, CIR, NC, ground, hash, addSeg, X, onRoad,
   const doorTex = txt(256, 48, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#1f7a3d'; g.font = "900 34px 'Arial Black', Impact, system-ui, sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('GUARDIA CIVIL', w / 2, h / 2 + 1); });
   const AGENTES = []; let pcs = 0; const SUMA = { color: new THREE.Color().setRGB(0.24, 0.85, 3.1), transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }, texB = {};
   const brillo = (suelo) => texB[suelo] || (texB[suelo] = txt(256, 256, (g) => { const e = g.createRadialGradient(128, 128, 0, 128, 128, 126); (suelo ? [[0, 0.75], [0.35, 0.35], [1, 0]] : [[0, 1], [0.07, 0.85], [0.18, 0.28], [0.5, 0.07], [1, 0]]).forEach(([q, a]) => e.addColorStop(q, `rgba(255,255,255,${a})`)); g.fillStyle = e; g.fillRect(0, 0, 256, 256); if (!suelo) { const l = g.createLinearGradient(0, 0, 256, 0); [[0, 0], [0.5, 0.8], [1, 0]].forEach(([q, a]) => l.addColorStop(q, `rgba(255,255,255,${a})`)); g.fillStyle = l; g.fillRect(0, 125, 256, 6); } }));
-  function patrullaAt(px, pz, tx, tz, s, esU) {
-    const c = buildCar({ id: 'gc', nombre: '', color: 0xf3f3f1, acento: 0x1f7a3d, tipo: 'suv', num: '', civil: true }), g = cine ? new THREE.Group() : c.group, W = c.W || 1.95, roofY = cine ? 1.40 : c.roof || 1.6, belt = c.belt || 1;
-    if (cine) g.userData.calle = { gc: true, color: 0xffffff, tipo: 'suv' }; const green = lamb(0x1f7a3d, { r: 0.45, m: 0.2 }); (cine ? [] : [-1, 1]).forEach((sd) => {
+  const sos3d = []; // los que se ponen con su modelo de Blender (emergencias.js)
+  function patrullaAt(px, pz, tx, tz, s, esU, tipo = 'guardia') {
+    const samur = tipo === 'samur';
+    const c = buildCar({ id: 'gc', nombre: '', color: 0xf3f3f1, acento: 0x1f7a3d, tipo: 'suv', num: '', civil: true }), g = cine || samur ? new THREE.Group() : c.group, W = samur ? 2.2 : c.W || 1.95, roofY = cine ? 1.40 : c.roof || 1.6, belt = c.belt || 1;
+     const green = lamb(0x1f7a3d, { r: 0.45, m: 0.2 }); (cine || samur ? [] : [-1, 1]).forEach((sd) => {
       const b = new THREE.Mesh(new THREE.BoxGeometry((c.L || 4.3) * 0.62, 0.2, 0.025), green); b.position.set(0, 0.62, sd * (W / 2 + 0.045)); g.add(b);
       const pl = new THREE.Mesh(new THREE.PlaneGeometry(1.65, 0.31), new THREE.MeshBasicMaterial({ map: doorTex, transparent: true })); pl.position.set(-0.15, belt - 0.12, sd * (W / 2 + 0.06)); pl.rotation.y = sd > 0 ? 0 : Math.PI; g.add(pl);
     });
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.1, W * 0.64), lamb(0x15161a, { r: 0.5 })); bar.position.set(0.1, roofY + 0.2, 0); g.add(bar);
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.1, W * 0.64), lamb(0x15161a, { r: 0.5 })); bar.position.set(0.1, roofY + 0.2, 0); if (!cine && !samur) g.add(bar);
     const mA = new THREE.MeshBasicMaterial({ color: 0x0b1a3a }), mB = new THREE.MeshBasicMaterial({ color: 0x0b1a3a });
-    luces.add(mA).add(mB); [[mA, -1], [mB, 1]].forEach(([m, sd]) => { const l = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.12, W * 0.27), m); l.position.set(0.1, roofY + 0.27, sd * W * 0.17); g.add(l); });
+    luces.add(mA).add(mB); (cine || samur ? [] : [[mA, -1], [mB, 1]]).forEach(([m, sd]) => { const l = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.12, W * 0.27), m); l.position.set(0.1, roofY + 0.27, sd * W * 0.17); g.add(l); });
     const fase = pcs++ * 0.37; if (!cine) upd.push((t) => { const ph = Math.floor(t * 1.8 + fase) % 2; mA.color.setHex(ph ? 0x0b1a3a : 0x4a8cff); mB.color.setHex(ph ? 0x4a8cff : 0x0b1a3a); });
     else { // rotativo: doble destello a un lado y luego al otro, un ciclo cada 1,3 s; halo en el aire y resplandor en el suelo
-      const halo = [-1, 1].map((sd) => { const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: brillo(false), ...SUMA, fog: true })); h.position.set(0.1, roofY + 0.36, sd * W * 0.17); h.userData.luz = true; g.add(h); return h; }), sue = new THREE.Mesh(new THREE.PlaneGeometry(11, 11).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: brillo(true), ...SUMA, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 })); sue.position.y = 0.09; g.add(sue); luces.add(sue.material); halo.forEach((h) => luces.add(h.material));
+      const halo = [-1, 1].map((sd, q) => { const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: brillo(false), ...SUMA, fog: true })); if (samur) h.position.set(q ? 0.78 : -2.73, q ? 2.46 : 2.72, 0); else h.position.set(-0.26, 1.82, sd * 0.28); h.userData.luz = true; g.add(h); return h; }), sue = new THREE.Mesh(new THREE.PlaneGeometry(11, 11).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: brillo(true), ...SUMA, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 })); sue.position.y = 0.09; g.add(sue); luces.add(sue.material); halo.forEach((h) => luces.add(h.material));
       const pulso = (u) => { let v = 0; for (const c of [0.07, 0.23]) { const d = u - c; v = Math.max(v, d < -0.02 ? 0 : d < 0.05 ? 1 : Math.exp(-(d - 0.05) * 16)); } return v; };
       upd.push((t) => { const c = (t / 1.3 + fase) % 1, a = pulso(c * 1.3), b = pulso(((c + 0.5) % 1) * 1.3); [[mA, a, 0], [mB, b, 1]].forEach(([m, v, i]) => { m.color.setRGB(0.02 + 1.6 * v, 0.05 + 4.2 * v, 0.16 + 13 * v); halo[i].material.opacity = v; const e = 1.8 + 4.6 * v; halo[i].scale.set(e * 1.5, e, 1); halo[i].visible = v > 0.02; }); sue.material.opacity = 0.07 * Math.max(a, b); }); }
-    placeCar(g, px, pz, tx, tz); rectSegs(px, pz, tx, tz, c.L || 4.3, W);
+    placeCar(g, px, pz, tx, tz); if (cine || samur) { const m = g.matrix.clone(); m.elements[13] -= 0.03; sos3d.push({ tipo, m, mA, mB }); } rectSegs(px, pz, tx, tz, samur ? 6 : cine ? 4.5 : c.L || 4.3, W); if (samur) return;
     if (!esU) layout.guardia.push([px, pz]); AGENTES.push({ x: px - (-s * tz) * 0.35 + tx * 3.4, z: pz - (s * tx) * 0.35 + tz * 3.4, tx, tz, s, u: !!esU });
   }
   const patrulla = (i, s) => { const [px, pz, tx, tz] = side(i, s, 6.3); patrullaAt(px, pz, tx, tz, s); };
@@ -60,6 +68,17 @@ export function buildAmbiente({ scene, CIR, NC, ground, hash, addSeg, X, onRoad,
   const libre = (x, z, m) => { if (!cine || eje(x, z) >= m) return [x, z]; for (let q = 0.5; q < 26; q += 0.5) for (let a = 0; a < 24; a++) { const X2 = x + Math.cos(a * 0.2618) * q, Z2 = z + Math.sin(a * 0.2618) * q; if (eje(X2, Z2) >= m && dSeg(X2, Z2) > 1.2) return [X2, Z2]; } return [x, z]; }; // en cine, nada colocado con el editor invade la calzada
   let pc = 0; const want = on('guardia') ? [6, Math.floor(NC * 0.5)] : []; want.forEach((w, k) => { for (let d = 0; d < 60; d++) { const i = idx(w + d); let ok = true; for (let q = -6; q <= 6; q += 2) if (Math.abs(X.AA[idx(i + q)]) > 0.12) ok = false; if (!ok) continue; const lado = k ? -1 : 1, llano = (s) => { const [ax, az] = side(i, s, 6.3), [bx, bz] = side(i, s, 8.6), h = ground(CIR[i * 2], CIR[i * 2 + 1]); return Math.abs(ground(ax, az) - h) < 0.55 && Math.abs(ground(bx, bz) - h) < 1; }, l2 = !cine || llano(lado) ? lado : llano(-lado) ? -lado : 0; if (!l2) continue; // ni detrás de un muro ni barranco abajo
     const [px, pz] = side(i, l2, 6.3); if (dSeg(px, pz) < 3.2) continue; if (oc('guardia', px, pz)) break; patrulla(i, l2); pc++; break; } });
+  if (NC === 891 && on('guardia')) for (const [u, d, g, tipo] of [[759.3, 7.9, 0.42, 'guardia'], [762.4, 9.2, 0.3, 'samur']]) { if (tipo === 'samur' && !cine) continue; const [px, pz, ax, az] = enU(u, d), c0 = Math.cos(g), s0 = Math.sin(g); patrullaAt(px, pz, -(ax * c0 - az * s0), -(az * c0 + ax * s0), -1, false, tipo); }
+  // accidente junto a la ambulancia: s metros a lo largo de la calzada desde el punto 763 y d hacia la izquierda (accidente.js lo dibuja)
+  let accidente = null; if (NC === 891 && cine && on('guardia')) {
+    const [bx, bz] = side(763, -1, 0), [ex, ez] = side(764, -1, 0), [ix, iz] = side(763, -1, 1), l = Math.hypot(ex - bx, ez - bz), fx = (ex - bx) / l, fz = (ez - bz) / l, nx = ix - bx, nz = iz - bz, en = (s, d) => [bx + fx * s + nx * d, bz + fz * s + nz * d], mira = (a, b) => Math.atan2(b[0] - a[0], b[1] - a[1]);
+    const coche = en(9.6, 9.6), cam = en(4.7, 9.3), pil = en(3.3, 5.6), ap = en(-9, 0), q = (n, p, a, v, e) => [n, p[0], p[1], mira(p, a), v, e], pies = en(3.6, 8.4), lx = (cam[0] - pies[0]) / Math.hypot(cam[0] - pies[0], cam[1] - pies[1]), lz = (cam[1] - pies[1]) / Math.hypot(cam[0] - pies[0], cam[1] - pies[1]), co = (a, b) => [cam[0] + lx * a - lz * b, cam[1] + lz * a + lx * b]; // a: hacia la cabeza del herido; b: a un lado
+    const borde = (n, u, d, v) => { const [x, z, ax, az] = enU(u, d); return [n, x, z, Math.atan2(-ax, -az) + (d > 0 ? -0.25 : 0.25), v, true]; };
+    accidente = { coche: [...coche, nx * 0.94 + fx * 0.34, nz * 0.94 + fz * 0.34], x0: ap[0], z0: ap[1], x: coche[0], z: coche[1], rueda: en(6.6, 5.2), huella: [en(1.5, 0.8), en(6.5, 3.5), en(8.6, 8.2)],
+      gente: [q('copiloto', cam, pies, 0.9), q('rcp', co(0.30, 0.74), co(0.30, 0), 5.2), q('cabeza', co(1.62, 0), cam, 1.1), q('suero', co(0.35, -0.95), cam, 0.7), q('piloto', pil, ap, 0.8), q('cura', en(2.5, 5.15), pil, 1.6), q('radio', en(1.9, 7.1), ap, 1.9), borde('bandera', 757.7, 3.8, 3.4), borde('freno1', 760.3, 4, 4.6), borde('freno2', 761.9, 4.2, 5), borde('freno3', 753.4, -4.3, 4.2)] };
+    rectSegs(coche[0], coche[1], accidente.coche[2], accidente.coche[3], 4.3, 2.2); rectSegs(cam[0], cam[1], lx, lz, 3, 2.4);
+  }
+  const quiosco = NC === 891 && cine ? [90, -15.2, Math.atan2(-0.32, 0.95)] : null; if (quiosco) rectSegs(90, -15.2, 0.948, 0.319, 3.3, 2.9); // quiosco de la plaza (quiosco.js); la patrulla que estaba aquí, junto a los soportales
   info.guardiaCivil = pc;
 
   // ---- espectadores tras las vallas (y en la salida)
@@ -78,9 +97,16 @@ export function buildAmbiente({ scene, CIR, NC, ground, hash, addSeg, X, onRoad,
     if (e.tipo === 'persona') { const n = Math.max(1, Math.min(40, e.n || 5)); for (let j = 0; j < n; j++) { const a = hash(j, 200 + ni) * 6.283, r = Math.sqrt(hash(j, 201 + ni)) * (0.6 + n * 0.22); addP(x + Math.cos(a) * r, z + Math.sin(a) * r, rd + (hash(j, 202) - 0.5) * 0.7, { user: true, wave: e.saluda === false ? false : hash(j, 203) < 0.5 }); } }
     else if (e.tipo === 'guardia') { let [gx, gz] = libre(x, z, 7.2); if (cine && normalAt(gx, gz).y < 0.975) { let mj = 1e9; for (let q = -22; q <= 22; q++) for (const s of [-1, 1]) for (const d of [6.8, 7.8]) { const [a, b] = side(idx(ni + q), s, d), c = Math.acos(Math.min(1, normalAt(a, b).y)) * 57 + Math.abs(q) * 0.12 + Math.abs(ground(a, b) - ground(CIR[idx(ni + q) * 2], CIR[idx(ni + q) * 2 + 1])) * 4; if (c < mj && dSeg(a, b) > 2.4 && eje(a, b) > 6.4) { mj = c; [gx, gz] = [a, b]; } } if (mj < 1e9) { [tx, tz] = tan(nearest(gx, gz)); llano = true; } } const sd = ((CIR[ni * 2] - gx) * -tz + (CIR[ni * 2 + 1] - gz) * tx) > 0 ? -1 : 1; patrullaAt(gx, gz, e.rot !== undefined && !llano ? Math.cos(e.rot * Math.PI / 180) : tx, e.rot !== undefined && !llano ? Math.sin(e.rot * Math.PI / 180) : tz, sd, true); }
     else if (e.tipo === 'coche') { const porDefecto = !e.color || e.color === 'auto' || String(e.color).toLowerCase() === '#e9e9ec', cv = { color: porDefecto ? colorAzar(x, z) : parseInt(String(e.color).replace('#', ''), 16), tipo: (!e.modelo || e.modelo === 'auto' || (porDefecto && e.modelo === 'hatch')) ? modeloAzar(x, z) : e.modelo }, c = buildCar({ id: 'civ', nombre: '', color: cv.color, acento: 0x1a1a1a, tipo: cv.tipo, num: '', civil: true }), a = e.rot !== undefined ? e.rot * Math.PI / 180 : Math.atan2(tz, tx); if (cine) { c.group = new THREE.Group(); c.group.userData.calle = { color: cv.color, tipo: cv.tipo }; } placeCar(c.group, x, z, Math.cos(a), Math.sin(a)); rectSegs(x, z, Math.cos(a), Math.sin(a), c.L || 4, c.W || 1.8); }
-    else userRest.push(e);
+    else if (e.tipo === 'paja' && NC === 891 && ni > 580 && ni < 792) return; else userRest.push(e); // en el casco, sin paja
   });
+  if (cine && NC === 891 && on('personas')) for (let k = 0; k < 9; k++) { const [x, z] = side(638 + k * 0.85 | 0, 1, 5.3 + hash(k, 811) * 1.5), [tx, tz] = tan(638 + k * 0.85 | 0), j = (hash(k, 812) - 0.5) * 3, px = x + tx * j, pz = z + tz * j; if (dSeg(px, pz) > 0.7) addP(px, pz, Math.atan2(tz, -tx) + (hash(k, 813) - 0.5) * 0.5, { user: true, wave: k % 4 !== 3 }); } // animando delante del Ayuntamiento
   AGENTES.forEach((a, k) => { addP(a.x + (-a.s * a.tz) * 0.1, a.z + (a.s * a.tx) * 0.1, Math.atan2(a.s * a.tz, -a.s * a.tx), { shirt: 0x2f5d3a, pants: 0x2f5d3a, wave: false, hat: true, u: a.u }); });
+  if (NC === 891 && on('personas')) { // público entre los coches de la grava, y dos sanitarios junto a la ambulancia
+    for (let k = 0; k < 16; k++) { const u = [757.9, 758.1, 760.75, 760.95, 760.85, 761.0, 764.2, 764.35, 764.5, 764.7, 758.2, 760.9, 764.3, 764.6, 764.9, 758.0][k], d = [6.4, 7.5, 6.6, 7.5, 9.2, 10.4, 6.6, 7.8, 9.0, 7.2, 10.2, 11.6, 10.2, 10.8, 9.5, 8.8][k], [x, z, ax, az] = enU(u, d); addP(x, z, Math.atan2(-az, ax) + (hash(k, 823) - 0.5) * 0.7, { user: true, wave: false }); PEOPLE[PEOPLE.length - 1].sos = true; }
+    for (const [u, d] of [[763.35, 7.1], [761.6, 7.6]]) { const [x, z, ax, az] = enU(u, d); addP(x, z, Math.atan2(-az, ax) + 0.3, { user: true, wave: false, shirt: 0xe8c81a, pants: 0x1c3566 }); PEOPLE[PEOPLE.length - 1].sos = true; }
+    const quietos = coches.map((g) => [g.position.x, g.position.z, g.matrix.elements[0], g.matrix.elements[2], sos3d.some((s) => s.tipo === 'samur' && Math.hypot(s.m.elements[12] - g.position.x, s.m.elements[14] - g.position.z) < 0.5) ? 3.4 : 2.5]);
+    for (let i = PEOPLE.length - 1; i >= 0; i--) { const p = PEOPLE[i]; if (quiosco && (Math.abs((p.x - 90) * 0.948 + (p.z + 15.2) * 0.319) < 2.9 && Math.abs((p.z + 15.2) * 0.948 - (p.x - 90) * 0.319 - 3) < 5.2 || Math.hypot(p.x - 83.6, p.z + 19.4) < 2.6) || accidente && (Math.hypot(p.x - accidente.x, p.z - accidente.z) < 9.5 || Math.hypot(p.x - accidente.gente[0][1], p.z - accidente.gente[0][2]) < 6.5 || accidente.gente.some((g) => Math.hypot(p.x - g[1], p.z - g[2]) < 1.3)) || enGrava(p.x, p.z) && quietos.some(([x, z, a, b, l]) => { const dx = p.x - x, dz = p.z - z; return Math.abs(dx * a + dz * b) < l && Math.abs(dz * a - dx * b) < 1.45; }) || enGrava(p.x, p.z) && !p.sos && (hash(i, 829) < 0.6 || sos3d.some((s) => { const dx = p.x - s.m.elements[12], dz = p.z - s.m.elements[14]; return Math.hypot(dx, dz) < (s.tipo === 'samur' ? 7 : 5.5); }))) PEOPLE.splice(i, 1); } // nadie metido dentro de un coche
+  }
   const N = PEOPLE.length; info.personas = N; let golpea = null; const deco = { hierba: [], rocas: [], gente: [] }; // lo que se puede quitar sin cambiar los choques
   if (N && !cine) {
     const mkI = (geo, n) => { const m = new THREE.InstancedMesh(geo, lamb(0xffffff, { r: 0.9 }), n); m.castShadow = REAL; scene.add(m); return m; };
@@ -135,7 +161,7 @@ export function buildAmbiente({ scene, CIR, NC, ground, hash, addSeg, X, onRoad,
     pts.forEach(([x, z, s, r], i) => { m4.compose(new THREE.Vector3(x, ground(x, z) - 0.02, z), qq.setFromEuler(ee.set(0, r, 0)), new THREE.Vector3(s, s, s)); g1.setMatrixAt(i, m4); g2.setMatrixAt(i, m4); cc.setHSL(0.24 + hash(i, 95) * 0.05, 0.35, 0.62 + hash(i, 96) * 0.4); g1.setColorAt(i, cc); g2.setColorAt(i, cc); });
     scene.add(g1, g2); deco.hierba.push(g1, g2); info.hierba = pts.length;
     const rg = new THREE.IcosahedronGeometry(1, 1), rp = rg.attributes.position; for (let i = 0; i < rp.count; i++) { const k = 0.8 + hash(i * 7 + (Math.round(rp.getX(i) * 100) | 0), 5) * 0.35; rp.setXYZ(i, rp.getX(i) * k, rp.getY(i) * k, rp.getZ(i) * k); } rg.computeVertexNormals();
-    const rocks = []; for (let i = 0; i < NC && on('rocas'); i += 1) for (const s of [-1, 1]) { if (hash(i * 3, 100 + s) > 0.2) continue; const d = 6 + hash(i, 101 + s) * 26, [px, pz] = side(i, s, d); if (onRoad(px, pz) || dSeg(px, pz) < 2.5) continue; rocks.push([px, pz, 0.5 + hash(i, 102) * 1.5, hash(i, 103) * 6.28]); }
+    const rocks = []; for (let i = 0; i < NC && on('rocas'); i += 1) for (const s of [-1, 1]) { if (hash(i * 3, 100 + s) > 0.2) continue; const d = 6 + hash(i, 101 + s) * 26, [px, pz] = side(i, s, d); if (onRoad(px, pz) || dSeg(px, pz) < 2.5 || enGrava(px, pz)) continue; rocks.push([px, pz, 0.5 + hash(i, 102) * 1.5, hash(i, 103) * 6.28]); }
     rocasCine = rocks; const rm = new THREE.InstancedMesh(rg, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, flatShading: true }), rocks.length);
     rocks.forEach(([x, z, s, r], i) => { m4.compose(new THREE.Vector3(x, ground(x, z) + s * 0.1, z), qq.setFromEuler(ee.set((hash(i, 104) - 0.5) * 0.4, r, (hash(i, 105) - 0.5) * 0.4)), new THREE.Vector3(s * (0.9 + hash(i, 106) * 0.7), s * (0.5 + hash(i, 107) * 0.5), s * (0.8 + hash(i, 108) * 0.6))); rm.setMatrixAt(i, m4); cc.setHSL(0.09, 0.08 + hash(i, 109) * 0.08, 0.34 + hash(i, 110) * 0.2); rm.setColorAt(i, cc); });
     rm.castShadow = rm.receiveShadow = true; if (!cine) scene.add(rm); deco.rocas.push(rm); info.rocas = rocks.length;
@@ -163,5 +189,5 @@ export function buildAmbiente({ scene, CIR, NC, ground, hash, addSeg, X, onRoad,
   info.usuario = USR.length;
   layout.personas = PEOPLE.filter((q) => !q.u).map((q) => [Math.round(q.x), Math.round(q.z)]);
   info.bloques = juntaQuietos(scene, coches, luces);
-  return { update(t) { upd.forEach((f) => f(t)); }, golpea: (...a) => (golpea ? golpea(...a) : []), info, layout, deco, PEOPLE, arbolesUsr, aparcados3d, rocas: [...rocasCine.filter(([x, z]) => eje(x, z) > 6.2), ...rocasUsr] };
+  return { update(t) { upd.forEach((f) => f(t)); }, golpea: (...a) => (golpea ? golpea(...a) : []), info, layout, deco, PEOPLE, arbolesUsr, aparcados3d, sos3d, accidente, quiosco, enGrava, rocas: [...rocasCine.filter(([x, z]) => eje(x, z) > 6.2), ...rocasUsr].filter(([x, z]) => !enGrava(x, z)) };
 }
