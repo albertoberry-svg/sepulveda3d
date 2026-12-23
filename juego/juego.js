@@ -4,7 +4,7 @@ import { pixText, textW } from './font.js?v=54';
 import { buildExtras } from './extras.js?v=76';
 import { crearPlataforma } from './plataforma.js?v=78';
 import { rank } from './ranking.js?v=71';
-import { crearFX } from './fx.js?v=64';
+import { crearFX } from './fx.js?v=65';
 import { crearFuegos } from './fuegos.js?v=54';
 import { crearSonido } from './sound.js?v=55';
 import { CARS, STAT_NAMES, buildCar } from './cars.js?v=77';
@@ -16,31 +16,31 @@ import * as CI from './cine.js?v=17';
 import * as MA from './materiales.js?v=33';
 import * as BO from './bosque.js?v=16';
 import { crearMando } from './mando.js?v=4';
-import { crearFisica } from './fisica.js?v=70';
+import { crearFisica } from './fisica.js?v=82';
 import { crearSonidoCine } from './sonido.js?v=16';
 import { crearPublico, FLASH } from './publico.js?v=18';
-import { crearSalpica, HUELLA } from './salpica.js?v=35';
+import { crearSalpica, HUELLA } from './salpica.js?v=36';
 import { crearCosas } from './cosas.js?v=2';
 import { crearRestos } from './restos.js?v=2';
 import { crearHud } from './hud.js?v=11';
 import { crearTiempos, MORADO, VERDE } from './tiempos.js?v=3';
-import { crearRally2 } from './rally2/fisica.js?v=70';
+import { crearRally2 } from './rally2/fisica.js?v=82';
 import { crearTelemetria } from './rally2/telemetria.js?v=7';
-import { crearSierra } from './sierra/fisica.js?v=68';
+import { crearSierra } from './sierra/fisica.js?v=80';
 import { crearTelemetria as telemetriaSierra } from './sierra/telemetria.js?v=5';
-import { crearMini } from './mini/fisica.js?v=49';
+import { crearMini } from './mini/fisica.js?v=61';
 import { crearTelemetria as telemetriaMini } from './mini/telemetria.js?v=4';
-import { crearRaid } from './raid/fisica.js?v=37';
+import { crearRaid } from './raid/fisica.js?v=49';
 import { crearTelemetria as telemetriaRaid } from './raid/telemetria.js?v=3';
-import { crearRaptor } from './raptor/fisica.js?v=25';
+import { crearRaptor } from './raptor/fisica.js?v=37';
 import { crearTelemetria as telemetriaRaptor } from './raptor/telemetria.js?v=3';
 import { ponPintadas } from './pintadas.js?v=6';
-import { crearRally1 } from './yaris/fisica.js?v=68';
+import { crearRally1 } from './yaris/fisica.js?v=80';
 import { crearTelemetria as telemetriaYaris } from './yaris/telemetria.js?v=5';
 import { crearFirme } from './firme.js?v=4';
 import { crearLiebre } from './liebre.js?v=3';
 import { crearRocas } from './rocas.js?v=5';
-import { CADA as COCHES_CADA, cargaCoche, crearAparcados } from './coche3d.js?v=73';
+import { CADA as COCHES_CADA, cargaCoche, crearAparcados } from './coche3d.js?v=75';
 document.body.classList.add(REAL ? 'real' : 'pixel');
 
 const $ = (id) => document.getElementById(id);
@@ -309,10 +309,10 @@ async function cambiaFirme() { if (!R2 || !R2.modo || st.phase !== 'ready') retu
 // Grand Raid: carga de combustible (B) y terreno de prueba (T). Con un terreno forzado el tiempo va a una clasificación aparte
 const TERR = [['', 'EL DEL TRAMO'], ['arena', 'ARENA BLANDA'], ['duna', 'DUNAS'], ['pedregal', 'PEDREGAL']];
 function cambiaComb() { if (!R2 || !R2.combustible || st.phase !== 'ready') return; const p = R2.combustible(), n = p > 75 ? 75 : p > 50 ? 50 : p > 25 ? 25 : p > 0 ? 0 : 100; R2.combustible(n); try { localStorage.setItem('sep3d_juego_combustible', n); } catch (e) { /* sin almacenamiento */ } pintaListo(); }
-async function cambiaTerreno() { if (!R2 || !R2.combustible || st.phase !== 'ready') return; const i = TERR.findIndex((q) => q[0] === R2.cfg.superficiePrueba); R2.cfg.superficiePrueba = TERR[(i + 1) % TERR.length][0]; pintaListo(); await rank.usa(CFG.id, clas()); pintaListo(); }
+async function cambiaTerreno() { if (!R2 || !R2.combustible || st.phase !== 'ready') return; const i = TERR.findIndex((q) => q[0] === R2.cfg.superficiePrueba); const tn = TERR[(i + 1) % TERR.length][0]; if (R2.terreno) COCHE3D.calza?.(R2.terreno(tn)); else R2.cfg.superficiePrueba = tn; pintaListo(); await rank.usa(CFG.id, clas()); pintaListo(); }
 function ponCoche(cfg) {
   CFG = cfg;  document.querySelectorAll('[data-k=" "] span').forEach((q) => { q.textContent = CFG.id === 'raptor' ? 'Freno trasero' : 'Freno de mano'; }); if (CINE) { const v = !!TELEM && TELEM.visible; if (TELEM) TELEM.alterna(false); R2 = SIMS[cfg.id] || null; TELEM = TELES[cfg.id] || null; if (TELEM && v) TELEM.alterna(true); if (oido) oido.caracter(cfg.id); } try { localStorage.setItem('sep3d_juego_coche', cfg.id); } catch (e) { /* sin almacenamiento */ }
-  if (CINE) { if (carObj) car.remove(carObj.group); carObj = COCHE3D.pon(cfg); car.add(carObj.group); HUELLA.splice(0, 5, ...(COCHE3D.E.huella || [1.22, -1.26, 0.82, 1.3, 0.95])); ponFirme(); return; }
+  if (CINE) { if (carObj) car.remove(carObj.group); carObj = COCHE3D.pon(cfg); car.add(carObj.group); HUELLA.splice(0, 5, ...(COCHE3D.E.huella || [1.22, -1.26, 0.82, 1.3, 0.95])); ponFirme(); if (R2 && R2.montaje) COCHE3D.calza?.(R2.montaje.ruedas); return; }
   if (carObj) { car.remove(carObj.group); carObj.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
   carObj = buildCar(cfg); car.add(carObj.group); if (CINE) MA.marcaCoche(carObj.group); miniPonCoche();
 }
@@ -417,7 +417,7 @@ function reset() { if (CINE) { COSAS.limpia(); RESTOS.limpia(); fx.limpia(); }
 function pintaListo() {
   const i = CARS.indexOf(CFG); $('lcar').textContent = CFG.nombre; $('ldesc').textContent = SINTEC ? CFG.desc.replace(/ (En las horquillas, freno de mano|Tecla F: telemetría)\./g, '') : CFG.desc; $('lnum').textContent = CARS.length > 1 ? `${i + 1}/${CARS.length}` : ''; $('lprev').hidden = $('lnext').hidden = CARS.length < 2;
   $('lstats').innerHTML = STAT_NAMES.map((n, k) => `<div><span>${n}</span><b>${'■'.repeat(CFG.stats[k])}<i>${'■'.repeat(5 - CFG.stats[k])}</i></b></div>`).join('');
-  const r = rank.lista[0]; $('lrec').innerHTML = r ? `Récord con este coche: <b>${fmt(r.t)}</b> · ${esc(r.n)}` : 'Aún no hay récord con este coche: ¡sé el primero!'; LIEBRE.carga(CFG.id + clas()); $('llie').textContent = LIEBRE.t ? `Corres contra la liebre: ${fmt(LIEBRE.t)}${LIEBRE.v < 3 ? ` (${LIEBRE.v} ${LIEBRE.v === 1 ? 'vuelta' : 'vueltas'})` : ''}` : 'La liebre saldrá en cuanto completes una vuelta'; $('kF').hidden = !esR2(); { const m = CINE && R2 && R2.modo ? R2.ajuste : null; $('lfirme').hidden = !m; if (m) $('lfirme').innerHTML = `<span>PREPARADO PARA</span><b>${m.nombre}</b><small>${SINTEC ? 'toca' : 'G'} para cambiar</small>`; const q = !!(CINE && R2 && R2.combustible); $('lcomb').hidden = $('lterr').hidden = !q; if (q) { const D = R2.deposito; $('lcomb').innerHTML = `<span>COMBUSTIBLE</span><b>${Math.round(D.litros)} l · ${Math.round(R2.cfg.chasis.masa)} kg</b><small>${SINTEC ? 'toca' : 'B'} para cambiar</small>`; $('lterr').innerHTML = `<span>TERRENO</span><b>${TERR.find((t) => t[0] === R2.cfg.superficiePrueba)?.[1] || ''}</b><small>${SINTEC ? 'toca' : 'T'} para cambiar</small>`; } } $('lmodo').textContent = rank.modo === 'global' ? '🌍 ranking general' : '💾 ranking en este navegador';
+  const r = rank.lista[0]; $('lrec').innerHTML = r ? `Récord con este coche: <b>${fmt(r.t)}</b> · ${esc(r.n)}` : 'Aún no hay récord con este coche: ¡sé el primero!'; LIEBRE.carga(CFG.id + clas()); $('llie').textContent = LIEBRE.t ? `Corres contra la liebre: ${fmt(LIEBRE.t)}${LIEBRE.v < 3 ? ` (${LIEBRE.v} ${LIEBRE.v === 1 ? 'vuelta' : 'vueltas'})` : ''}` : 'La liebre saldrá en cuanto completes una vuelta'; $('kF').hidden = !esR2(); { const m = CINE && R2 && R2.modo ? R2.ajuste : null; $('lfirme').hidden = !m; if (m) $('lfirme').innerHTML = `<span>PREPARADO PARA</span><b>${m.nombre}</b><small>${SINTEC ? 'toca' : 'G'} para cambiar</small>`; const q = !!(CINE && R2 && R2.combustible); $('lcomb').hidden = $('lterr').hidden = !q; if (q) { const D = R2.deposito; $('lcomb').innerHTML = `<span>COMBUSTIBLE</span><b>${Math.round(D.litros)} l · ${Math.round(R2.cfg.chasis.masa)} kg</b><small>${SINTEC ? 'toca' : 'B'} para cambiar</small>`; $('lterr').innerHTML = `<span>TERRENO</span><b>${TERR.find((t) => t[0] === R2.cfg.superficiePrueba)?.[1] || ''}</b><small>${SINTEC ? 'toca' : 'T'} para cambiar</small>`; } const mo = q && R2.montaje; $('lmont').hidden = !mo; if (mo) $('lmont').innerHTML = `<div class="d d${mo.dif}"><i>${'●'.repeat(mo.dif)}<u>${'●'.repeat(4 - mo.dif)}</u></i> ${['', 'Fácil', 'Media', 'Difícil', 'Muy difícil'][mo.dif]}</div><div><b>Ruedas:</b> ${mo.goma} (${String(mo.presion.toFixed(2)).replace('.', ',')} bar)</div><div><b>Se nota:</b> ${mo.nota}</div><div><b>Truco:</b> ${mo.truco}</div>${R2.cfg.superficiePrueba ? '<div class="o">La carretera se ve igual. Los tiempos van aparte.</div>' : ''}`; } $('lmodo').textContent = rank.modo === 'global' ? '🌍 ranking general' : '💾 ranking en este navegador';
 }
 let trayendo = false; async function cambiaCoche(d) { if (trayendo) return; const nuevo = CARS[(CARS.indexOf(CFG) + d + CARS.length) % CARS.length]; if (CINE) { trayendo = true; $('lcar').textContent = 'PREPARANDO…'; try { await COCHE3D.trae(nuevo.id); } catch (e) { console.error('coche', e); trayendo = false; pintaListo(); return; } trayendo = false; if (st.phase !== 'ready') return; } ponCoche(nuevo); pintaListo(); await rank.usa(CFG.id, clas()); pintaListo(); }
 let txLie = ''; function pintaLiebre() { const d = LIEBRE.dif, ver = d !== null && (st.phase === 'race' || st.phase === 'done') && LIEBRE.t > 0 && !st.lieFin, tx = ver ? `Liebre ${d < 0 ? '−' : '+'}${Math.abs(d).toFixed(1)} s` : ''; if (tx === txLie) return; txLie = tx; const e = $('dlie'); e.hidden = !ver; e.textContent = tx; e.className = d < 0 ? 'gana' : 'pierde'; }
@@ -767,7 +767,7 @@ function frame(now) {
     const bk = st.fx && st.fx.brk; if (CINE) { const gi = gearInfo(sp, vfw, st.fx && st.fx.thr); st.rpm = gi.rpm; const peta = FIS.peta; FIS.peta = false; st.peta = peta; COCHE3D.mueve(dt, { peta, campo: st.phase === 'race' && !st.paused && !st.fly ? SALPICA.campo : 0, susp: esR2() ? R2.ruedas.cuerpo : null, firme: esR2() && !st.fly ? R2.ruedas.fb : null, aire: st.vfly ? st.air : 0, volante: st.fly ? st.steer : Math.max(-1, Math.min(1, FIS.d / 0.42)), ax: FIS.ax, ay: FIS.ay, v: sp, freno: !!keys[' '] || (gi.gear === 'R' ? !!(st.fx && st.fx.thr) : bk), marcha: gi.gear, metros: st.odo || 0, rpm: gi.rpm, bar: R2 && R2.motor ? R2.motor.bar || 0 : 0, giro: FIS.d, beta: FIS.beta, rumbo: st.th, piloto: R2 && !st.fly ? R2.piloto : null }); COCHE3D.situa(car); } else ['tailL', 'tailR'].forEach((q) => { const c = carObj.parts[q].material.color; if (CINE) c.setRGB(bk ? 14 : 2.6, bk ? 0.7 : 0.10, bk ? 0.3 : 0.05); else c.set(bk ? 0xff2a1a : 0x7a1010); }); }
   if (st.phase === 'race' || st.phase === 'done') { if (!st.paused && !frame.solo) { if (st.phase === 'done') st.tLie = (st.tLie || st.finTime) + dt; LIEBRE.paso(st.phase === 'race' ? st.time : st.tLie, st.prog, car, st.phase === 'race'); } } else LIEBRE.oculta();
   pintaLiebre();
-  if (SALPICA) SALPICA.update(st.paused || st.phase !== 'race' ? 0 : dt, st, car.position.y, CAMARA === 'cabina'); if (SALPICA) pisaCampo(st.paused || st.phase !== 'race' ? 0 : dt);
+  if (SALPICA) { SALPICA.terreno = R2 && R2.montaje ? R2.cfg.superficiePrueba : ''; SALPICA.gas = st.fx && st.fx.thr ? 1 : 0; } if (SALPICA) SALPICA.update(st.paused || st.phase !== 'race' ? 0 : dt, st, car.position.y, CAMARA === 'cabina'); if (SALPICA) pisaCampo(st.paused || st.phase !== 'race' ? 0 : dt);
   const fr = fx.update(st.paused ? 0 : dt, st, cam, renderer.domElement.height); if (CINE && SALPICA.campo > 0.02) fr.shake *= 0.25; if (st.tiembla > 0) { fr.shake = Math.max(fr.shake, st.tiembla); st.tiembla = Math.max(0, st.tiembla - dt * 0.9); } snd.update(Math.hypot(st.vx, st.vz), st.fx && st.fx.thr ? 1 : 0, st.fx ? st.fx.slip : 0, st.fx ? st.fx.road === false : false, (st.phase === 'race' || (CINE && st.phase === 'count')) && !st.paused, st.rpm || 0.2, CINE ? { fis: FIS, campo: SALPICA.campo, vel: Math.hypot(st.vx, st.vz), goma: SALPICA.goma, peta: st.peta, aire: st.fly, camara: st.phase === 'ready' ? 'fuera' : CAMARA, limpia: COCHE3D.vuelta } : undefined); if (CINE) copiloto();
   if (VISTA) {
     if (!V.init) { V.x = CIR[0]; V.z = CIR[1]; V.init = true; }

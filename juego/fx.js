@@ -1,5 +1,5 @@
 // Efectos: polvo, humo de neumáticos, chispas (partículas cuadradas, estilo pixel) y marcas de frenada.
-import { HUELLA } from './salpica.js?v=35';
+import { HUELLA } from './salpica.js?v=36';
 import * as THREE from 'three';
 
 export function crearFX(scene, ground, cine = false) {
