@@ -2,6 +2,7 @@
 // a partir de las fotos que mandó Alberto. Ejes propios: u a lo largo de la nave (hacia el ábside), v hacia el norte.
 import * as THREE from './vendor/three.module.js';
 import { crearTaller } from './taller.js?v=2';
+import { fusiona } from './economia.js?v=1';
 
 // con el rally abierto encima, el mapa no repasa nada: daba un tirón cada 8 s
 const jugando = () => document.getElementById('gamewrap')?.hidden === false;
@@ -92,7 +93,7 @@ export function crearIglesia(escena, aLocal, map, teja) {
     const cima = [(u0 + u1) / 2, (v0 + v1) / 2, T + 1.9];
     for (const [a, c] of [[[u0 - 0.45, v0 - 0.45], [u1 + 0.45, v0 - 0.45]], [[u1 + 0.45, v0 - 0.45], [u1 + 0.45, v1 + 0.45]], [[u1 + 0.45, v1 + 0.45], [u0 - 0.45, v1 + 0.45]], [[u0 - 0.45, v1 + 0.45], [u0 - 0.45, v0 - 0.45]]]) faldon([[...a, T], [...c, T], cima]);
     const cruz = pano([cima[0] - 0.5, cima[1]], [cima[0] + 0.5, cima[1]]); cruz.rect(0.47, 0.53, cima[2] - 0.1, cima[2] + 1.5, hierro); cruz.rect(0.15, 0.85, cima[2] + 1.0, cima[2] + 1.08, hierro);
-    grupo.traverse((m) => { m.frustumCulled = false; });
+    fusiona(grupo);
   }
 
   let cotas = '';

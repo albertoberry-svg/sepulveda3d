@@ -4,6 +4,8 @@
 // Mismas coordenadas que bart.js: x al este, y al norte; h relativa al LiDAR (explanada de la iglesia = -2,4).
 import * as THREE from './vendor/three.module.js';
 import { crearTaller } from './taller.js?v=2';
+import { Q, suelta, fusiona, vigila } from './economia.js?v=1';
+import { ALERO25 } from './trigo.js?v=2';
 
 const LL = [-3.7473746, 41.2968813], EXPLANADA = -2.4, PUNTOS_INI = Array(30).fill(-11);
 
@@ -24,11 +26,11 @@ export function crearManzana(escena, aLocal, map, teja) {
 
   // texto pintado sobre un paño
   function rotulo(w, s, h, ancho, alto, texto, fondo, tinta, f = 0.12) {
-    const cv = document.createElement('canvas'); cv.width = 512; cv.height = Math.round(512 * alto / ancho);
+    const cv = document.createElement('canvas'); const nitido = Math.max(Q.min, Math.min(Q.max, ancho * Q.rot)) / 512; cv.width = Math.round(512 * nitido); cv.height = Math.max(4, Math.round(512 * nitido * alto / ancho));
     const g = cv.getContext('2d'); if (fondo) { g.fillStyle = fondo; g.fillRect(0, 0, cv.width, cv.height); }
     g.fillStyle = tinta; g.textAlign = 'center'; g.textBaseline = 'middle';
     texto.forEach((t, i) => { let px = Math.round(cv.height / (texto.length + 0.5)); do { g.font = `bold ${px}px Georgia, serif`; px -= 2; } while (g.measureText(t).width > cv.width * 0.94); g.fillText(t, cv.width / 2, cv.height * (i + 0.75) / (texto.length + 0.5)); });
-    const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8;
+    const tx = suelta(new THREE.CanvasTexture(cv)); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8;
     const pts = [[s - ancho / 2, h], [s + ancho / 2, h], [s + ancho / 2, h + alto], [s - ancho / 2, h + alto]].map(([a, b]) => w.en(a, z(b), f));
     const uvs = new Map(pts.map((p, i) => [p, [[0, 0], [1, 0], [1, 1], [0, 1]][i]]));
     malla(pts, lam({ map: tx, transparent: true, alphaTest: 0.3 }), (p) => uvs.get(p));
@@ -82,8 +84,10 @@ export function crearManzana(escena, aLocal, map, teja) {
     }
     return w;
   }
+  const fijos = new Set([sillar, ripio, ...Object.values(T)]);
+  const vaciar = () => { while (grupo.children.length) { const m = grupo.children.pop(); m.geometry.dispose(); if (m.material.map && !fijos.has(m.material)) { m.material.map.dispose(); m.material.dispose(); } } };
   function construir() {
-    while (grupo.children.length) grupo.children.pop().geometry.dispose();
+    vaciar();
     const marca = (rc, desde) => grupo.children.slice(desde).forEach((m) => { m.userData.rc = rc; });
     let n0 = grupo.children.length;
 
@@ -712,7 +716,7 @@ export function crearManzana(escena, aLocal, map, teja) {
       {
         const [g18, g19, g20, g21, g22, g23, g24, g25] = gp.slice(9, 17);
         const P = [[-90.1, 14.5], [-98.3, 18.2], [-104.9, 22.1], [-108, 24.7], [-110.8, 29], [-114.3, 31.8], [-119.3, 34.2], [-118.2, 37.9], [-122.4, 38.8], [-127.4, 39.4]];
-        const tras = (p) => [p[0] - 4.3, p[1] - 7.2];
+        const tras = (p) => (p === P[6] ? [-120.88, 24.1] : p === P[8] ? [-125.7, 26.13] : [p[0] - 4.3, p[1] - 7.2]); // el fondo del nº 24, en su sitio del Catastro
         const maderaO = lam({ color: '#4a3526' }), madera2 = lam({ color: '#7a5236' }), cal = lam({ color: '#e4dac6' }), amar = lam({ color: '#e0c48a' }), rosa = lam({ color: '#c99a94' }), piedra = lam({ map: sillares('#cfa878') }), ocre = lam({ color: '#d1ad7c' }), gastado = lam({ color: '#d8bd96' }), lona = lam({ color: '#eeeae0' });
         const lienzo = document.createElement('canvas'); lienzo.width = lienzo.height = 128;
         { const c = lienzo.getContext('2d'); c.fillStyle = '#d9c8aa'; c.fillRect(0, 0, 128, 128); c.strokeStyle = '#a98f6c'; c.lineWidth = 6; for (const [x, y, r] of [[32, 32, 24], [96, 96, 24], [96, 32, 24], [32, 96, 24], [64, 64, 14], [0, 0, 14], [128, 128, 14], [0, 128, 14], [128, 0, 14]]) { c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.stroke(); c.beginPath(); c.arc(x, y, r / 3, 0, Math.PI * 2); c.stroke(); } }
@@ -801,34 +805,32 @@ export function crearManzana(escena, aLocal, map, teja) {
         hueco(fre, 2.2, g24 + 8.1, 1.1, 2.3, 'balconera'); balcon(fre, 2.2, g24 + 8.1, 2, 0.6); hueco(lat, 2, g24 + 8.3, 0.7, 1.4, 'balconera'); baranda(lat, 1.55, 2.45, g24 + 8.3, 0.12);
         marca('7422102VL3772S', n); n = grupo.children.length;
         // -- número 25: las loterías --
-        const lo = bloque(P[8], P[9], tras(P[9]), tras(P[8]), g25, 8.4, gastado, gastado, 1.2), y5 = g25 + 4.1;
+        const lo = muro(P[8], P[9], z(g25 - 7), z(g25 + ALERO25), gastado), y5 = g25 + 3.95; // el resto de la casa, en trigo.js
         puerta(lo, 1.3, g25 + 0.35, 1.2, 2.5, carpinteria); lo.rect(0.85, 1.75, z(g25 + 1.5), z(g25 + 2.7), vidrio, 0.13);
         lo.rect(2.55, 4.25, z(g25 + 0.9), z(g25 + 2.9), oscura, 0.08); lo.rect(2.65, 4.15, z(g25 + 1), z(g25 + 2.8), vidrio, 0.1); for (let x = 2.75; x < 4.05; x += 0.34) for (let y = g25 + 1.15; y < g25 + 2.6; y += 0.42) lo.rect(x, x + 0.24, z(y), z(y + 0.3), [lona, amar, rosa][Math.round((x + y) * 3) % 3], 0.12);
         rotulo(lo, 2.5, g25 + 3.05, 3.4, 0.45, ['Loterías y Apuestas del Estado'], '#d8bd96', '#8a6a1a', 0.1);
         lo.rect(0.9, 4.1, z(y5 - 0.55), z(y5 - 0.3), marco, 0.45, 0.45); lo.rect(0.7, 4.3, z(y5 - 0.3), z(y5), marco, 0.62, 0.62);
         lo.rect(1.6, 3.4, z(y5 - 0.02), z(y5 + 2.75), marco, 0.06); hueco(lo, 2.5, y5, 1.35, 2.4, 'balconera'); baranda(lo, 0.75, 4.25, y5, 0.58);
-        lo.rect(0, lo.L, z(g25 + 7.6), z(g25 + 7.85), marco, 0.2, 0.2);
+        lo.rect(-0.05, lo.L + 0.05, z(g25 + ALERO25 - 0.24), z(g25 + ALERO25 - 0.03), marco, 0.45, 0.45);
         marca('7422101VL3772S', n); n = grupo.children.length;
         // sombrillas recogidas y mesas del mesón
         for (const [s, f] of [[0.3, 2.2], [1.5, 2.6], [2.9, 2.3], [4.2, 2.8]]) { const p = m2.en(s, 0, f); prisma(p[0], p[1], 0.03, g22 - 0.3, g22 + 1.1, hierro); prisma(p[0], p[1], 0.24, g22 + 1.1, g22 + 2.7, lona, 0.04); const q = m2.en(s + 0.55, 0, f + 0.5); prisma(q[0], q[1], 0.03, g22 - 0.3, g22 + 0.72, hierro); prisma(q[0], q[1], 0.36, g22 + 0.72, g22 + 0.77, lona); }
         marca('', n);
       }
     }
-    grupo.traverse((x) => { x.frustumCulled = false; });
+    fusiona(grupo);
   }
 
-  let cotas = '';
   const PUNTOS = [[-61.3, 20.9], [-69.5, 22.2], [-77.3, 24], [-85, 27.2], [-90.6, 29.8], [-56.4, 14.8], [-49, 8], [-63, 9], [-52.8, 15.8],
     [-94, 16.8], [-101.3, 20.6], [-106, 23.9], [-109, 27.4], [-112.2, 30.9], [-116.6, 33.6], [-120.3, 39], [-125, 40],
     [-80.4, 38.2], [-72.2, 35.5], [-62.6, 32.8], [-53, 31],
     [-128, 72.6], [-132.5, 76.5], [-140.5, 87.5], [-146, 95], [-154, 107], [-133.5, 68], [-131.6, 59], [-126.5, 63], [-136.5, 82.5]];
-  function asentar() {
+  function mide() {
     const t = (x, y) => (map.getTerrain() ? map.queryTerrainElevation(grados(x, y)) || 0 : 0);
     const v = t(0, 11.8), rel = (x, y, def) => (map.getTerrain() ? t(x, y) - v + EXPLANADA : def);
-    const nuevas = [v, rel(-36.6, 12.8, -9.5), rel(-22, 13.4, -5.6), rel(-16.5, 13.6, -4.4), rel(-44.6, 25.5, -10.6), rel(-35.5, 22, -9.8), rel(-35.4, 30.6, -11.4), rel(-10.1, 19.8, -3.6), rel(-9.6, 15.5, -2.8), rel(-25.6, 21.7, -7.6), rel(-18.8, 20.6, -5.6), ...PUNTOS.map(([x, y]) => rel(x, y, -10))], clave = nuevas.map((q) => q.toFixed(1)).join();
-    if (clave === cotas) return; cotas = clave; [G, g1, g2, g3, g4, g5, g6, g9, g10, g11, g12, ...gp] = nuevas; construir(); map.triggerRepaint();
+    const nuevas = [v, rel(-36.6, 12.8, -9.5), rel(-22, 13.4, -5.6), rel(-16.5, 13.6, -4.4), rel(-44.6, 25.5, -10.6), rel(-35.5, 22, -9.8), rel(-35.4, 30.6, -11.4), rel(-10.1, 19.8, -3.6), rel(-9.6, 15.5, -2.8), rel(-25.6, 21.7, -7.6), rel(-18.8, 20.6, -5.6), ...PUNTOS.map(([x, y]) => rel(x, y, -10))], clave = nuevas.map((q) => q.toFixed(2)).join();
+    [G, g1, g2, g3, g4, g5, g6, g9, g10, g11, g12, ...gp] = nuevas; return clave;
   }
-  map.on('idle', asentar); map.on('terrain', asentar); setTimeout(asentar, 1200); setInterval(() => { if (!map.isMoving() && !jugando()) asentar(); }, 8000);
-  asentar();
+  vigila(map, aLocal, grupo, mide, construir, vaciar);
   return grupo;
 }

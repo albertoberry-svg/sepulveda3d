@@ -32,6 +32,12 @@ D.casas.forEach((c, i) => { if (c.id.startsWith('7223701VL3772S')) D.casas[i] = 
 D.casas.forEach((c, i) => { if (c.id.startsWith('7521304VL3772S')) D.casas[i] = { ...c, t: [], c: [], m: [] }; }); // San Bartolomé (bart.js)
 // las casas junto a la escalinata (manzana.js)
 D.casas.forEach((c, i) => { if (/^(752130[12]|752210[123]|742280[1-4]|7421501|742210[1-7]|742270[1-4]|742290[2-6]|7322604)VL3772S/.test(c.id) || /^7422108VL3772S\|part[12]$/.test(c.id) || c.id === '7521303VL3772S|part1' || /^7522812VL3772S\|part[145]$/.test(c.id)) D.casas[i] = { ...c, t: [], c: [], m: [] }; });
+// el lateral de la plaza del Trigo (trigo.js) y la casa de los Fueros (fueros.js) y el aparcamiento (aparcamiento.js)
+D.casas.forEach((c, i) => { if ((/^(732270[123]|7322102|7221401|7222102|7121903|7321308)VL3772S/.test(c.id) || c.id === '7222103VL3772S|part1' || c.id === '7121814VL3772S|part3' || c.id === '7421401VL3772S|part2')) D.casas[i] = { ...c, t: [], c: [], m: [] }; });
+// trozo del nº 25 de la plaza sin cubierta en el LiDAR: sin apuntarlo aquí, su caja asomaba como una torre
+D.casas.push({ id: '7422101VL3772S|part1', lo: -3.7489618, la: 41.2971514, t: [], c: [], m: [] });
+// y las dos casas bajas de los Fueros (entrada.js), que tampoco tienen cubierta en el LiDAR
+for (const [id, x, y] of [['7121204VL3772S|part1', -294.9, -76.2], ['7121205VL3772S|part1', -289.6, -71.9]]) D.casas.push({ id, lo: -3.7489 + x / 83640, la: 41.2971 + y / 111319, t: [], c: [], m: [] });
 // y lo mismo la Virgen de la Peña (pena.js)
 D.casas.forEach((c, i) => { if (c.id.startsWith('7227501VL3772N')) D.casas[i] = { ...c, t: [], c: [], m: [] }; });
 const listo = () => new Promise((ok) => { const t = () => (window.map && window.map.getLayer && window.map.getLayer('bld') ? ok(window.map) : setTimeout(t, 300)); t(); });
@@ -125,7 +131,7 @@ map.on('idle', asentar); map.on('terrain', asentar); setInterval(() => { if (!ma
 await carga(50, 60);
 
 // fachadas pintadas de la plaza
-const { crearFachadas } = await import('./fachadas.js?v=30');
+const { crearFachadas } = await import('./fachadas.js?v=42');
 const aLocal = (ll) => { const q = maplibregl.MercatorCoordinate.fromLngLat(ll, 0); return [(q.x - origen.x) / s, -(q.y - origen.y) / s]; };
 const fachadas = await (await fetch('data/fachadas.json?v=13')).json();
 // paredes reales de las casas con fachada pintada, para recortar la pintura a ellas
@@ -201,16 +207,43 @@ map.on('idle', ponCalle); map.on('terrain', ponCalle); setTimeout(ponCalle, 1500
 asentar();
 
 await carga(70, 78);
-const { crearIglesia } = await import('./iglesia.js?v=4');
-const iglesia = crearIglesia(escena, aLocal, map, mat.map.clone());
-const { crearBart } = await import('./bart.js?v=4');
-const bart = crearBart(escena, aLocal, map, mat.map.clone());
+// las casas dibujadas a mano: se piden todas a la vez y economia.js decide cuándo y con qué calidad se construye cada una
+const [mIglesia, mBart, mManzana, mPena, mTrigo, mFueros, mAparcamiento, mEntrada, mSancho, mHilera, mArcos, mMolino, mGorrinos, mPlaza, mTrasera, mSenorio, economia] = await Promise.all([
+  import('./iglesia.js?v=5'),
+  import('./bart.js?v=5'),
+  import('./manzana.js?v=18'),
+  import('./pena.js?v=4'),
+  import('./trigo.js?v=3'),
+  import('./fueros.js?v=3'),
+  import('./aparcamiento.js?v=6'),
+  import('./entrada.js?v=4'),
+  import('./sancho.js?v=7'),
+  import('./hilera.js?v=2'),
+  import('./arcos.js?v=3'),
+  import('./molino.js?v=4'),
+  import('./gorrinos.js?v=4'),
+  import('./plaza.js?v=4'),
+  import('./trasera.js?v=2'),
+  import('./senorio.js?v=4'),
+  import('./economia.js?v=1')]);
 await carga(78, 88);
-const { crearManzana } = await import('./manzana.js?v=15');
-const manzana = crearManzana(escena, aLocal, map, mat.map.clone());
-await carga(88, 93);
-const { crearPena } = await import('./pena.js?v=3');
-const pena = crearPena(escena, aLocal, map, mat.map.clone());
+const teja = () => mat.map.clone();
+const iglesia = mIglesia.crearIglesia(escena, aLocal, map, teja());
+const bart = mBart.crearBart(escena, aLocal, map, teja());
+const manzana = mManzana.crearManzana(escena, aLocal, map, teja());
+const pena = mPena.crearPena(escena, aLocal, map, teja());
+const trigo = mTrigo.crearTrigo(escena, aLocal, map, teja());
+const fueros = mFueros.crearFueros(escena, aLocal, map, teja());
+const aparcamiento = mAparcamiento.crearAparcamiento(escena, aLocal, map, teja());
+const entrada = mEntrada.crearEntrada(escena, aLocal, map, teja());
+const sancho = mSancho.crearSancho(escena, aLocal, map, teja());
+const hilera = mHilera.crearHilera(escena, aLocal, map, teja());
+const arcos = mArcos.crearArcos(escena, aLocal, map, teja());
+const molino = mMolino.crearMolino(escena, aLocal, map, teja());
+const gorrinos = mGorrinos.crearGorrinos(escena, aLocal, map, teja());
+const solado = mPlaza.crearPlaza(escena, aLocal, map, teja());
+const trasera = mTrasera.crearTrasera(escena, aLocal, map, teja());
+const senorio = mSenorio.crearSenorio(escena, aLocal, map, teja());
 await carga(93, 99);
 
 let renderer, activo = true;
@@ -230,8 +263,8 @@ const ids = D.casas.map((c) => c.id);
 const altura = (dz) => ['match', ['concat', ['get', 'rc'], '|', ['get', 'pid']], ids, 0.05, dz ? ['+', ['get', 'hp'], dz] : ['get', 'hp']];
 const caja = (dz) => (dz ? ['+', ['get', 'hp'], dz] : ['get', 'hp']);
 // las modeladas a mano no dejan ni la caja aplanada: en ladera asomaba por dentro de los arcos
-const aMano = ['7223701VL3772S|', '7227501VL3772N|', '7521304VL3772S|', '7521301VL3772S|', '7521302VL3772S|', '7521303VL3772S|part1', '7522101VL3772S|', '7522102VL3772S|', '7522103VL3772S|', '7522812VL3772S|part1', '7522812VL3772S|part4', '7522812VL3772S|part5', '7422801VL3772S|', '7422802VL3772S|', '7422803VL3772S|', '7422804VL3772S|', '7421501VL3772S|', ...[1, 2, 3, 4, 5, 6, 7].map((i) => '742210' + i + 'VL3772S|'), '7422108VL3772S|part1', '7422108VL3772S|part2', ...[1, 2, 3, 4].map((i) => '742270' + i + 'VL3772S|'), ...[2, 3, 4, 5, 6].map((i) => '742290' + i + 'VL3772S|'), '7322604VL3772S|'];
-const sinCajas = ['!', ['in', ['concat', ['get', 'rc'], '|', ['get', 'pid']], ['literal', D.casas.map((c) => c.id).filter((id) => aMano.some((a) => id.startsWith(a)))]]];
+const aMano = ['7223701VL3772S|', '7227501VL3772N|', '7521304VL3772S|', '7521301VL3772S|', '7521302VL3772S|', '7521303VL3772S|part1', '7522101VL3772S|', '7522102VL3772S|', '7522103VL3772S|', '7522812VL3772S|part1', '7522812VL3772S|part4', '7522812VL3772S|part5', '7422801VL3772S|', '7422802VL3772S|', '7422803VL3772S|', '7422804VL3772S|', '7421501VL3772S|', ...[1, 2, 3, 4, 5, 6, 7].map((i) => '742210' + i + 'VL3772S|'), '7422108VL3772S|part1', '7422108VL3772S|part2', ...[1, 2, 3, 4].map((i) => '742270' + i + 'VL3772S|'), ...[2, 3, 4, 5, 6].map((i) => '742290' + i + 'VL3772S|'), '7322604VL3772S|', '7322701VL3772S|', '7322702VL3772S|', '7322703VL3772S|', '7322102VL3772S|', '7221401VL3772S|', '7222102VL3772S|', '7121903VL3772S|', '7222103VL3772S|part1', '7121814VL3772S|part3', '7121204VL3772S|part1', '7121205VL3772S|part1', '7321308VL3772S|', '7421401VL3772S|part2'];
+const sinCajas = ['!', ['in', ['concat', ['get', 'rc'], '|', ['get', 'pid']], ['literal', D.casas.map((c) => c.id).filter((id) => aMano.some((a) => id.startsWith(a))).concat('7321316VL3772S|part1', '7321317VL3772S|part1', '7319601VL3771N|part1', '7319601VL3771N|part2', '7319601VL3771N|part3')]]]; // la caseta de la torre y la nave de la curva no tienen volumen de LiDAR, solo caja
 // resaltado: se tiñen las casas reales que coinciden con el filtro de las capas de selección y de paso del ratón
 const C = obra.geometry.attributes.color, original = C.array.slice(), tintadas = new Map();
 // sin texturas: todas las casas de un solo color (el del mapa de siempre) y sin fachadas
@@ -280,7 +313,8 @@ const pon = (n) => {
   fondo = v ? original : liso;
   hayTeja.value = v ? 1 : 0;
   C.array.set(fondo); C.needsUpdate = true; tintadas.clear();
-  for (const g of [plaza.grupo, iglesia, bart, manzana, pena, calle]) g.visible = v;
+  for (const g of [plaza.grupo, iglesia, bart, manzana, pena, trigo, fueros, aparcamiento, entrada, sancho, hilera, arcos, molino, gorrinos, solado, trasera, senorio, calle]) g.visible = v;
+  economia.enciende(v); // fuera de 'completo' se suelta toda su memoria
   revisar(); map.triggerRepaint();
 };
 map.on('styledata', revisar);
@@ -300,6 +334,10 @@ function casaEn(punto) {
   if (enPena && (!toque || enPena.distance < toque.distance)) return { rc: '7227501VL3772N', pid: 'part2' };
   const enManz = manzana.visible && rayo.intersectObject(manzana, true)[0];
   if (enManz && (!toque || enManz.distance < toque.distance)) return { rc: enManz.object.userData.rc, pid: 'part1' };
+  for (const g of [trigo, fueros, aparcamiento, entrada, sancho, hilera, arcos, molino, gorrinos, solado, trasera, senorio]) {
+    const en = g.visible && rayo.intersectObject(g, true).find((h) => h.object.userData.rc);
+    if (en && (!toque || en.distance < toque.distance)) return { rc: en.object.userData.rc, pid: 'part1' };
+  }
   const enBart = bart.visible && rayo.intersectObject(bart, true)[0];
   if (enBart && (!toque || enBart.distance < toque.distance)) return { rc: '7521304VL3772S', pid: 'part1' };
   return toque ? casas.find((h) => toque.face.a >= h.ini && toque.face.a < h.fin) : null;

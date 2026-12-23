@@ -3,6 +3,7 @@
 // Las alturas z de aquí son metros sobre la plaza del lado sur.
 import * as THREE from './vendor/three.module.js';
 import { crearTaller } from './taller.js?v=2';
+import { fusiona } from './economia.js?v=1';
 
 // con el rally abierto encima, el mapa no repasa nada: daba un tirón cada 8 s
 const jugando = () => document.getElementById('gamewrap')?.hidden === false;
@@ -158,7 +159,7 @@ export function crearPena(escena, aLocal, map, teja) {
     const al = [[u0 - 0.45, v0 - 0.45], [u1 + 0.45, v0 - 0.45], [u1 + 0.45, v1 + 0.45], [u0 - 0.45, v1 + 0.45]];
     al.forEach((a, i) => faldon([[...a, z(H)], [...al[(i + 1) % 4], z(H)], pico]));
     const aguja = pano([pico[0] - 0.4, pico[1]], [pico[0] + 0.4, pico[1]]); aguja.rect(0.37, 0.43, pico[2] - 0.1, pico[2] + 1.6, hierro);
-    grupo.traverse((x) => { x.frustumCulled = false; });
+    fusiona(grupo);
   }
 
   let cota = null;

@@ -85,7 +85,7 @@ export function inicia() {
     }));
   }
   async function carga() {
-    if (!cargando) cargando = import('./tejados.js?v=61').catch((e) => { console.error(e); cargando = null; });
+    if (!cargando) cargando = import('./tejados.js?v=79').catch((e) => { console.error(e); cargando = null; });
     await cargando;
   }
   async function aplica() {

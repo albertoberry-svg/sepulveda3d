@@ -105,6 +105,7 @@ map.on('load', async () => {
   map.on('mouseleave', 'pts', () => (map.getCanvas().style.cursor = ''));
   buildCoverage();
   setMode(mode);
+  leeComercios(); // para poder buscarlos por su nombre
   initDataLayers();
   const recarga = (performance.getEntriesByType('navigation')[0] || {}).type === 'reload';
   const h = location.hash.slice(1);
@@ -177,6 +178,7 @@ q.addEventListener('input', () => {
     out.push({ t: 'n', n, title: n, sub: `${n === 'Sepúlveda' ? 'Villa' : 'Pedanía'} · ${fmt(cnt[n])} edificios` }));
   Object.keys(cb).filter((b) => words.every((w) => norm(b).includes(w))).forEach((b) =>
     out.push({ t: 'b', b, title: b, sub: `Barrio · Sepúlveda · ${fmt(cb[b])} edificios` }));
+  for (const { rc, c } of COMS) if (words.every((w) => norm(c.n + ' ' + SINGLAB[c.c]).includes(w))) out.push({ t: 'e', rc, title: esc(c.n), sub: `${esc(SINGLAB[c.c])}${c.dir ? ' · ' + esc(c.dir) : ''}` }); // por el nombre del comercio
   for (const i of index) {
     if (words.every((w) => norm(i.d + ' ' + i.rc + ' ' + i.n + ' ' + i.b).includes(w))) {
       out.push({ t: 'e', rc: i.rc, title: (i.x ? 'Diseminado ' : '') + (i.d || 'Sin dirección'), sub: `${i.n} · ${i.rc}` });
@@ -270,7 +272,7 @@ async function select(rc, fly_, pid) {
     row('Superficie construida', info.superficie ? `${fmt(info.superficie)} m²` : 'Sin dato') + row('Estado', info.estado) +
     (info.singular ? row('Edificio destacado', `${SINGLAB[info.singular]}${info.singular_nombre && !/Catastro/.test(info.singular_nombre) ? ' · ' + esc(info.singular_nombre) : ''}`) : '');
   const fp = $('#fphoto'), fi = fp.querySelector('img'); fp.hidden = true; fi.onload = () => (fp.hidden = false); fi.onerror = () => (fp.hidden = true); fi.src = FOTO(rc);
-  renderComercios(rc, info);
+  $('#ficha .fbody').scrollTop = 0; renderComercios(rc, info);
   renderRehab(info);
   $('#fsede').href = info.sede;
   cargarParque().then(() => { if (selectedRc === rc && info === inf) $('#fparque').innerHTML = fichaAfec(rc); });
@@ -477,6 +479,7 @@ async function updateTrees() {
     if (p[i + 2] >= share) continue;
     const lon = lo0 + p[i] / 1e5, lat = la0 + p[i + 1] / 1e5;
     if (lon < w || lon > e || lat < s || lat > n) continue;
+    if (window.__sinArbol?.(lon, lat)) continue; // donde hay calzada o casa dibujada a mano
     pts.push([lon, lat, p[i + 2]]);
   }
   map.getSource('trees')?.setData({ type: 'FeatureCollection', features: pts.map(([lon, lat]) => ({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [lon, lat] } })) });
@@ -719,12 +722,12 @@ map.on('load', initPueblos);
 
 
 // ---------------------------------------------------------------- ficha del comercio (datos de OpenStreetMap + directorios públicos)
-let comerciosP = null;
+let comerciosP = null, COMS = [];
+const leeComercios = () => (comerciosP = comerciosP || fetch('data/comercios.json?v=20261223').then((r) => r.json()).catch(() => ({})).then((d) => { COMS = Object.entries(d).flatMap(([rc, l]) => l.filter((c) => c.n !== '(sin nombre)').map((c) => ({ rc, c }))); return d; }));
 const SD = '<span class="sd">Sin datos</span>';
 async function renderComercios(rc, inf) {
   const box = $('#fcom'); box.innerHTML = '';
-  comerciosP = comerciosP || fetch('data/comercios.json').then((r) => r.json()).catch(() => ({}));
-  const lst = (await comerciosP)[rc]; if (!lst || selectedRc !== rc) return;
+  const lst = (await leeComercios())[rc]; if (!lst || selectedRc !== rc) return;
   box.innerHTML = lst.map((c) => {
     const tel = c.tel ? c.tel.split('/').map((t) => `<a href="tel:${esc(t.replace(/[^\d+]/g, ''))}">${esc(t.trim())}</a>`).join(' · ') : SD;
     const web = c.web ? `<a href="${esc(c.web)}" target="_blank" rel="noopener noreferrer">${esc(c.web.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''))} ↗</a>` : SD;
@@ -734,7 +737,7 @@ async function renderComercios(rc, inf) {
       ${rows([['Catalogado como', esc(c.tipo || SINGLAB[c.c])], ['Horario', c.horario ? esc(c.horario) : SD], ['Dirección', dir], ['Teléfono', tel], ['Web', web], ['Email', mail]])}
       ${c.desc ? `<p class="cdesc">${esc(c.desc)}</p>` : ''}
       ${c.nota ? `<p class="cnota">⚠ ${esc(c.nota)}</p>` : ''}
-      <p class="cfuente">${c.fuente ? 'Fuente: ' + esc(c.fuente) + '. ' : ''}Datos públicos recopilados el 01/12/2026; pueden estar desactualizados.</p></div>`;
+      <p class="cfuente">${c.fuente ? 'Fuente: ' + esc(c.fuente) + '. ' : ''}Datos públicos recopilados el ${esc(c.fecha || '01/12/2026')}; pueden estar desactualizados.</p></div>`;
   }).join('');
 }
 
@@ -1078,16 +1081,17 @@ $('#vec').onchange = async (ev) => {
 // ---------------------------------------------------------------- contador «sepulvedanos conectados» (Firebase Realtime Database, presencia anónima)
 (async () => {
   const pill = $('#online'); if (!pill) return;
-  const show = (n) => { pill.hidden = false; $('#onn').textContent = n; $('#onl').textContent = n === 1 ? 'sepulvedano' : 'sepulvedanos'; };
+  const show = (n, j = 0) => { pill.hidden = !n; $('#onn').textContent = n; $('#onl').textContent = (n === 1 ? 'sepulvedano' : 'sepulvedanos') + (j ? ` · 🏁 ${j} en el rally` : ''); pill.title = j ? `${n} con la página abierta ahora; ${j} de ellos, jugando al rally` : ''; };
   if (new URLSearchParams(location.search).get('online') === 'demo') { show(3); return; }
   const cfg = window.FIREBASE_CONFIG; if (!cfg || !cfg.databaseURL) return;
   try {
     const V = '10.14.1', B = `https://www.gstatic.com/firebasejs/${V}/`;
     const { initializeApp } = await import(B + 'firebase-app.js');
     const { getDatabase, ref, push, set, onValue, onDisconnect } = await import(B + 'firebase-database.js');
-    const db = getDatabase(initializeApp(cfg)), me = push(ref(db, 'online'));
-    onValue(ref(db, '.info/connected'), (s) => { if (s.val()) { onDisconnect(me).remove(); set(me, true); } });
-    onValue(ref(db, 'online'), (s) => show(Math.max(1, s.size ?? s.numChildren())));
+    const db = getDatabase(initializeApp(cfg)), me = push(ref(db, 'online')), juego = $('#gamewrap'), local = ['localhost', '127.0.0.1'].includes(location.hostname) && !/[?&]contar\b/.test(location.search); // las pruebas en local no cuentan
+    let unido = false; const marca = () => { if (unido) set(me, !juego || juego.hidden).catch(() => {}); }; // true: en el mapa; false: jugando al rally (juego/presencia.js)
+    if (!local) { onValue(ref(db, '.info/connected'), (s) => { unido = !!s.val(); if (unido) { onDisconnect(me).remove(); marca(); } }); if (juego) new MutationObserver(marca).observe(juego, { attributes: true, attributeFilter: ['hidden'] }); }
+    onValue(ref(db, 'online'), (s) => { let n = 0, j = 0; s.forEach((q) => { n++; if (q.val() === false) j++; }); show(local ? n : Math.max(1, n), j); });
   } catch (e) { console.warn('contador de conectados no disponible', e); }
 })();
 

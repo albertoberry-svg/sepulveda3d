@@ -4,6 +4,7 @@
 // las alturas h son las del LiDAR (0 = suelo medio; la explanada del pórtico está a -2,4).
 import * as THREE from './vendor/three.module.js';
 import { crearTaller } from './taller.js?v=2';
+import { fusiona } from './economia.js?v=1';
 
 const LL = [-3.7473746, 41.2968813], EXPLANADA = -2.4;
 
@@ -159,7 +160,7 @@ export function crearBart(escena, aLocal, map, teja) {
     pieza(new THREE.BoxGeometry(0.16, 0.16, 1.2), vieja, cx, cy, base + 4.55);
     pieza(new THREE.BoxGeometry(0.16, 0.92, 0.16), vieja, cx, cy, base + 4.68);
     pieza(new THREE.BoxGeometry(0.22, 0.2, 0.55), crema, cx - 0.04, cy, base + 4.57);
-    grupo.traverse((x) => { x.frustumCulled = false; });
+    fusiona(grupo);
   }
 
   let cota = null, pie = -5.2;

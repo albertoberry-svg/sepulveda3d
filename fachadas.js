@@ -42,6 +42,7 @@ function recorte(c, muros, suelo) {
   return tramos;
 }
 
+import { MOVIL, suelta } from './economia.js?v=1';
 export function crearFachadas(THREE, datos, aLocal, repinta, reales) {
   let logoMat = null;
   // cartel del estudio: monograma del logo y el nombre en letra gruesa (la fina del logo no se lee a esta escala)
@@ -67,12 +68,12 @@ export function crearFachadas(THREE, datos, aLocal, repinta, reales) {
   };
   const grupo = new THREE.Group(), mats = {}, casas = [];
   const CUBO = new THREE.BoxGeometry(1, 1, 1).toNonIndexed();
-  const liso = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  const liso = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, flatShading: true });
   const mat = (c) => mats[c] || (mats[c] = new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide }));
   const lienzo = (w, h, pinta) => {
-    const cv = document.createElement('canvas'); cv.width = w; cv.height = h; pinta(cv.getContext('2d'), w, h);
-    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-    return new THREE.MeshLambertMaterial({ map: t, side: THREE.DoubleSide });
+    const cv = document.createElement('canvas'), k = MOVIL ? 0.6 : 1, g = cv.getContext('2d'); cv.width = Math.round(w * k); cv.height = Math.round(h * k); if (k !== 1) g.scale(k, k); pinta(g, w, h);
+    const t = suelta(new THREE.CanvasTexture(cv)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    return new THREE.MeshLambertMaterial({ map: t, side: THREE.DoubleSide, flatShading: true });
   };
   let semilla = 7; const azar = () => ((semilla = (semilla * 16807) % 2147483647) / 2147483647);
   const tono = (hex, k) => '#' + [1, 3, 5].map((i) => Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * k))).toString(16).padStart(2, '0')).join('');
@@ -100,8 +101,9 @@ export function crearFachadas(THREE, datos, aLocal, repinta, reales) {
 
   for (const f of datos) {
     if (f.rc === '7227501VL3772N') continue; // la Peña va modelada entera en pena.js
+    if (f.pano === 'paloma') continue; // La Blanca Paloma, en aparcamiento.js
     if (f.rc === '7521304VL3772S') continue; // y San Bartolomé en bart.js
-    if (f.rc === '7521301VL3772S' || f.rc === '7521302VL3772S' || f.rc === '7522101VL3772S' || /^(7522102|7522103|7522812|7422801|7422802|7422803|7422804|7421501|742210[1-8]|742270[1-4]|742290[2-6]|7322604)VL3772S$/.test(f.rc)) continue; // manzana.js
+    if (f.rc === '7521301VL3772S' || f.rc === '7521302VL3772S' || f.rc === '7522101VL3772S' || /^(7522102|7522103|7522812|7422801|7422802|7422803|7422804|7421501|742210[1-8]|742270[1-4]|742290[2-6]|7322604|732270[123]|7322102|7221401|7222102|7222103|722261[67]|7121903|7121404|7121901|7121902|7121813|7121814|712120[4567]|7222615|7321308|732131[0123467]|7321332|742130[23]|7421401|742180[1-6]|742180[9]|7421701|7421503|7421601|7421901|7421902|7521305|7521306|752120[1568])VL3772S$|^7319601|^7421810|^7421811|^7320301|^40227A00400069/.test(f.rc)) continue; // manzana.js
     const A = aLocal(f.A), B = aLocal(f.B), dx = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dx, dy);
     const casa = new THREE.Group(), ux = dx / L, uy = dy / L;
     casa.position.set(A[0], A[1], 0); casa.rotation.z = Math.atan2(uy, ux);
@@ -611,29 +613,29 @@ export function crearFachadas(THREE, datos, aLocal, repinta, reales) {
   }
 
   // todo se funde en una malla por material: miles de piezas sueltas irían a tirones
+  // (lo de color liso, por barrios de 120 m: así no se dibuja lo que queda fuera de la pantalla)
   function fundir() {
     for (const m of [...grupo.children]) { m.geometry.dispose(); grupo.remove(m); }
     const cubos = new Map(), v = new THREE.Vector3();
     for (const c of casas) {
-      c.casa.updateMatrixWorld(true);
+      c.casa.updateMatrixWorld(true); const barrio = Math.floor(c.casa.position.x / 120) + ',' + Math.floor(c.casa.position.y / 120);
       for (const m of c.casa.children) {
-        const clave = m.material.map ? m.material : liso;
-        let b = cubos.get(clave); if (!b) cubos.set(clave, (b = { p: [], n: [], x: [] }));
-        const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry, P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv;
-        const giro = new THREE.Matrix3().getNormalMatrix(m.matrixWorld);
-        for (let i = 0; i < P.count; i++) {
-          v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); b.p.push(v.x, v.y, v.z);
-          v.fromBufferAttribute(N, i).applyMatrix3(giro).normalize(); b.n.push(v.x, v.y, v.z);
-          if (clave === liso) b.x.push(m.material.color.r, m.material.color.g, m.material.color.b); else b.x.push(U.getX(i), U.getY(i));
-        }
+        const clave = m.material.map ? m.material : barrio; let b = cubos.get(clave); if (!b) cubos.set(clave, (b = { n: 0, ms: [] }));
+        b.ms.push(m); b.n += (m.geometry.index || m.geometry.attributes.position).count;
       }
     }
-    for (const [material, b] of cubos) {
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3));
-      g.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3));
-      g.setAttribute(material === liso ? 'color' : 'uv', new THREE.Float32BufferAttribute(b.x, material === liso ? 3 : 2));
-      const m = new THREE.Mesh(g, material); m.frustumCulled = false; grupo.add(m);
+    for (const [clave, b] of cubos) {
+      const conColor = typeof clave === 'string', p = new Float32Array(b.n * 3), x = conColor ? new Uint16Array(b.n * 4) : new Float32Array(b.n * 2); let i = 0;
+      for (const m of b.ms) {
+        const I = m.geometry.index, P = m.geometry.attributes.position, U = m.geometry.attributes.uv, n = (I || P).count, q = m.material.color;
+        for (let j = 0; j < n; j++, i++) {
+          const o = I ? I.getX(j) : j; v.fromBufferAttribute(P, o).applyMatrix4(m.matrixWorld); p[i * 3] = v.x; p[i * 3 + 1] = v.y; p[i * 3 + 2] = v.z;
+          if (conColor) { x[i * 4] = q.r * 65535; x[i * 4 + 1] = q.g * 65535; x[i * 4 + 2] = q.b * 65535; x[i * 4 + 3] = 65535; } else { x[i * 2] = U.getX(o); x[i * 2 + 1] = U.getY(o); }
+        }
+      }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+      if (conColor) g.setAttribute('color', new THREE.BufferAttribute(x, 4, true)); else g.setAttribute('uv', new THREE.BufferAttribute(x, 2));
+      g.computeBoundingSphere(); grupo.add(new THREE.Mesh(g, conColor ? liso : clave));
     }
   }
 
