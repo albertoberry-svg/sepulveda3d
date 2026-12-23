@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { MAT } from './ligero.js?v=2';
 import { T, SOL, COCHE_INV } from './cine.js?v=17';
 import { RT, rj, esc, GLSL as FIRME, PUEBLO_T } from './firme.js?v=4';
-import { PIN, GLSL as PINTADA } from './pintadas.js?v=5';
+import { PIN, GLSL as PINTADA } from './pintadas.js?v=6';
 const carga = (u) => new Promise((ok, ko) => new THREE.TextureLoader().load(new URL(u.replace('mat/', MAT), import.meta.url).href, ok, undefined, ko));
 export const TX = {};
 let DET = 2; // 2 completo, 1 sin lo más fino, 0 básico

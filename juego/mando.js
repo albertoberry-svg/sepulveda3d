@@ -1,18 +1,18 @@
 // Mandos, volantes y joysticks por USB o Bluetooth. Los que siguen el esquema estándar (Xbox, PlayStation…) van solos; los demás se calibran una vez, desde el menú.
-const ZM = 0.09, lim = (v) => Math.max(0, Math.min(1, v));
+const ZM = 0.07, lim = (v) => Math.max(0, Math.min(1, v));
 export function crearMando(H) { // H: { fase, tecla(k), pulsa(k, si), mira(x, y), avisa(txt), menu() }
   const M = { x: 0, g: 0, b: 0, on: false, id: '', cal: null, paso: -1 }, ant = {}; let idx = -1, base = null, rep = 0, espera = 0, mirando = false;
   const clave = (p) => 'sep3d_mando_' + p.id.slice(0, 60), lee = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
   const lista = () => { try { return [...(navigator.getGamepads?.() || [])].filter((p) => p && p.connected); } catch (e) { return []; } };
   const bot = (p, i) => (p.buttons[i] ? p.buttons[i].value || (p.buttons[i].pressed ? 1 : 0) : 0);
-  const curva = (v) => { const a = lim((Math.abs(v) - ZM) / (1 - ZM)); return Math.sign(v) * a ** 1.35; };
+  const curva = (v) => { const a = lim((Math.abs(v) - ZM) / (0.94 - ZM)); return Math.sign(v) * a ** 1.08; }; // casi lineal, y llega al tope un poco antes del final
   const mide = (p, c) => { if (!c) return 0; if (c.t === 'b') return bot(p, c.i); return ((p.axes[c.i] || 0) - c.a) / (c.z - c.a || 1); };
   const una = (k, si, f) => { if (si && !ant[k]) f(); ant[k] = si; };
   const PASOS = [['dir', 'Gira a la DERECHA hasta el tope'], ['gas', 'Pisa o pulsa el ACELERADOR'], ['fre', 'Pisa o pulsa el FRENO'], ['man', 'Pulsa el botón del FRENO DE MANO'], ['cam', 'Pulsa el botón de CAMBIAR CÁMARA']];
   const caja = document.createElement('div'); caja.id = 'mandoley'; caja.hidden = true; document.body.appendChild(caja);
   const ps = (id) => /054c|dualsense|dualshock|playstation|^wireless controller/i.test(id) && !/xbox|045e/i.test(id);
   const letrero = (p) => { const s = ps(p.id), q = s ? ['R2', 'L2', '✕', '△', '□', 'OPTIONS', 'L1 / R1'] : ['RT', 'LT', 'A', 'Y', 'X', 'MENÚ', 'LB / RB'];
-    caja.innerHTML = M.cal ? '<b>MANDO CALIBRADO</b><span>Tecla <i>J</i> para calibrarlo otra vez</span>' : `<b>MANDO CONECTADO</b><span><i>◉</i>Girar</span><span><i>${q[0]}</i>Acelerar</span><span><i>${q[1]}</i>Frenar</span><span><i>${q[2]}</i>Freno de mano</span><span><i>${q[3]}</i>Cámara</span><span><i>${q[4]}</i>Volver a pista (+5 s)</span><span><i>◀ ▶</i>Elegir coche</span><span><i>${q[2]}</i>Empezar</span>`; };
+    caja.innerHTML = M.cal ? '<b>MANDO CALIBRADO</b><span>Tecla <i>J</i> para calibrarlo otra vez</span>' : `<b>MANDO CONECTADO</b><span><i>◉</i>Girar</span><span><i>${q[0]}</i>Acelerar</span><span><i>${q[1]}</i>Frenar</span><span><i>${q[2]} / ${s ? '○' : 'B'}</i>Freno de mano: toque corto</span><span><i>${q[3]}</i>Cámara</span><span><i>${q[4]}</i>Volver a pista (+5 s)</span><span><i>◀ ▶</i>Elegir coche</span><span><i>${q[2]}</i>Empezar</span>`; };
   const pide = () => { caja.innerHTML = `<b>CALIBRAR MANDO · ${M.paso + 1} de ${PASOS.length}</b><span class="gr">${PASOS[M.paso][1]}</span><span>Esc para dejarlo</span>`; };
   const foto = (p) => ({ a: [...p.axes], b: p.buttons.map((_, i) => bot(p, i)) });
   M.calibra = () => { const p = lista().find((q) => q.index === idx); if (!p || H.fase() !== 'ready') return false; M.paso = 0; M.cal = {}; base = foto(p); espera = 0.5; pide(); return true; };

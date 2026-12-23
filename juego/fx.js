@@ -1,4 +1,5 @@
 // Efectos: polvo, humo de neumáticos, chispas (partículas cuadradas, estilo pixel) y marcas de frenada.
+import { HUELLA } from './salpica.js?v=35';
 import * as THREE from 'three';
 
 export function crearFX(scene, ground, cine = false) {
@@ -35,7 +36,7 @@ export function crearFX(scene, ground, cine = false) {
     mat.uniforms.k.value = viewH * 0.5 / Math.tan((cam.fov * Math.PI) / 360);
     const f = [Math.cos(s.th), Math.sin(s.th)], r = [-f[1], f[0]];
     const fx = s.fx || {}, sp = fx.sp || 0, slip = fx.slip || 0;
-    const wheels = [-1, 1].map((sd) => [s.x - f[0] * 1.3 + r[0] * sd * 0.95, s.z - f[1] * 1.3 + r[1] * sd * 0.95]);
+    const wheels = [-1, 1].map((sd) => [s.x - f[0] * HUELLA[3] + r[0] * sd * HUELLA[4], s.z - f[1] * HUELLA[3] + r[1] * sd * HUELLA[4]]);
     const sliding = fx.road !== false && sp > 6 && (slip > 4 || (fx.brk && fx.vf > 12) || (s.slide)), fuera = fx.road === false && sp > 4, arranque = fx.thr && sp < 12 && sp > 0.5 && fx.road !== false;
     acc += dt;
     const every = 1 / 38; while (acc > every) {

@@ -10,6 +10,7 @@ export const CARS = [
   { id: 'yaris', nombre: 'TOYOTA GR YARIS RALLY1', desc: 'WRC 2026: 380 CV, tracción total y una carga aerodinámica enorme.', color: 0xf1f0ea, acento: 0x1a2a5c, vmax: 56, vmaxOff: 24, acc: 31, grip: 10.5, gripOff: 5.4, dragOff: 1.6, giro: 1.10, stats: [5, 5, 5, 5], tipo: 'hatch', num: '17' },
   { id: 'mini', nombre: 'MINI COOPER S 1275', desc: 'Montecarlo, años 60. 650 kg, tracción delantera y muy poca punta: gana en las curvas.', color: 0x9b1218, acento: 0xeee6d0, vmax: 34, vmaxOff: 17, acc: 16, grip: 9.4, gripOff: 5.4, dragOff: 1.5, giro: 1.30, stats: [1, 2, 5, 5], tipo: 'hatch', num: '64' },
   { id: 'raid', nombre: 'PEUGEOT 205 T16 GRAND RAID', desc: 'París-Dakar 1987. 390 CV, tracción total y 32 cm de suspensión: se traga los saltos y el campo.', color: 0xf0aa14, acento: 0x14225c, vmax: 58, vmaxOff: 34, acc: 27, grip: 8.6, gripOff: 6.8, dragOff: 1.0, giro: 1.00, stats: [5, 4, 3, 5], tipo: 'hatch', num: '205' },
+  { id: 'raptor', nombre: 'YAMAHA RAPTOR 700R DAKAR', desc: 'Quad 4x2 de rally raid: 62 CV, 235 kg y el piloto descolgándose en cada curva. El espacio es el pedal trasero: bloquea el eje y lo cruza.', color: 0xe9e9e4, acento: 0x0a2a8c, vmax: 43, vmaxOff: 36, acc: 22, grip: 7.6, gripOff: 6.6, dragOff: 1.0, giro: 1.25, stats: [3, 4, 2, 5], tipo: 'hatch', num: '198' },
 ];
 export const STAT_NAMES = ['VELOCIDAD', 'ACELERACIÓN', 'AGARRE', 'CAMPO'];
 
