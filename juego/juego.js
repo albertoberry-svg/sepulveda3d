@@ -9,12 +9,13 @@ import { crearFuegos } from './fuegos.js?v=54';
 import { crearSonido } from './sound.js?v=55';
 import { CARS, STAT_NAMES, buildCar } from './cars.js?v=75';
 import { REAL, lamb, filtros } from './estilo.js?v=54';
-import { buildAmbiente } from './ambiente.js?v=93';
+import { buildAmbiente } from './ambiente.js?v=94';
 import { LIGERO, CAIDA, apunta, sueltaMallas, encoge } from './ligero.js?v=2';
 import { crearCalidad, NOMBRE, ORDEN, AJUSTES, QUITA, PERDIDA, apuntaPerdida } from './calidad.js?v=13';
 import * as CI from './cine.js?v=17';
 import * as MA from './materiales.js?v=32';
 import * as BO from './bosque.js?v=16';
+import { crearMando } from './mando.js?v=1';
 import { crearFisica } from './fisica.js?v=46';
 import { crearSonidoCine } from './sonido.js?v=15';
 import { crearPublico, FLASH } from './publico.js?v=18';
@@ -23,16 +24,16 @@ import { crearCosas } from './cosas.js?v=2';
 import { crearRestos } from './restos.js?v=2';
 import { crearHud } from './hud.js?v=10';
 import { crearTiempos, MORADO, VERDE } from './tiempos.js?v=3';
-import { crearRally2 } from './rally2/fisica.js?v=44';
+import { crearRally2 } from './rally2/fisica.js?v=45';
 import { crearTelemetria } from './rally2/telemetria.js?v=5';
-import { crearSierra } from './sierra/fisica.js?v=42';
+import { crearSierra } from './sierra/fisica.js?v=43';
 import { crearTelemetria as telemetriaSierra } from './sierra/telemetria.js?v=3';
-import { crearMini } from './mini/fisica.js?v=23';
+import { crearMini } from './mini/fisica.js?v=24';
 import { crearTelemetria as telemetriaMini } from './mini/telemetria.js?v=2';
-import { crearRaid } from './raid/fisica.js?v=11';
+import { crearRaid } from './raid/fisica.js?v=12';
 import { crearTelemetria as telemetriaRaid } from './raid/telemetria.js?v=1';
 import { ponPintadas } from './pintadas.js?v=5';
-import { crearRally1 } from './yaris/fisica.js?v=42';
+import { crearRally1 } from './yaris/fisica.js?v=43';
 import { crearTelemetria as telemetriaYaris } from './yaris/telemetria.js?v=3';
 import { crearFirme } from './firme.js?v=4';
 import { crearLiebre } from './liebre.js?v=3';
@@ -389,7 +390,7 @@ const POST = CINE ? CI.crearPost(renderer, Q) : null;
 // ---------------------------------------------------------------- estado de carrera
 const st = { x: 0, z: 0, th: 0, vx: 0, vz: 0, steer: 0, pitchUp: new THREE.Vector3(0, 1, 0), phase: 'load', t0: 0, time: 0, prog: 0, idx: 0, lap: 1, laps: [], wrong: 0, count: 0, camInit: false };
 const dicho = new Set(), RK = CINE ? '_cine' : '', clas = () => ({ utilitario: '_rally2', sierra: '_grupoa', yaris: SIMS.yaris && SIMS.yaris.modo() === 'GRAVEL' ? '_rally1t' : '_rally1', raid: SIMS.raid && (SIMS.raid.modo() === 'DUNAS' ? '_dakard' : '_dakar') + (SIMS.raid.cfg.superficiePrueba ? '_' + SIMS.raid.cfg.superficiePrueba : ''), mini: { TARMAC: '_monte', GRAVEL: '_montet', SNOW_ICE_STUDS: '_monten' }[SIMS.mini && SIMS.mini.modo()] }[CINE ? CFG.id : ''] || RK); // la física nueva lleva su propia clasificación
-const keys = {}, touch = { g: false, b: false, x: 0 }; // x: joystick de dirección, de -1 (izquierda) a 1 (derecha)
+const keys = {}, touch = { g: false, b: false, x: 0 }; const MANDO = crearMando({ fase: () => (!$('otra').hidden ? 'otra' : !$('top5').hidden ? 'top' : !$('nombre').hidden ? 'nombre' : st.phase === 'ready' && $('listo').hidden ? 'load' : st.phase), tecla: (k) => ['keydown', 'keyup'].forEach((t) => dispatchEvent(new KeyboardEvent(t, { key: k }))), pulsa: (k, si) => { keys[k] = si; }, mira: (x, y) => { raton.ty = x; raton.tp = y; raton.quieto = 0; }, avisa: (t) => flash(t) }); // x: joystick de dirección, de -1 (izquierda) a 1 (derecha)
 function gearInfo(sp, vf, thr) {
   if (CINE) return { gear: vf < -0.5 ? 'R' : sp < 0.6 && !thr ? 'N' : String(FIS.marcha), rpm: Math.min(1, FIS.rpm) };
   const seg = CFG.vmax / 5, g = Math.min(4, Math.floor(sp / seg)), fr = Math.max(0, Math.min(1, (sp - g * seg) / seg)), rpm = g === 0 ? 0.2 + 0.8 * fr : 0.45 + 0.55 * fr;
@@ -477,7 +478,7 @@ function vert(dt, gy) {
   const gv = (gy - st.gyp) / dt; st.gyp = gy;
   if (st.vfly) {
     const air = st.ya - gy; st.vy -= GSALTO * (air > 1.6 ? 2.2 : 1) * dt; st.ya += st.vy * dt; st.peak = Math.max(st.peak || 0, st.ya - gy);
-    if (st.ya <= gy) { const imp = Math.max(0, gv - st.vy), big = st.peak > 0.4; st.vfly = false; st.ya = gy; st.gvs = gv; if (big && imp > 2.5) { if (st.fx) st.fx.hit = Math.max(st.fx.hit || 0, imp * 0.5); snd.thump(Math.min(8, imp * 0.5)); fx.puff(st.x, gy, st.z); st.vx *= 0.97; st.vz *= 0.97; st.saltos = (st.saltos || 0) + 1; } }
+    if (st.ya <= gy) { const imp = Math.max(0, gv - st.vy), big = st.peak > 0.4; st.vfly = false; st.ya = gy; st.gvs = gv; if (big && imp > 2.5) { MANDO.vibra(imp / 9, 260); if (st.fx) st.fx.hit = Math.max(st.fx.hit || 0, imp * 0.5); snd.thump(Math.min(8, imp * 0.5)); fx.puff(st.x, gy, st.z); st.vx *= 0.97; st.vz *= 0.97; st.saltos = (st.saltos || 0) + 1; } }
   } else {
     const yb = st.ya + st.gvs * dt - 0.5 * GSALTO * dt * dt;
     if (Math.hypot(st.vx, st.vz) > 13 && gy < yb - 0.004) { st.vfly = true; st.vy = Math.min(st.gvs, 8); st.ya = yb; st.peak = 0; } else { st.ya = gy; st.gvs += (gv - st.gvs) * Math.min(1, 25 * dt); }
@@ -488,19 +489,20 @@ function sueloCoche() { // sobre la carretera, las pendientes se miden solo con 
   const p = PL.proj(st.x, st.z); if (!p || p.d > PL.PLANO) return ground;
   return (x, z) => { const q = PL.proj(x, z); return q ? q.h : ground(x, z); };
 }
+const gasV = () => ((keys.ArrowUp || keys.w || touch.g) ? 1 : MANDO.g); // teclado y pantalla, todo o nada; el mando, progresivo
 function step(dt) {
   const f = [Math.cos(st.th), Math.sin(st.th)];
-  let thr = (keys.ArrowUp || keys.w || touch.g) ? 1 : 0, brk = (keys.ArrowDown || keys.s || touch.b) ? 1 : 0;
-  const str = Math.max(-1, Math.min(1, ((keys.ArrowRight || keys.d) ? 1 : 0) - ((keys.ArrowLeft || keys.a) ? 1 : 0) + touch.x)) * (st.fly ? 0.25 : 1);
+  let thr = gasV(), brk = (keys.ArrowDown || keys.s || touch.b) ? 1 : MANDO.b;
+  const str = Math.max(-1, Math.min(1, ((keys.ArrowRight || keys.d) ? 1 : 0) - ((keys.ArrowLeft || keys.a) ? 1 : 0) + touch.x + MANDO.x)) * (st.fly ? 0.25 : 1);
   if (st.phase !== 'race' || st.fly) { thr = brk = 0; }
-  st.steer += (str - st.steer) * Math.min(1, 7 * dt);
+  st.steer += (str - st.steer) * Math.min(1, (MANDO.on ? 11 : 7) * dt);
   const road = onRoad(st.x, st.z), vf = st.vx * f[0] + st.vz * f[1];
   let nvf, slip0;
   const parrilla = st.phase === 'count' ? [st.x, st.z, st.th] : null;
   if (CINE) { // física de rally propia; los choques, saltos y el recorrido son los de siempre
     const e = 3, suelo = sueloCoche(), dh = (suelo(st.x + f[0] * e, st.z + f[1] * e) - suelo(st.x - f[0] * e, st.z - f[1] * e)) / (2 * e);
-    if (st.fly) { st.x += st.vx * dt; st.z += st.vz * dt; st.th += FIS.r * dt * 0.6; nvf = vf; const gas = keys.ArrowUp || keys.w || touch.g; if (esR2()) R2.aire(dt, gas ? 1 : 0, st.air || 0); else FIS.rpm += ((gas ? 1.04 : 0.35) - FIS.rpm) * Math.min(1, dt * (gas ? 9 : 3)); } else { const r = (esR2() ? R2 : FIS).paso(dt, st, { dist: road ? 0 : (PL.proj(st.x, st.z) || { d: 99 }).d, thr, brk, str: st.steer, mano: !!keys[' '], asfalto: road, firme: road ? FIRME.situa(st.x, st.z) : null, pend: dh, agua: road && SALPICA ? SALPICA.agua : 0 }, CFG); nvf = r.vf; slip0 = r.desl; }
-    if (st.phase === 'count' && esR2()) R2.salida(dt, keys.ArrowUp || keys.w || touch.g ? 1 : 0); else if (st.phase === 'count' && (keys.ArrowUp || keys.w || touch.g)) FIS.rpm += (0.62 + Math.sin(performance.now() * 0.02) * 0.05 - FIS.rpm) * Math.min(1, dt * 9);
+    if (st.fly) { st.x += st.vx * dt; st.z += st.vz * dt; st.th += FIS.r * dt * 0.6; nvf = vf; const gas = gasV(); if (esR2()) R2.aire(dt, gas, st.air || 0); else FIS.rpm += ((gas ? 1.04 : 0.35) - FIS.rpm) * Math.min(1, dt * (gas ? 9 : 3)); } else { const r = (esR2() ? R2 : FIS).paso(dt, st, { dist: road ? 0 : (PL.proj(st.x, st.z) || { d: 99 }).d, thr, brk, str: st.steer, mano: !!keys[' '], asfalto: road, firme: road ? FIRME.situa(st.x, st.z) : null, pend: dh, agua: road && SALPICA ? SALPICA.agua : 0 }, CFG); nvf = r.vf; slip0 = r.desl; }
+    if (st.phase === 'count' && esR2()) R2.salida(dt, gasV()); else if (st.phase === 'count' && gasV()) FIS.rpm += (0.62 + Math.sin(performance.now() * 0.02) * 0.05 - FIS.rpm) * Math.min(1, dt * 9);
   } else {
   const vmax = road ? CFG.vmax : CFG.vmaxOff;
   let a = 0;
@@ -542,7 +544,7 @@ function step(dt) {
     }
   }
   if (st.phase === 'race') st.odo += Math.hypot(st.vx, st.vz) * dt;
-  st.fx = { road, thr, brk, slip: slip0, vf: nvf, sp: Math.hypot(st.vx, st.vz), hit: Math.max(hit, (st.fx && st.fx.hit) || 0) }; st.slide = !!keys[' '] && st.fx.sp > 6; if (CINE) { if (hit > 0.6) snd.choque(hit); if (hit > 2 && performance.now() - (st.tResto || 0) > 250) { st.tResto = performance.now(); const l = Math.hypot(st.vx, st.vz) || 1; RESTOS.golpe(st.x + st.vx / l * 1.6, st.z + st.vz / l * 1.6, st.vx, st.vz, Math.min(10, hit), CFG.id === 'sierra' ? 0xf1f0ea : CFG.id === 'raid' ? 0xf0aa14 : CFG.id === 'mini' ? 0x9b1218 : 0x8d9094); } } else if (hit > 2.5) snd.thump(hit);
+  st.fx = { road, thr, brk, slip: slip0, vf: nvf, sp: Math.hypot(st.vx, st.vz), hit: Math.max(hit, (st.fx && st.fx.hit) || 0) }; st.slide = !!keys[' '] && st.fx.sp > 6; if (MANDO.on) { if (hit > 0.6) MANDO.vibra(hit / 7, 220); else if (!road && st.fx.sp > 5 && performance.now() - (st.tVib || 0) > 150) { st.tVib = performance.now(); MANDO.vibra(0.12 + Math.min(0.22, st.fx.sp * 0.008), 170); } } if (CINE) { if (hit > 0.6) snd.choque(hit); if (hit > 2 && performance.now() - (st.tResto || 0) > 250) { st.tResto = performance.now(); const l = Math.hypot(st.vx, st.vz) || 1; RESTOS.golpe(st.x + st.vx / l * 1.6, st.z + st.vz / l * 1.6, st.vx, st.vz, Math.min(10, hit), CFG.id === 'sierra' ? 0xf1f0ea : CFG.id === 'raid' ? 0xf0aa14 : CFG.id === 'mini' ? 0x9b1218 : 0x8d9094); } } else if (hit > 2.5) snd.thump(hit);
   if (hit > 0) { const k2 = Math.max(0.55, 1 - hit * 0.035); st.vx *= k2; st.vz *= k2; if (FIS) FIS.r *= 0.6; } // el golpe frena según su fuerza, rozar apenas frena
   const lim = HALF - 25; st.x = Math.max(-lim, Math.min(lim, st.x)); st.z = Math.max(-lim, Math.min(lim, st.z));
   if (st.salto) { // ha saltado el muro
@@ -732,7 +734,7 @@ let corte0 = 0; let antes = 0; // hora del cuadro anterior, para medir la fluide
 function frame(now) {
   if (sinImagen) return;
   if (!frame.solo) requestAnimationFrame(frame);
-  const dt = Math.min(0.04, (now - last) / 1000); last = now;
+  const dt = Math.min(0.04, (now - last) / 1000); last = now; if (!frame.solo && !VISTA) MANDO.lee(dt);
   if (st.phase === 'ready') miniRender(now);
   if (st.phase === 'count') {
     if (!cd0) cd0 = now; const c = 3 - Math.floor((now - cd0) / 900); $('semaforo').style.display = CINE ? 'none' : 'block'; if (CINE) $('msg').textContent = c > 0 ? c : '';
@@ -804,7 +806,7 @@ function hudCine(sp, dt) { const gi = gearInfo(sp, st.fx ? st.fx.vf : 0, st.fx &
 // ---------------------------------------------------------------- entradas
 const norm = (k) => (k.length === 1 ? k.toLowerCase() : k);
 addEventListener('keydown', (ev) => {
-  const k = norm(ev.key); snd.start();
+  const k = norm(ev.key); snd.start(); if (k === 'Escape' && MANDO.deja()) return; if (k === 'j' && MANDO.calibra()) return;
   if (ev.target && ev.target.tagName === 'INPUT') { if (k === 'Enter') guardarNombre(); return; }
   if (st.phase === 'ready' && !$('listo').hidden) { if (k === 'ArrowLeft' || k === 'a') cambiaCoche(-1); else if (k === 'ArrowRight' || k === 'd') cambiaCoche(1); else if (k === 'g') cambiaFirme(); else if (k === 'b') cambiaComb(); else if (k === 't') cambiaTerreno(); else if (k === 'Enter' || k === ' ') empezar(); else if (k === 'Escape') salir(); ev.preventDefault(); return; }
   if (!$('otra').hidden) { if (k === 's' || k === 'Enter') otraSi(); else if (k === 'n' || k === 'Escape') otraNo(); return; }
@@ -899,4 +901,4 @@ if (CINE && !VISTA && PERDIDA) { const n = ORDEN[Math.min(ORDEN.length - 1, ORDE
 last = performance.now(); requestAnimationFrame(frame);
 window.__ve = (k, v = 0, f = 40) => { st.phase = 'race'; $('listo').hidden = true; st.idx = ((k % NC) + NC) % NC; rescue(); st.t0 = performance.now(); st.vx = Math.cos(st.th) * v; st.vz = Math.sin(st.th) * v; if (esR2()) R2.pon(v); if (FIS) FIS.marcha = [9, 14.4, 20, 26, 33, 99].findIndex((q) => v < q) + 1; let n = last; for (let i = 0; i < f; i++) { n += 16; frame.solo = true; frame(n); } frame.solo = false; st.paused = true; return [st.x | 0, st.z | 0]; };
 window.__piloto = (vm = 24) => { const id = setInterval(() => { if (st.phase !== 'race') return; const v = Math.hypot(st.vx, st.vz), k = (st.idx + 2 + Math.round(v / 6)) % NC, a = Math.atan2(CIR[k * 2 + 1] - st.z, CIR[k * 2] - st.x); let e = a - st.th; e = Math.atan2(Math.sin(e), Math.cos(e)); keys.ArrowRight = e > 0.03; keys.ArrowLeft = e < -0.03; const lim = Math.abs(e) > 0.35 ? 9 : Math.abs(e) > 0.15 ? 15 : vm; keys.ArrowUp = v < lim; keys.ArrowDown = v > lim + 4; }, 16); return id; };
-window.__juego = { ajustaCine, FLU, get vivo() { return vivo; }, get px() { return CINE_PX; }, COSAS, raton, LIMPIO, FIRME, RESTOS, ground, TIEMPOS, vert, LRAS, SALPICA, LIEBRE, FIS, COCHE3D, PUBLICO, EXTRAS, cambiaCamara, get camara() { return CAMARA; }, set camara(v) { CAMARA = v; }, keys, gearInfo, snd, POST, CI, sun, LUZ, renderer, cam, CAL, PL, MUROS, natural, THREE, scene, car, fuegos, AMB, SEG, CELL, ck, layout: AMB.layout, st, step, onRoad, ground, NC, CIR, rescue, finish, CARS, ponCoche, reset, empezar };
+window.__juego = { MANDO, ajustaCine, FLU, get vivo() { return vivo; }, get px() { return CINE_PX; }, COSAS, raton, LIMPIO, FIRME, RESTOS, ground, TIEMPOS, vert, LRAS, SALPICA, LIEBRE, FIS, COCHE3D, PUBLICO, EXTRAS, cambiaCamara, get camara() { return CAMARA; }, set camara(v) { CAMARA = v; }, keys, gearInfo, snd, POST, CI, sun, LUZ, renderer, cam, CAL, PL, MUROS, natural, THREE, scene, car, fuegos, AMB, SEG, CELL, ck, layout: AMB.layout, st, step, onRoad, ground, NC, CIR, rescue, finish, CARS, ponCoche, reset, empezar };

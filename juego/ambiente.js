@@ -27,6 +27,7 @@ export function buildAmbiente({ scene, CIR, NC, ground, hash, addSeg, X, onRoad,
     if (i - last < 95) continue; let straight = true; for (let k = -7; k <= 7; k += 2) if (Math.abs(X.AA[idx(i + k)]) > 0.1) straight = false; if (!straight) continue;
     const s = parked % 2 ? 1 : -1, [px, pz, tx, tz] = side(i, s, 6.1); if (dSeg(px, pz) < 3.2 || onRoad(px, pz)) continue;
     if (oc('aparcados', px, pz)) { last = i; continue; }
+    if (normalAt(px, pz).y < 0.85) { parked++; last = i; continue; } // en pleno talud no aparca nadie (los demás se quedan donde estaban)
     const cv = { color: colorAzar(px, pz), tipo: modeloAzar(px, pz) }, c = buildCar({ id: 'civ', nombre: '', color: cv.color, acento: 0x1a1a1a, tipo: cv.tipo, num: '', civil: true });
     if (cine) { c.group = new THREE.Group(); c.group.userData.calle = { color: cv.color, tipo: cv.tipo }; }
     const yawN = (hash(i, 4) - 0.5) * 0.09; placeCar(c.group, px, pz, tx * Math.cos(yawN) - tz * Math.sin(yawN), tz * Math.cos(yawN) + tx * Math.sin(yawN)); rectSegs(px, pz, tx, tz, c.L || 4, c.W || 1.8); layout.aparcados.push([px, pz]); parked++; last = i;
