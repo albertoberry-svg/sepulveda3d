@@ -3,11 +3,13 @@ import * as THREE from 'three';
 import { pixText } from './font.js?v=54';
 import { REAL, lamb as lambE } from './estilo.js?v=54';
 
+// El id interno 'utilitario' se conserva: de él cuelgan los récords y la liebre ya guardados. Los coches nuevos se añaden aquí.
 export const CARS = [
-  { id: 'rally', nombre: 'RALLY', desc: 'Equilibrado: el que mejor entiende las curvas del casco.', color: 0x1456c8, acento: 0xf4f4f4, vmax: 38, vmaxOff: 17, acc: 24, grip: 7.5, gripOff: 4.2, dragOff: 1.7, giro: 1.0, stats: [4, 4, 4, 3], tipo: 'rally', num: '08' },
-  { id: 'utilitario', nombre: 'UTILITARIO', desc: 'Pequeño y ágil: poca punta, mucho agarre en las calles estrechas.', color: 0xe8c230, acento: 0x222222, vmax: 31, vmaxOff: 15, acc: 19, grip: 8.8, gripOff: 4.6, dragOff: 1.8, giro: 1.15, stats: [2, 2, 5, 3], tipo: 'hatch', num: '06' },
-  { id: 'todoterreno', nombre: 'TODOTERRENO', desc: 'Aguanta el campo: sale de la pista casi sin perder velocidad.', color: 0x3f8f4a, acento: 0xefeae2, vmax: 33, vmaxOff: 27, acc: 21, grip: 6.2, gripOff: 5.6, dragOff: 0.8, giro: 0.9, stats: [3, 3, 3, 5], tipo: 'suv', num: '04' },
-  { id: 'deportivo', nombre: 'DEPORTIVO', desc: 'El más rápido en recta, pero se escapa de atrás: hay que domarlo.', color: 0xd40000, acento: 0xffd200, vmax: 45, vmaxOff: 17, acc: 29, grip: 6.6, gripOff: 3.8, dragOff: 1.9, giro: 1.0, stats: [5, 5, 3, 2], tipo: 'sport', num: '77' },
+  { id: 'utilitario', nombre: 'HYUNDAI i20 N', desc: 'Pequeño y ágil: poca punta, mucho agarre en las calles estrechas.', color: 0x8d9094, acento: 0x1b2a5c, vmax: 31, vmaxOff: 15, acc: 19, grip: 8.8, gripOff: 4.6, dragOff: 1.8, giro: 1.15, stats: [2, 2, 5, 3], tipo: 'hatch', num: '06' },
+  { id: 'sierra', nombre: 'FORD SIERRA RS COSWORTH', desc: 'Grupo A de 1987. Propulsión trasera: se conduce con el acelerador.', color: 0xf1f0ea, acento: 0x1a3fa0, vmax: 40, vmaxOff: 16, acc: 25, grip: 6.7, gripOff: 3.8, dragOff: 1.9, giro: 1.05, stats: [5, 4, 3, 2], tipo: 'rally', num: '87' },
+  { id: 'yaris', nombre: 'TOYOTA GR YARIS RALLY1', desc: 'WRC 2026: 380 CV, tracción total y una carga aerodinámica enorme.', color: 0xf1f0ea, acento: 0x1a2a5c, vmax: 56, vmaxOff: 24, acc: 31, grip: 10.5, gripOff: 5.4, dragOff: 1.6, giro: 1.10, stats: [5, 5, 5, 5], tipo: 'hatch', num: '17' },
+  { id: 'mini', nombre: 'MINI COOPER S 1275', desc: 'Montecarlo, años 60. 650 kg, tracción delantera y muy poca punta: gana en las curvas.', color: 0x9b1218, acento: 0xeee6d0, vmax: 34, vmaxOff: 17, acc: 16, grip: 9.4, gripOff: 5.4, dragOff: 1.5, giro: 1.30, stats: [1, 2, 5, 5], tipo: 'hatch', num: '64' },
+  { id: 'raid', nombre: 'PEUGEOT 205 T16 GRAND RAID', desc: 'París-Dakar 1987. 390 CV, tracción total y 32 cm de suspensión: se traga los saltos y el campo.', color: 0xf0aa14, acento: 0x14225c, vmax: 58, vmaxOff: 34, acc: 27, grip: 8.6, gripOff: 6.8, dragOff: 1.0, giro: 1.00, stats: [5, 4, 3, 5], tipo: 'hatch', num: '205' },
 ];
 export const STAT_NAMES = ['VELOCIDAD', 'ACELERACIÓN', 'AGARRE', 'CAMPO'];
 

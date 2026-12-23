@@ -24,7 +24,7 @@ export const rank = {
     return this.lista;
   },
   // Cada coche tiene su propio ranking: el Rally conserva la ruta original; los demás usan juego/top5_<id>.
-  async usa(id) { RUTA = id === 'rally' ? 'juego/top5' : 'juego/top5_' + id; KEY = id === 'rally' ? 'sep3d_top5_v1' : 'sep3d_top5_v1_' + id; this.id = id; this.lista = locales(); this.modo = 'local'; return this.cargar(); },
+  async usa(id, var_ = '') { if (var_) { RUTA = 'juego/top5_' + id + var_; KEY = 'sep3d_top5_v1_' + id + var_; this.id = id; this.lista = locales(); this.modo = 'local'; return this.cargar(); } RUTA = id === 'rally' ? 'juego/top5' : 'juego/top5_' + id; KEY = id === 'rally' ? 'sep3d_top5_v1' : 'sep3d_top5_v1_' + id; this.id = id; this.lista = locales(); this.modo = 'local'; return this.cargar(); },
   mejor() { return this.lista.length ? this.lista[0].t : 0; },
   califica(t) { return this.lista.length < 5 || t < this.lista[this.lista.length - 1].t; },
   // Guarda el tiempo; devuelve la posición (0-4) en la lista, o -1 si ya no entra.

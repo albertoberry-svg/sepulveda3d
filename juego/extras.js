@@ -1,12 +1,14 @@
 // Vallas, balizas, carteles de curva, publicidad del estudio y decoración del circuito.
 import * as THREE from 'three';
 import { pixText, textW } from './font.js?v=54';
-import { lamb as lambE } from './estilo.js?v=54';
+import { lamb as lambE, REAL } from './estilo.js?v=54';
+import { crearSenales, crearHitos, crearBiondas, metalGalv } from './senales.js?v=2';
 
 const RAD = { personas: 1.2, aparcados: 4, guardia: 5, vallas: 3.5, carteles: 5, senales: 3.5, chevrones: 3, paja: 3.5, neumaticos: 3 };
 // imagen subida desde el editor -> textura 1024x384
 export function texturaDeImagen(url, w = 1024, h = 384, contain = false) { const c = document.createElement('canvas'); c.width = w; c.height = h; const g0 = c.getContext('2d'); g0.fillStyle = '#ffffff'; g0.fillRect(0, 0, w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const im = new Image(); im.onload = () => { if (contain) { const k = Math.min(w * 0.96 / im.width, h * 0.96 / im.height), iw = im.width * k, ih = im.height * k; g0.imageSmoothingQuality = 'high'; g0.drawImage(im, (w - iw) / 2, (h - ih) / 2, iw, ih); } else g0.drawImage(im, 0, 0, w, h); t.needsUpdate = true; }; im.src = url; return t; }
-export function buildExtras({ scene, CIR, NC, ground, hash, SEG, CELL, ck, addSeg, user, PL }) {
+export function buildExtras({ scene, CIR, NC, ground, hash, SEG, CELL, ck, addSeg, user, PL, cine }) {
+  const galv = REAL ? metalGalv() : null, paneles = [], avisos = [], hitos = [];
   const OC = (user && user.ocultar) || {}, oc = (k, x, z) => (OC[k] || []).some(([a, b, r]) => Math.hypot(a - x, b - z) <= (r || RAD[k] || 3));
   const idx = (i) => ((i % NC) + NC) % NC, P = (i) => [CIR[idx(i) * 2], CIR[idx(i) * 2 + 1]];
   const hd = (a, b) => { const A = P(a), B = P(b); return Math.atan2(B[1] - A[1], B[0] - A[0]); };
@@ -21,7 +23,7 @@ export function buildExtras({ scene, CIR, NC, ground, hash, SEG, CELL, ck, addSe
     } return best;
   };
   const tex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.colorSpace = THREE.SRGBColorSpace; return t; };
-  const board = (w, h, texture) => new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide, fog: true }));
+  const board = (w, h, texture) => new THREE.Mesh(new THREE.PlaneGeometry(w, h), cine ? new THREE.MeshStandardMaterial({ map: texture, side: THREE.DoubleSide, roughness: 0.6 }) : new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide, fog: true }));
   const lamb = (c) => lambE(c);
   const inst = (geo, mat, list, colors) => { // list: [x,y,z,rotY,sx,sy,sz]
     const im = new THREE.InstancedMesh(geo, mat, list.length), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), c = new THREE.Color();
@@ -51,7 +53,8 @@ export function buildExtras({ scene, CIR, NC, ground, hash, SEG, CELL, ck, addSe
     fence.push([fx, ground(fx, fz) + 0.5, fz, yaw(tx, tz), 7.6, 0.9, 0.3]); fcol.push((i / 2) & 1 ? '#d8261c' : '#f4f4f4');
     addSeg([fx - tx * 3.8, fz - tz * 3.8, fx + tx * 3.8, fz + tz * 3.8]);
   }
-  if (fence.length) inst(new THREE.BoxGeometry(1, 1, 1), lamb(0xffffff), fence, fcol);
+  if (REAL) crearBiondas(scene, fencePts.map((f) => { const g1 = ground(f.x - f.tx * 3.8, f.z - f.tz * 3.8), g2 = ground(f.x + f.tx * 3.8, f.z + f.tz * 3.8), v = -f.tz * f.ox + f.tx * f.oz > 0; return [f.x, (g1 + g2) / 2 + 0.58, f.z, yaw(f.tx, f.tz) + (v ? Math.PI : 0), Math.atan2(g2 - g1, 7.6) * (v ? -1 : 1)]; }), galv);
+  else if (fence.length) inst(new THREE.BoxGeometry(1, 1, 1), lamb(0xffffff), fence, fcol);
 
   // ---- balizas blancas con tapa roja a ambos lados cada 20 m
   const post = [], cap = [];
@@ -60,10 +63,10 @@ export function buildExtras({ scene, CIR, NC, ground, hash, SEG, CELL, ck, addSe
     for (const s of [1, -1]) {
       const px = x - s * tz * 4.7, pz = z + s * tx * 4.7; // s=1 derecha, s=-1 izquierda
       if (PL.muro(i, s) || dSeg(px, pz) < 2.2) continue; const y = ground(px, pz);
-      post.push([px, y + 0.55, pz, 0, 0.18, 1.1, 0.18]); cap.push([px, y + 1.0, pz, 0, 0.2, 0.28, 0.2]);
+      hitos.push([px, y, pz, Math.atan2(-tx, -tz)]); post.push([px, y + 0.55, pz, 0, 0.18, 1.1, 0.18]); cap.push([px, y + 1.0, pz, 0, 0.2, 0.28, 0.2]);
     }
   }
-  inst(new THREE.BoxGeometry(1, 1, 1), lamb(0xf2f2f2), post); inst(new THREE.BoxGeometry(1, 1, 1), lamb(0xd8261c), cap);
+  if (REAL) crearHitos(scene, hitos); else inst(new THREE.BoxGeometry(1, 1, 1), lamb(0xf2f2f2), post); if (!REAL) inst(new THREE.BoxGeometry(1, 1, 1), lamb(0xd8261c), cap);
 
   // ---- chevrones amarillos en los ápices
   const chev = (dir) => tex(64, 32, (g, w, h) => { g.fillStyle = '#f2c230'; g.fillRect(0, 0, w, h); g.fillStyle = '#111'; g.fillRect(0, 0, w, 3); g.fillRect(0, h - 3, w, 3);
@@ -78,19 +81,25 @@ export function buildExtras({ scene, CIR, NC, ground, hash, SEG, CELL, ck, addSe
   const mast = lamb(0x777777);
   apex.forEach((a, n) => {
     const dir = ls(a), [x, z] = P(a), [tx, tz] = tan(a);
-    for (const k of [-6, -3, 0, 3, 6]) { // chevrones en el exterior
+    if (REAL) { // paneles direccionales de 80 x 40 cm, de cara a quien llega
+      for (let k = -5; k <= 7; k += 2) { const [cx, cz] = P(a + k), [ux, uz] = tan(a + k), ox = cx + dir * uz * 5.3, oz = cz - dir * ux * 5.3; if (dSeg(ox, oz) < 0.5 || oc('chevrones', ox, oz)) continue; let mn = 1e9; for (let q = -12; q <= 12; q++) { const [ax, az] = P(a + k + q); mn = Math.min(mn, Math.hypot(ax - ox, az - oz)); } if (mn < 4.4) continue;
+        const [vx, vz] = P(a + k - 6), g0 = ground(ox, oz), yc = Math.max(g0, PL.H[idx(a + k)]); paneles.push([ox, yc + 1.12, oz, Math.atan2(vx - ox, vz - oz), dir, g0]); }
+    } else for (const k of [-6, -3, 0, 3, 6]) { // chevrones en el exterior
       const [cx, cz] = P(a + k), [ux, uz] = tan(a + k), ox = cx + dir * uz * 5.4, oz = cz - dir * ux * 5.4; if (dSeg(ox, oz) < 1.4 || oc('chevrones', ox, oz)) continue;
       const b = board(2.6, 1.3, chevT[dir]); const yc = Math.max(ground(ox, oz), PL.H[idx(a + k)]); b.position.set(ox, yc + 1.7, oz); b.lookAt(ox - dir * uz * 10, b.position.y, oz + dir * ux * 10); scene.add(b);
       poste(ox, oz, 1.9, 0.15, mast, yc + 1.85);
     }
     const prev = apex[(n + apex.length - 1) % apex.length], gap = idx(a - prev); if (gap < 22) return; // curvas encadenadas: solo avisa la primera
-    for (const [m, k] of [[150, 38], [100, 25], [50, 13]]) {
+    if (REAL) { // un solo triángulo de aviso (P-13), a unos 100 m; si ahí no cabe, se busca sitio cerca
+      for (const k of [25, 23, 27, 21, 29, 19]) { const [sx, sz] = P(a - k), [ux, uz] = tan(a - k), ox = sx - uz * 5.0, oz = sz + ux * 5.0; if (dSeg(ox, oz) < 0.7 || oc('senales', ox, oz)) continue; const g0 = ground(ox, oz), y = Math.max(g0, PL.H[idx(a - k)]), [vx, vz] = P(a - k - 12); avisos.push([ox, y + 1.95, oz, Math.atan2(vx - ox, vz - oz), dir, g0]); break; }
+    } else for (const [m, k] of [[150, 38], [100, 25], [50, 13]]) {
       const [sx, sz] = P(a - k), [ux, uz] = tan(a - k), ox = sx - uz * 5.2, oz = sz + ux * 5.2; if (dSeg(ox, oz) < 1.4 || oc('senales', ox, oz)) continue;
       const y = Math.max(ground(ox, oz), PL.H[idx(a - k)]), b = board(5, 2.9, curvaSign(m, dir)); b.position.set(ox, y + 3.4, oz); b.lookAt(ox - ux * 10, b.position.y, oz - uz * 10); scene.add(b);
       poste(ox, oz, 3.6, 0.18, mast, y + 3.6);
     }
   });
 
+  if (REAL) crearSenales(scene, { paneles, avisos }, galv);
   // ---- publicidad del estudio (en rectas, a un lado u otro, de cara al piloto)
   let adTex = tex(256, 96, (g, w, h) => {
     g.fillStyle = '#efeae2'; g.fillRect(0, 0, w, h); g.fillStyle = '#a98a5b'; g.fillRect(0, 0, w, 5); g.fillRect(0, h - 5, w, 5);
@@ -118,6 +127,7 @@ export function buildExtras({ scene, CIR, NC, ground, hash, SEG, CELL, ck, addSe
 
   // ---- decoración: balas de paja y pilas de neumáticos en los ápices; banderines en la salida
   const hay = [], tires = [];
+  const pajaMat = () => { const t = tex(256, 256, (g, w, h) => { g.fillStyle = '#8f8259'; g.fillRect(0, 0, w, h); for (let i = 0; i < 2600; i++) { const v = 0.6 + hash(i, 1) * 0.7; g.strokeStyle = `rgba(${165 * v | 0},${150 * v | 0},${108 * v | 0},.7)`; g.lineWidth = 1 + hash(i, 2); const x = hash(i, 3) * w, y = hash(i, 4) * h, a = hash(i, 5) * 0.7 - 0.35; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * 26, y + Math.sin(a) * 26); g.stroke(); } }); t.magFilter = THREE.LinearFilter; return new THREE.MeshStandardMaterial({ map: t, roughness: 0.95 }); };
   apex.forEach((a) => {
     const dir = ls(a);
     for (let k = -4; k <= 4; k += 4) {
@@ -126,11 +136,11 @@ export function buildExtras({ scene, CIR, NC, ground, hash, SEG, CELL, ck, addSe
       const tx2 = ox + ux * 3, tz2 = oz + uz * 3; if (dSeg(tx2, tz2) > 2 && !oc('neumaticos', tx2, tz2)) for (let h = 0; h < 3; h++) tires.push([tx2, ground(tx2, tz2) + 0.25 + h * 0.5, tz2]);
     }
   });
-  if (hay.length) { const g = new THREE.CylinderGeometry(0.85, 0.85, 1.3, 9); g.rotateZ(Math.PI / 2); inst(g, lamb(0xd8b84a), hay.map((o) => [o[0], o[1], o[2], o[3]])); }
-  if (tires.length) inst(new THREE.CylinderGeometry(0.62, 0.62, 0.45, 9), lamb(0x222222), tires.map((o) => [o[0], o[1], o[2], 0]));
+  if (hay.length) { const g = new THREE.CylinderGeometry(0.85, 0.85, 1.3, REAL ? 28 : 9); g.rotateZ(Math.PI / 2); inst(g, REAL ? pajaMat() : lamb(0xd8b84a), hay.map((o) => [o[0], o[1], o[2], o[3]])); }
+  if (tires.length) inst(REAL ? new THREE.TorusGeometry(0.30, 0.115, 14, 32).rotateX(Math.PI / 2).scale(1, 1.05, 1) : new THREE.CylinderGeometry(0.62, 0.62, 0.45, 9), lamb(REAL ? 0x17181a : 0x222222), tires.map((o, n) => [o[0] + (REAL ? (n % 3 - 1) * 0.03 : 0), REAL ? ground(o[0], o[2]) + 0.11 + (n % 3) * 0.225 : o[1], o[2], 0]));
   { const [x0, z0] = P(0), [tx, tz] = tan(0), cols = [0xd8261c, 0xf4f4f4, 0xffd23f, 0x2a8a3a], fl = [];
     for (let k = -4.4; k <= 4.4; k += 0.9) for (const d of [-14, 14]) { const px = x0 - tz * k + tx * d, pz = z0 + tx * k + tz * d, y = ground(x0, z0) + 6.2 - Math.abs(k) * 0.04; fl.push([px, y, pz, yaw(tx, tz) + Math.PI / 2, 1, 1, 1]); }
     const tri = new THREE.ConeGeometry(0.34, 0.8, 3); tri.rotateX(Math.PI); inst(tri, new THREE.MeshBasicMaterial({ color: 0xffffff }), fl, fl.map((_, n) => cols[n % 4]));
     for (const d of [-14, 14]) for (const s of [-1, 1]) { const px = x0 - tz * s * 4.6 + tx * d, pz = z0 + tx * s * 4.6 + tz * d, p = new THREE.Mesh(new THREE.BoxGeometry(0.22, 6.4, 0.22), mast); p.position.set(px, ground(px, pz) + 3.2, pz); scene.add(p); } }
-  return { adTex, adRatio, adPts, hayPts: hay.map((h) => [h[0], h[2]]), tirePts: tires.map((h) => [h[0], h[2]]), notes, dSeg, P, tan, AA, idx, fencePts, apexIdx: apex, apex: apex.length, fences: fence.length, ads: used.length, hay: hay.length, tires: tires.length };
+  return { adTex, adRatio, adPts, hayPts: hay.map((h) => [h[0], h[2]]), tirePts: tires.map((h) => [h[0], h[2]]), galv, pajaMat: REAL ? pajaMat() : null, notes, paneles, avisos, dSeg, P, tan, AA, idx, fencePts, apexIdx: apex, apex: apex.length, fences: fence.length, ads: used.length, hay: hay.length, tires: tires.length };
 }

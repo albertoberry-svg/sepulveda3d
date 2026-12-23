@@ -1,53 +1,60 @@
-// Calidad gráfica del rally según el equipo: nivel de salida por diagnóstico y bajada automática si va a tirones.
+// Calidad gráfica del rally según el equipo: nivel de salida por diagnóstico; si aun así va a tirones, juego.js afloja y apunta un nivel menos.
 // Solo cambia lo que se ve (nunca choques ni circuito), así los récords valen igual en todos los niveles.
 import { diagnostica, nivelActual } from '../detalle.js?v=2';
 
-export const ORDEN = ['alta', 'media', 'baja', 'minima'];
-export const NOMBRE = { alta: 'Alta', media: 'Media', baja: 'Baja', minima: 'Mínima' };
+export const ORDEN = ['cine', 'alta', 'media', 'baja', 'minima'];
+export const NOMBRE = { cine: 'Cine', alta: 'Alta', media: 'Media', baja: 'Baja', minima: 'Mínima' };
+// Todos los niveles son el mismo juego (coches, física, pueblo, cielo, sonido...). Cada escalón va quitando lo que más cuesta:
+//  px      puntos que se pintan como mucho          muestras  suavizado de bordes          ao       oclusión (muestras por punto; 0 = no)
+//  reflejos pasos del reflejo en lo mojado (0 = solo la bruma)   estela  desenfoque al correr   rayos  haces de sol
+//  sombra  tamaño del mapa (0 = no)   cada  la sombra se rehace cada N cuadros   lejos  metros de sombra   sombraTodo  también casas y público
+//  plantas, publico, lluvia, piedras  cantidad (1 = todo)   alcance  distancia de la hierba   espejos  se repintan cada N cuadros (0 = apagados)
+//  fino    detalle de las casas   detalle  suelos y paredes: 2 completo, 1 sin lo más fino, 0 básico
 export const AJUSTES = {
-  //        edificios reales  sombras  resolución  hierba  rocas  suelo con detalle  reflejos y nubes
-  alta:   { pueblo: true,  sombraPueblo: true,  sombra: 4096, pixel: 2,    hierba: true,  rocas: true,  suelo: true,  extras: true },
-  media:  { pueblo: true,  sombraPueblo: false, sombra: 1024, pixel: 1.25, hierba: true,  rocas: true,  suelo: true,  extras: true },
-  baja:   { pueblo: false, sombraPueblo: false, sombra: 0,    pixel: 1,    hierba: false, rocas: true,  suelo: false, extras: false },
-  minima: { pueblo: false, sombraPueblo: false, sombra: 0,    pixel: 0.7,  hierba: false, rocas: false, suelo: false, extras: false },
+  cine:   { px: 1.8e6, muestras: 4, ao: 12, reflejos: 26, estela: true,  rayos: true,  sombra: 4096, cada: 1, lejos: 95, sombraTodo: true,  plantas: 1,    publico: 1,    lluvia: 1,    piedras: 1,   alcance: 1,    espejos: 3, fino: 48, detalle: 2 },
+  alta:   { px: 1.45e6, muestras: 4, ao: 8,  reflejos: 16, estela: true,  rayos: true,  sombra: 2048, cada: 2, lejos: 80, sombraTodo: true,  plantas: 0.75, publico: 0.85, lluvia: 0.75, piedras: 0.8, alcance: 0.8,  espejos: 4, fino: 32, detalle: 2 },
+  media:  { px: 1.1e6, muestras: 2, ao: 6,  reflejos: 9,  estela: false, rayos: true,  sombra: 2048, cada: 2, lejos: 60, sombraTodo: true,  plantas: 0.5,  publico: 0.65, lluvia: 0.5,  piedras: 0.5, alcance: 0.6,  espejos: 6, fino: 26, detalle: 1 },
+  baja:   { px: 0.8e6, muestras: 2, ao: 0,  reflejos: 0,  estela: false, rayos: false, sombra: 1024, cada: 3, lejos: 40, sombraTodo: false, plantas: 0.28, publico: 0.45, lluvia: 0.3,  piedras: 0.3, alcance: 0.45, espejos: 10, fino: 16, detalle: 0 },
+  minima: { px: 0.5e6, muestras: 2, ao: 0,  reflejos: 0,  estela: false, rayos: false, sombra: 0,    cada: 9, lejos: 40, sombraTodo: false, plantas: 0.12, publico: 0.25, lluvia: 0.15, piedras: 0,   alcance: 0.3,  espejos: 0, fino: 12, detalle: 0 },
 };
+export const QUITA = { cine: 'Todo encendido.', alta: 'Casi igual que Cine: algo menos de resolución y vegetación.', media: 'Sin desenfoque al correr y con menos reflejos, público y plantas.', baja: 'Sin reflejos en los charcos ni sombra de las casas; menos público y plantas.', minima: 'Lo imprescindible: sin sombras ni retrovisores y con poca vegetación.' };
 const lee = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const guarda = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* sin permiso */ } };
 
+// prueba real de la gráfica: pinta un dibujo pesado unas pocas veces y mide; se recuerda por equipo
+export function mideGrafica(gpu) {
+  const k = 'sep3d_juego_gpu_v1', g0 = lee(k); try { const o = JSON.parse(g0 || 'null'); if (o && o.gpu === gpu && o.ms > 0) return o.ms; } catch (e) { /* se repite */ }
+  let ms = 999; try {
+    const c = document.createElement('canvas'); c.width = c.height = 1024; const g = c.getContext('webgl2', { powerPreference: 'high-performance' }), sh = (t, x) => { const o = g.createShader(t); g.shaderSource(o, x); g.compileShader(o); return o; }, p = g.createProgram();
+    g.attachShader(p, sh(g.VERTEX_SHADER, '#version 300 es\nvoid main(){ vec2 v = vec2(gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.0 : -1.0); gl_Position = vec4(v, 0.0, 1.0); }'));
+    g.attachShader(p, sh(g.FRAGMENT_SHADER, '#version 300 es\nprecision highp float; uniform float s; out vec4 o; void main(){ vec2 p = gl_FragCoord.xy * 0.01 + s; float a = 0.0; for (int i = 0; i < 160; i++) { p = mat2(0.8, 0.6, -0.6, 0.8) * p * 1.02 + 0.37; a += sin(p.x) * cos(p.y); } o = vec4(fract(a), a * 0.01, 0.0, 1.0); }'));
+    g.linkProgram(p); g.useProgram(p); const u = g.getUniformLocation(p, 's'), b = new Uint8Array(4), t00 = performance.now();
+    for (let i = 0; i < 6; i++) { const t = performance.now(); for (let q = 0; q < 3; q++) { g.uniform1f(u, i * 3 + q); g.drawArrays(g.TRIANGLES, 0, 3); } g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, b); if (i || performance.now() - t > 150) ms = Math.min(ms, (performance.now() - t) / 3); if (performance.now() - t00 > 400) break; }
+    g.getExtension('WEBGL_lose_context')?.loseContext();
+  } catch (e) { return 999; }
+  ms = +ms.toFixed(2); guarda(k, JSON.stringify({ gpu, ms })); return ms;
+}
+const nombreGpu = (g) => { const m = /ANGLE \([^,]*, (.*?)(?:, [^,]*)?\)$/.exec(g || ''); return (m ? m[1] : g || '').replace(/ANGLE Metal Renderer: |\(TM\)|\(R\)|\s*Direct3D.*$|\s*\(0x[0-9a-f]+\)|, Unspecified Version/gi, '').trim(); };
+
 export function crearCalidad() {
   const d = diagnostica(), mapa = nivelActual();
-  let deSalida = mapa === 'basico' ? 'minima' : mapa === 'liso' ? 'baja' : 'alta';
-  if (deSalida === 'alta' && (d.movil || /intel.*(u?hd graphics)/i.test(d.gpu))) deSalida = 'media';
+  const gms = mideGrafica(d.gpu), porGrafica = gms <= 0.65 ? 'cine' : gms <= 1.3 ? 'alta' : gms <= 2.3 ? 'media' : gms <= 4.5 ? 'baja' : 'minima'; // medido conduciendo con gms 0,9: Cine pierde un 13 % de los cuadros y Alta ninguno; el resto de gráficas se estima en proporción
+  let deSalida = mapa === 'basico' ? 'minima' : mapa === 'liso' ? 'baja' : 'cine';
+  if (deSalida === 'cine' && (d.movil || /intel.*(u?hd graphics)/i.test(d.gpu))) deSalida = 'media';
+  if (ORDEN.indexOf(porGrafica) > ORDEN.indexOf(deSalida)) deSalida = porGrafica; if (deSalida === 'cine' && d.ms > 60) deSalida = 'alta';
   const url = new URLSearchParams(location.search).get('calidad');
   const fija = AJUSTES[url] ? url : AJUSTES[lee('sep3d_juego_calidad')] ? lee('sep3d_juego_calidad') : null; // elegida a mano
-  const aprendida = lee('sep3d_juego_calidad_auto'); // hasta donde hubo que bajar la última vez
+  const aprendida = lee('sep3d_juego_calidad_auto3'); // hasta donde hubo que bajar la última vez
   let nivel = fija || (AJUSTES[aprendida] && ORDEN.indexOf(aprendida) > ORDEN.indexOf(deSalida) ? aprendida : deSalida);
-  let manual = !!fija, aplicar = null, cuadros = [], espera = 4000, malas = 0;
+  let manual = !!fija, aplicar = null;
   const api = {
-    get nivel() { return nivel; }, get manual() { return manual; }, get ajustes() { return AJUSTES[nivel]; },
+    get nivel() { return nivel; }, get manual() { return manual; }, equipo: { gpu: nombreGpu(d.gpu), gms, nucleos: d.nucleos, memoria: d.memoria, movil: d.movil },
+    get recomendado() { const a = lee('sep3d_juego_calidad_auto3'); return AJUSTES[a] && ORDEN.indexOf(a) > ORDEN.indexOf(deSalida) ? a : deSalida; },
+    elige(n) { if (n === api.recomendado) { manual = false; guarda('sep3d_juego_calidad', null); } else { manual = true; guarda('sep3d_juego_calidad', n); } nivel = n; },
+    // ni bajando puntos va fluido: si el nivel es automático se queda apuntado el siguiente; devuelve cuál es
+    justo() { const n = ORDEN[ORDEN.indexOf(nivel) + 1]; if (!n) return null; const a = lee('sep3d_juego_calidad_auto3'); if (!AJUSTES[a] || ORDEN.indexOf(a) < ORDEN.indexOf(n)) guarda('sep3d_juego_calidad_auto3', n); return n; },
+    aplica() { aplicar?.(AJUSTES[nivel]); }, get ajustes() { return AJUSTES[nivel]; },
     alCambiar(f) { aplicar = f; f(AJUSTES[nivel]); },
-    // el botón: Automática -> Alta -> Media -> Baja -> Mínima -> Automática
-    siguiente() {
-      const i = manual ? ORDEN.indexOf(nivel) + 1 : 0;
-      if (i >= ORDEN.length) { manual = false; nivel = deSalida; guarda('sep3d_juego_calidad', null); guarda('sep3d_juego_calidad_auto', null); } else { manual = true; nivel = ORDEN[i]; guarda('sep3d_juego_calidad', nivel); }
-      cuadros = []; espera = 2500; aplicar?.(AJUSTES[nivel]);
-    },
-    // cada cuadro, con su duración en ms: si en unos segundos va a tirones, se baja un escalón (nunca se sube solo)
-    mide(ms) {
-      if (manual || nivel === 'minima' || document.hidden || ms > 1000) return;
-      if (espera > 0) { espera -= ms; return; } // al empezar o tras un cambio se deja asentar
-      cuadros.push(ms);
-      const total = cuadros.reduce((a, b) => a + b, 0);
-      if (total < 2500) return;
-      const orden = cuadros.slice().sort((a, b) => a - b), media = total / cuadros.length, mediana = orden[orden.length >> 1];
-      const lentos = cuadros.filter((c) => c > 50).length / cuadros.length;
-      const topado = Math.abs(mediana - 33.3) < 1.5 && orden[Math.floor(orden.length * 0.9)] < 37; // 30 fps fijos del ahorro de batería
-      cuadros = [];
-      if (topado || (media < 26 && lentos < 0.04)) { malas = 0; return; } // más de 38 fps y sin parones
-      if (++malas < 2) return; // un mal momento suelto no cuenta: tienen que ser dos tandas seguidas
-      malas = 0;
-      nivel = ORDEN[ORDEN.indexOf(nivel) + 1]; guarda('sep3d_juego_calidad_auto', nivel); espera = 2500; aplicar?.(AJUSTES[nivel]);
-    },
   };
   return api;
 }

@@ -9,6 +9,7 @@ const RADIO = 8;     // más allá el terreno es el natural
 
 export function crearPlataforma(natural, CIR, NC) {
   const idx = (i) => ((i % NC) + NC) % NC;
+  const MAT_MURO = [];
   // rasante: altura del eje, suavizada a lo largo (±12 m) para no perder subidas y bajadas
   const H0 = new Float32Array(NC); for (let i = 0; i < NC; i++) H0[i] = natural(CIR[i * 2], CIR[i * 2 + 1]);
   const H = new Float32Array(NC); for (let i = 0; i < NC; i++) { let a = 0; for (let k = -3; k <= 3; k++) a += H0[idx(i + k)] * (4 - Math.abs(k)); H[i] = a / 16; }
@@ -104,8 +105,8 @@ export function crearPlataforma(natural, CIR, NC) {
   }
 
   // arcén de 20 cm (algo más, hasta tocar el muro) a los dos lados del asfalto
-  function arcen(scene) {
-    const mat = new THREE.MeshStandardMaterial({ color: 0x9d8f70, roughness: 1, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  function arcen(scene, mat0) {
+    const mat = mat0 || new THREE.MeshStandardMaterial({ color: 0x9d8f70, roughness: 1, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     for (const lado of [1, -1]) {
       const pos = [], ix = [];
       for (let i = 0; i <= NM; i++) { const m = M[i % NM]; for (const o of [ASFALTO - 0.05, BORDE + 0.05]) pos.push(m.x + m.nx * o * lado, m.h + 0.05, m.z + m.nz * o * lado); if (i < NM) { const q = i * 2; ix.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); } }
@@ -161,12 +162,12 @@ export function crearPlataforma(natural, CIR, NC) {
       }
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
-    const me = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: piedra(), roughness: 0.95, side: THREE.DoubleSide })); me.castShadow = me.receiveShadow = true; scene.add(me);
+    const mm0 = new THREE.MeshStandardMaterial({ map: piedra(), roughness: 0.95, side: THREE.DoubleSide }); MAT_MURO.push(mm0); const me = new THREE.Mesh(g, mm0); me.castShadow = me.receiveShadow = true; scene.add(me);
     const suelta = (v, mat) => { const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); gg.computeVertexNormals(); const mm = new THREE.Mesh(gg, mat); mm.castShadow = mm.receiveShadow = true; scene.add(mm); };
     suelta(rail, new THREE.MeshStandardMaterial({ color: 0xc3c8cc, metalness: 0.65, roughness: 0.38, side: THREE.DoubleSide }));
     suelta(talud, new THREE.MeshStandardMaterial({ color: 0x8a7a5c, roughness: 1, side: THREE.DoubleSide }));
     return lista;
   }
 
-  return { H, proj, ground, malla, arcen, muros, muro: porIndice, PLANO };
+  return { MAT_MURO, H, proj, ground, malla, arcen, muros, muro: porIndice, PLANO };
 }

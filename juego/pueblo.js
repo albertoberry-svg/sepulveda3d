@@ -9,7 +9,7 @@ const RADIO = 110;   // metros a cada lado del circuito
 const LIBRE = 3.3;   // nada a menos de esto del eje de la calzada
 const TROZO = 80;    // lado de los trozos en que se funde la geometría, para no dibujar lo que no se ve
 
-export async function crearPueblo({ scene, ground, CIR, NC, casas: simples }) {
+export async function crearPueblo({ scene, ground, CIR, NC, casas: simples, fino = 28 }) {
   const json = async (u) => (await fetch(new URL(u, import.meta.url))).json();
   const [D, partes, todasFachadas] = await Promise.all([json('../data/tejados.json?v=6'), json('../data/parts.geojson'), json('../data/fachadas.json?v=13')]);
 // La Panadería (Bajada San Esteban, 2): un solo faldón desde el alero de la calle, en vez de las dos piezas del LiDAR,
@@ -58,13 +58,13 @@ function texturaTeja() {
   // distancia al eje del circuito (x este, y norte) y punto del eje más cercano
   const eje = []; for (let i = 0; i < NC; i++) eje.push([CIR[i * 2], -CIR[i * 2 + 1]]);
   const cerca = (x, y) => {
-    let d = 1e9, px = 0, py = 0;
+    let d = 1e9, px = 0, py = 0, u = 0, la = 1;
     for (let i = 0; i < NC; i++) {
       const a = eje[i], b = eje[(i + 1) % NC], ex = b[0] - a[0], ey = b[1] - a[1], l = ex * ex + ey * ey || 1;
       const t = Math.max(0, Math.min(1, ((x - a[0]) * ex + (y - a[1]) * ey) / l)), qx = a[0] + ex * t, qy = a[1] + ey * t, q = Math.hypot(x - qx, y - qy);
-      if (q < d) { d = q; px = qx; py = qy; }
+      if (q < d) { d = q; px = qx; py = qy; u = i + t; la = ex * (y - a[1]) - ey * (x - a[0]) > 0 ? 0 : 1; }
     }
-    return [d, px, py];
+    return [d, px, py, u, la]; // también en qué punto del recorrido y a qué lado
   };
   const alLado = (ll) => cerca(...aLocal(ll))[0] < RADIO;
   const suelo = (ll) => { const p = aLocal(ll); return ground(p[0], -p[1]); };
@@ -76,73 +76,6 @@ function texturaTeja() {
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, flatShading: true, map: teja });
   mat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', 'if (vMapUv.x > -500.0) diffuseColor.rgb *= texture2D(map, vMapUv).rgb * 1.45;'); };
   const col = new THREE.Color(), PIEDRA = ['#cfb894', '#c3a883', '#d8c4a2', '#bfa581'];
-
-  // ---- tejados y paredes
-  const pos = [], colores = [], uvs = [], vp = [], vc = [], vu = [];
-  D.casas.forEach((c, n) => {
-    if (!alLado([c.lo, c.la])) return;
-    const [dx, dy] = aLocal([c.lo, c.la]), z0 = suelo([c.lo, c.la]);
-    const punto = (x, y, z, u = -1000, v = 0) => { pos.push(x + dx, y + dy, z + z0); colores.push(col.r, col.g, col.b); uvs.push(u, v); };
-  for (let i = 0; i < c.t.length; i += 9) {
-    // el color del vuelo sale apagado: se sube la luz (x1,35) y la saturación (x1,25), sin cambiar el tono
-    const rgb = c.c.slice(i / 3, i / 3 + 3), g0 = (rgb[0] + rgb[1] + rgb[2]) / 3;
-    const [cr, cg, cb] = rgb.map((v) => Math.min(1, Math.max(0, (g0 + (v - g0) * 1.25) * 1.35 / 255)));
-    col.setRGB(cr, cg, cb, THREE.SRGBColorSpace);
-    // las canales bajan por la línea de máxima pendiente de cada faldón
-    const t = c.t.slice(i, i + 9), e = [t[3] - t[0], t[4] - t[1], t[5] - t[2]], f = [t[6] - t[0], t[7] - t[1], t[8] - t[2]];
-    let nx = e[1] * f[2] - e[2] * f[1], ny = e[2] * f[0] - e[0] * f[2], nz = e[0] * f[1] - e[1] * f[0];
-    const signo = nz < 0 ? -1 : 1, largo = Math.hypot(nx, ny, nz) || 1; nx *= signo / largo; ny *= signo / largo; nz *= signo / largo;
-    const h = Math.hypot(nx, ny), bx = h > 0.02 ? nx / h : 0, by = h > 0.02 ? ny / h : -1;
-    for (let k = 0; k < 9; k += 3) {
-      const x = t[k] + dx, y = t[k + 1] + dy;
-      if (nz < 0.35) punto(t[k], t[k + 1], t[k + 2]); // casi vertical: no es faldón
-      else punto(t[k], t[k + 1], t[k + 2], (x * -by + y * bx) / (4 * TEJA_ANCHO), (x * bx + y * by) / nz / (4 * TEJA_LARGO));
-    }
-  }
-  col.set(PIEDRA[n % PIEDRA.length]);
-  for (let i = 0; i < c.m.length; i += 6) {
-    const [ax, ay, az, bx, by, bz] = c.m.slice(i, i + 6), largo = Math.hypot(bx - ax, by - ay);
-    const pie = Math.min(-2.5, ground(ax + dx, -(ay + dy)) - z0 - 1, ground(bx + dx, -(by + dy)) - z0 - 1);
-    if (largo < 2.2) { punto(ax, ay, pie); punto(bx, by, pie); punto(bx, by, bz); punto(ax, ay, pie); punto(bx, by, bz); punto(ax, ay, az); continue; }
-    const nu = Math.max(1, Math.round(largo / 3.4)), P = [[ax, ay, pie, 0], [bx, by, pie, nu], [bx, by, bz, nu], [ax, ay, pie, 0], [bx, by, bz, nu], [ax, ay, az, 0]];
-    for (const [x, y, z, u] of P) { vp.push(x + dx, y + dy, z + z0); vc.push(col.r, col.g, col.b); vu.push(u, z / 3); }
-  }
-  });
-  const obra = new THREE.BufferGeometry();
-  obra.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); obra.setAttribute('color', new THREE.Float32BufferAttribute(colores, 3)); obra.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-  raiz.add(new THREE.Mesh(obra, mat));
-  const hueco = document.createElement('canvas'); hueco.width = hueco.height = 64;
-  { const g = hueco.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#efe9dc'; g.fillRect(20, 15, 24, 32); g.fillStyle = '#2c3a48'; g.fillRect(23, 18, 18, 27); g.fillStyle = '#6b4a30'; g.fillRect(31, 18, 2, 27); g.fillRect(23, 30, 18, 2); g.fillStyle = '#9d9486'; g.fillRect(18, 47, 28, 3); }
-  const tv = new THREE.CanvasTexture(hueco); tv.colorSpace = THREE.SRGBColorSpace; tv.wrapS = tv.wrapT = THREE.RepeatWrapping; tv.anisotropy = 4;
-  const vg = new THREE.BufferGeometry();
-  vg.setAttribute('position', new THREE.Float32BufferAttribute(vp, 3)); vg.setAttribute('color', new THREE.Float32BufferAttribute(vc, 3)); vg.setAttribute('uv', new THREE.Float32BufferAttribute(vu, 2));
-  raiz.add(new THREE.Mesh(vg, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, map: tv })));
-
-  // ---- fachadas pintadas
-  const { crearFachadas } = await import('../fachadas.js?v=30');
-  const fachadas = todasFachadas.filter((f) => alLado(f.A));
-  const muros = new Map(fachadas.map((f) => [f.rc, []])), conTejado = new Set(D.casas.map((c) => c.id));
-  for (const c of D.casas) {
-    const lista = muros.get(c.id.split('|')[0]); if (!lista) continue;
-    const o = aLocal([c.lo, c.la]);
-    for (let i = 0; i < c.m.length; i += 6) lista.push({ a: [c.m[i] + o[0], c.m[i + 1] + o[1]], b: [c.m[i + 3] + o[0], c.m[i + 4] + o[1]], za: c.m[i + 2], zb: c.m[i + 5], ref: [c.lo, c.la] });
-  }
-  for (const p of partes.features) {
-    const q = p.properties, lista = muros.get(q.rc); if (!lista || conTejado.has(q.rc + '|' + q.pid)) continue;
-    const g = p.geometry.coordinates[0], ref = [g.reduce((t, v) => t + v[0], 0) / g.length, g.reduce((t, v) => t + v[1], 0) / g.length];
-    for (let i = 1; i < g.length; i++) lista.push({ a: aLocal(g[i - 1]), b: aLocal(g[i]), za: q.hp, zb: q.hp, ref });
-  }
-  const plaza = crearFachadas(THREE, fachadas, aLocal, () => {}, muros);
-  plaza.asentar(suelo);
-  raiz.add(plaza.grupo);
-
-  // ---- casas modeladas a mano
-  const { crearIglesia } = await import('../iglesia.js?v=4'); crearIglesia(raiz, aLocal, map, teja.clone());
-  const { crearBart } = await import('../bart.js?v=4'); crearBart(raiz, aLocal, map, teja.clone());
-  const { crearManzana } = await import('../manzana.js?v=15'); crearManzana(raiz, aLocal, map, teja.clone());
-  const { crearPena } = await import('../pena.js?v=3'); crearPena(raiz, aLocal, map, teja.clone());
-
-  const stats = fundir(raiz, scene, cerca);
 
   // ---- qué cajas sencillas del juego sobran: las que caen dentro de una casa que ya está dibujada
   const hechas = new Set(D.casas.filter((c) => alLado([c.lo, c.la])).map((c) => c.id));
@@ -156,36 +89,96 @@ function texturaTeja() {
     for (let i = 1; !si && i < b.length; i += 2) { const px = b[i] + (x - b[i]) * 0.3, py = -b[i + 1] + (y + b[i + 1]) * 0.3; si = huellas.some((g) => dentro(px, py, g)); }
     if (si) sustituidos.add(bi);
   });
+  // las cajas del borde del circuito que nadie más dibuja (sin dato del LiDAR) pasan a casas con cubierta a dos aguas sobre su planta real
+  const sueltas = []; simples.forEach((b, bi) => {
+    if (sustituidos.has(bi)) return; const P = []; for (let i = 1; i < b.length; i += 2) P.push([b[i], -b[i + 1]]); if (P.length > 1 && Math.hypot(P[0][0] - P.at(-1)[0], P[0][1] - P.at(-1)[1]) < 0.05) P.pop(); if (P.length < 3) return;
+    const cx = P.reduce((t, p) => t + p[0], 0) / P.length, cy = P.reduce((t, p) => t + p[1], 0) / P.length; if (cerca(cx, cy)[0] > RADIO) return;
+    let hi = -1e9, L = 0, ax = 1, ay = 0; P.forEach((p, i) => { hi = Math.max(hi, ground(p[0], -p[1])); const q = P[(i + 1) % P.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l > L) { L = l; ax = (q[0] - p[0]) / l; ay = (q[1] - p[1]) / l; } });
+    let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9; for (const p of P) { const a = p[0] * ax + p[1] * ay, q = -p[0] * ay + p[1] * ax; a0 = Math.min(a0, a); a1 = Math.max(a1, a); b0 = Math.min(b0, q); b1 = Math.max(b1, q); } if (a1 - a0 < b1 - b0) { [ax, ay] = [-ay, ax]; [b0, b1] = [-a1, -a0]; }
+    const m = (b0 + b1) / 2, semi = (b1 - b0) / 2, inc = Math.min(0.34, 3.2 / semi), z0 = ground(cx, -cy), lado = (p) => -p[0] * ay + p[1] * ax - m, sube = (p) => [p[0] - cx, p[1] - cy, hi + b[0] - z0 + (semi - Math.abs(lado(p))) * inc], t = [], mu = [];
+    for (const k of [1, -1]) { const Q = []; P.forEach((p, i) => { const q = P[(i + 1) % P.length], u = lado(p) * k, v = lado(q) * k; if (u >= 0) Q.push(p); if (u * v < 0) { const f = u / (u - v); Q.push([p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f]); } }); if (Q.length < 3) continue; const v2 = Q.map((q) => new THREE.Vector2(...q)); for (const f of THREE.ShapeUtils.triangulateShape(v2, [])) t.push(...f.flatMap((n) => sube(Q[n]))); }
+    P.forEach((p, i) => { const q = P[(i + 1) % P.length], u = lado(p), v = lado(q), pts = [p]; if (u * v < 0) { const f = u / (u - v); pts.push([p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f]); } pts.push(q); for (let n = 1; n < pts.length; n++) mu.push(...sube(pts[n - 1]), ...sube(pts[n])); });
+    const rc = partes.features.find((f) => dentro(cx, cy, f.geometry.coordinates[0].map(aLocal)))?.properties.rc || 'suelta' + bi; sueltas.push({ id: rc + '|s' + bi, lo: LON0 + cx / KX, la: LAT0 + cy / KZ, t, m: mu, c: Array(t.length / 3).fill(108) }); sustituidos.add(bi);
+  }); console.log('cajas hechas casa', sueltas.length);
+
+  // ---- tejados y paredes: casas.js levanta aleros, huecos y remates sobre las cubiertas del LiDAR
+  const conLidar = new Set(D.casas.map((c) => c.id.split('|')[0])), soloCaja = new Set(sueltas.map((c) => c.id.split('|')[0]).filter((q) => !conLidar.has(q))), vale = (f) => alLado(f.A) && !soloCaja.has(f.rc); // sin LiDAR, la fachada dibujada queda enterrada en la pared: esas llevan huecos propios
+  const { crearCasas } = await import('./casas.js?v=3');
+  const lista = [...D.casas.filter((c) => alLado([c.lo, c.la])), ...sueltas], obra = crearCasas({ casas: lista, suelo, ground, cerca, fachadas: todasFachadas.filter(vale), partes: partes.features, aLocal, fino });
+  obra.grupo.userData.fino = true; Object.assign(raiz.userData, { templa: obra.templa, trama: obra.trama }); raiz.add(obra.grupo); console.log('casas del trazado', JSON.stringify(obra.cifras));
+
+  // ---- fachadas pintadas
+  const { crearFachadas } = await import('../fachadas.js?v=30');
+  const fachadas = todasFachadas.filter(vale);
+  const muros = new Map(fachadas.map((f) => [f.rc, []])), conTejado = new Set(D.casas.map((c) => c.id));
+  for (const c of sueltas) { const q = muros.get(c.id.split('|')[0]), o = aLocal([c.lo, c.la]); if (q) for (let i = 0; i < c.m.length; i += 6) q.push({ a: [c.m[i] + o[0], c.m[i + 1] + o[1]], b: [c.m[i + 3] + o[0], c.m[i + 4] + o[1]], za: c.m[i + 2] - 0.34, zb: c.m[i + 5] - 0.34, ref: [c.lo, c.la] }); }
+  for (const c of D.casas) {
+    const lista = muros.get(c.id.split('|')[0]); if (!lista) continue;
+    const o = aLocal([c.lo, c.la]);
+    for (let i = 0; i < c.m.length; i += 6) lista.push({ a: [c.m[i] + o[0], c.m[i + 1] + o[1]], b: [c.m[i + 3] + o[0], c.m[i + 4] + o[1]], za: c.m[i + 2] - 0.34, zb: c.m[i + 5] - 0.34, ref: [c.lo, c.la] }); // la fachada acaba bajo el alero
+  }
+  for (const p of partes.features) {
+    const q = p.properties, lista = muros.get(q.rc); if (!lista || conTejado.has(q.rc + '|' + q.pid)) continue;
+    const g = p.geometry.coordinates[0], ref = [g.reduce((t, v) => t + v[0], 0) / g.length, g.reduce((t, v) => t + v[1], 0) / g.length];
+    for (let i = 1; i < g.length; i++) lista.push({ a: aLocal(g[i - 1]), b: aLocal(g[i]), za: q.hp, zb: q.hp, ref });
+  }
+  const plaza = crearFachadas(THREE, fachadas, aLocal, () => {}, muros);
+  plaza.asentar(suelo);
+  plaza.grupo.userData.fino = true; raiz.add(plaza.grupo);
+
+  // ---- casas modeladas a mano
+  const { crearIglesia } = await import('../iglesia.js?v=4'); crearIglesia(raiz, aLocal, map, teja.clone());
+  const { crearBart } = await import('../bart.js?v=4'); crearBart(raiz, aLocal, map, teja.clone());
+  const { crearManzana } = await import('../manzana.js?v=15'); crearManzana(raiz, aLocal, map, teja.clone());
+  const { crearPena } = await import('../pena.js?v=3'); crearPena(raiz, aLocal, map, teja.clone());
+
+  const stats = fundir(raiz, scene, cerca, NC, eje);
+
   const { objetos, ...cifras } = stats;
   return { sustituidos, objetos, stats: cifras };
 }
 
 // Junta todo en pocas mallas (una por material y trozo) y aparta de la calzada lo que se meta en ella
-function fundir(raiz, scene, cerca) {
+function fundir(raiz, scene, cerca, NC, eje) {
   raiz.rotation.x = -Math.PI / 2; // (x este, y norte, z arriba) -> (x, altura, sur)
   raiz.updateMatrixWorld(true);
-  const lotes = new Map(), v = new THREE.Vector3(), memo = new Map();
+  const lotes = new Map(), v = new THREE.Vector3(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), memo = new Map();
   let movidos = 0, triangulos = 0; const objetos = [];
-  const clave = (m) => [m.type, m.color?.getHex(), m.map?.uuid, m.side, m.transparent, m.opacity, m.alphaTest, m.vertexColors, m.flatShading, m.emissive?.getHex(), m.onBeforeCompile.toString().length].join('|');
+  const clave = (m) => [m.name, m.type, m.color?.getHex(), m.map?.uuid, m.side, m.transparent, m.opacity, m.alphaTest, m.vertexColors, m.flatShading, m.emissive?.getHex(), m.onBeforeCompile.toString().length].join('|');
   // los colores lisos van todos con un mismo material (el color, en los vértices): muchas menos llamadas de dibujo
   const liso = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, flatShading: true });
-  const esLiso = (m) => m.isMeshLambertMaterial && !m.map && !m.transparent && !m.alphaTest && !m.vertexColors && !m.emissive.getHex();
+  const lisoF = liso.clone(); lisoF.flatShading = false; lisoF.name = 'casa-liso'; // carpintería, piedra labrada y hierro de casas y fachadas: sin foto de piedra encima
+  const muroF = {}, esLiso = (m) => m.isMeshLambertMaterial && !m.map && !m.transparent && !m.alphaTest && !m.vertexColors && !m.emissive.getHex();
+  // Lo que se mete en la calzada se aparta en bloque: primero se mide cuánto invade cada tramo y lado; luego la fachada entera, con sus
+  // balcones y puertas, se corre esa distancia (y menos cuanto más atrás). Vértice a vértice se aplastaban contra la pared.
+  const FONDO = 9, SUB = 4, NB = NC * SUB, cel = new Map(), lejos = (x, y) => { const a = Math.floor(x / 6), b = Math.floor(y / 6), k = a + ',' + b; let v = cel.get(k); if (v === undefined) cel.set(k, (v = cerca(a * 6 + 3, b * 6 + 3)[0] > LIBRE + FONDO + 4.4)); return v; };
+  const dato = (x, z) => { const k = Math.round(x * 10) + ',' + Math.round(z * 10); let c = memo.get(k); if (!c) memo.set(k, (c = lejos(x, -z) ? [99, 0, 0, 0, 0] : cerca(x, -z))); return c; };
+  let inv = [new Float32Array(NB), new Float32Array(NB)]; const mide = (x, z) => { const [d, , , u, la] = dato(x, z); if (d < LIBRE) { const b = Math.floor(u * SUB) % NB; inv[la][b] = Math.max(inv[la][b], LIBRE - d); } };
+  raiz.traverse((o) => {
+    if (!o.isMesh || !o.visible || Array.isArray(o.material) || /^casa-(liso|teja)/.test(o.material.name) || (o.parent?.userData.fino && !/^(casa|muro)-/.test(o.material.name))) return; // aleros, rejas y balcones sí pueden volar
+    const g = o.geometry, P = g.attributes.position, X = g.index, n = X ? X.count : P.count, t = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+    for (let i = 0; i < n; i += 3) { t.forEach((q, k) => q.fromBufferAttribute(P, X ? X.getX(i + k) : i + k).applyMatrix4(o.matrixWorld)); if (Math.min(...t.map((q) => dato(q.x, q.z)[0])) > LIBRE + 12) continue; for (let k = 0; k < 3; k++) { const a = t[k], b = t[(k + 1) % 3], m = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 1.2)); for (let q = 0; q < m; q++) mide(a.x + (b.x - a.x) * q / m, a.z + (b.z - a.z) * q / m); } }
+  });
+  let largo = 0; eje.forEach((p, i) => { const q = eje[(i + 1) % NC]; largo += Math.hypot(q[0] - p[0], q[1] - p[1]); }); const ven = Math.ceil(6 / (largo / NB));
+  inv = inv.map((A) => { const M = A.map((_, i) => { let m = 0; for (let k = -ven; k <= ven; k++) m = Math.max(m, A[(i + k + NB) % NB]); return m; }); return M.map((_, i) => { let t = 0; for (let k = -ven; k <= ven; k++) t += M[(i + k + NB) % NB]; return t / (2 * ven + 1); }); });
   const aparta = (p) => {
-    const k = Math.round(p.x * 10) + ',' + Math.round(p.z * 10);
-    let c = memo.get(k); if (!c) memo.set(k, (c = cerca(p.x, -p.z)));
-    const [d, qx, qy] = c; // a cualquier altura: así las paredes siguen a plomo
-    if (d >= LIBRE || d < 0.01) return;
-    p.x = qx + (p.x - qx) * LIBRE / d; p.z = -qy + (p.z + qy) * LIBRE / d; movidos++;
+    const cu = dato(p.x, p.z); if (cu[0] > LIBRE + FONDO + 0.2) return; let d = 1e9, qx = 0, qy = 0, u = 0; const la = cu[4], X = p.x, Y = -p.z, n0 = Math.floor(cu[3] - 1e-6); // el tramo sale de la tabla; la distancia se afina aquí, que una reja no admite saltos de centímetros
+    for (let n = n0 - 1; n <= n0 + 1; n++) { const i = (n + NC) % NC, a = eje[i], b = eje[(i + 1) % NC], ex = b[0] - a[0], ey = b[1] - a[1], t = Math.max(0, Math.min(1, ((X - a[0]) * ex + (Y - a[1]) * ey) / (ex * ex + ey * ey || 1))), x = a[0] + ex * t, y = a[1] + ey * t, q = Math.hypot(X - x, Y - y); if (q < d) { d = q; qx = x; qy = y; u = i + t; } }
+    if (d > LIBRE + FONDO || d < 0.05) return; const f = u * SUB, a = Math.floor(f), I = inv[la][a % NB] * (1 - f + a) + inv[la][(a + 1) % NB] * (f - a); if (I < 0.01) return;
+    const e = Math.max(0, Math.min(1, (d - LIBRE - 1.5) / (FONDO - 1.5))), k = I * (1 - e) / d; p.x += (p.x - qx) * k; p.z += (p.z + qy) * k; movidos++;
   };
   raiz.traverse((o) => {
     if (!o.isMesh || !o.visible || Array.isArray(o.material)) return;
-    const src = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, P = src.attributes.position, U = src.attributes.uv, C = src.attributes.color, plano = esLiso(o.material), tono = o.material.color, material = plano ? liso : o.material, mk = plano ? 'liso' : clave(o.material);
+    const src = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, P = src.attributes.position, U = src.attributes.uv, C = src.attributes.color, plano = esLiso(o.material), tono = o.material.color, fin = o.parent?.userData.fino, mu = fin && /^muro-(\w+)(#[0-9a-f]{6})$/i.exec(o.material.name), nm = mu ? 'casa-' + (/siller|mampost/.test(mu[1]) ? 'piedra' : 'revoco') : '', cm = mu && new THREE.Color(raiz.userData.templa(mu[2])), suel = fin && !plano && !o.material.map && o.material.vertexColors && !/^casa-/.test(o.material.name), material = suel ? lisoF : mu ? muroF[nm] || (muroF[nm] = raiz.userData.trama(lisoF.clone(), nm.slice(5))) : plano ? (fin ? lisoF : liso) : o.material, mk = suel ? 'casa-liso' : mu ? nm : plano ? (fin ? 'casa-liso' : 'liso') : /^casa-/.test(o.material.name) ? o.material.name : clave(o.material);
     for (let i = 0; i < P.count; i += 3) {
       const tri = [0, 1, 2].map((k) => v.fromBufferAttribute(P, i + k).applyMatrix4(o.matrixWorld).clone());
-      const k = mk + '#' + Math.floor(tri[0].x / TROZO) + ',' + Math.floor(tri[0].z / TROZO);
-      let l = lotes.get(k); if (!l) lotes.set(k, (l = { m: material, p: [], u: [], c: [] }));
+      // tiras de menos de 7 cm (cantos de marcos, junquillos, barrotes): van aparte para no dibujarlas de lejos, donde no llegan a un punto de pantalla
+      const e1 = v1.subVectors(tri[1], tri[0]), e2 = v2.subVectors(tri[2], tri[0]), lm = Math.max(e1.length(), e2.length(), tri[1].distanceTo(tri[2])), fina = mk === 'casa-liso', mini = !fina || e1.cross(e2).length() / (lm || 1) >= 0.07 ? 0 : lm < 0.15 ? 40 : 85, tz = fina ? TROZO / 2 : TROZO; // mini: metros hasta los que se dibuja (0: siempre)
+      const k = mk + (mini ? '#' + mini + '#' : '#') + Math.floor(tri[0].x / tz) + ',' + Math.floor(tri[0].z / tz);
+      let l = lotes.get(k); if (!l) lotes.set(k, (l = { m: material, p: [], u: [], c: [], mini }));
       tri.forEach((p, j) => {
         aparta(p); l.p.push(p.x, p.y, p.z);
+        if (mu) { l.u.push(4, U.getY(i + j) * 4 - 2); l.c.push(cm.r, cm.g, cm.b); return; }
         l.u.push(U ? U.getX(i + j) : 0, U ? U.getY(i + j) : 0);
         if (plano) l.c.push(tono.r, tono.g, tono.b);
         else if (o.material.vertexColors) l.c.push(C ? C.getX(i + j) : 1, C ? C.getY(i + j) : 1, C ? C.getZ(i + j) : 1);
@@ -198,7 +191,7 @@ function fundir(raiz, scene, cerca) {
     g.setAttribute('position', new THREE.Float32BufferAttribute(l.p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(l.u, 2));
     if (l.c.length) g.setAttribute('color', new THREE.Float32BufferAttribute(l.c, 3));
     g.computeVertexNormals();
-    const m = new THREE.Mesh(g, l.m); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; scene.add(m); objetos.push(m);
+    const m = new THREE.Mesh(g, l.m); m.castShadow = !l.mini; m.receiveShadow = true; m.matrixAutoUpdate = false; scene.add(m); objetos.push(m); if (l.mini) { g.computeBoundingSphere(); m.userData.mini = g.boundingSphere; m.userData.hasta = l.mini; }
   }
   return { mallas: lotes.size, triangulos, movidos, objetos };
 }
