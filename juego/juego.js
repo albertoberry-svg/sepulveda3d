@@ -389,7 +389,7 @@ const POST = CINE ? CI.crearPost(renderer, Q) : null;
 // ---------------------------------------------------------------- estado de carrera
 const st = { x: 0, z: 0, th: 0, vx: 0, vz: 0, steer: 0, pitchUp: new THREE.Vector3(0, 1, 0), phase: 'load', t0: 0, time: 0, prog: 0, idx: 0, lap: 1, laps: [], wrong: 0, count: 0, camInit: false };
 const dicho = new Set(), RK = CINE ? '_cine' : '', clas = () => ({ utilitario: '_rally2', sierra: '_grupoa', yaris: SIMS.yaris && SIMS.yaris.modo() === 'GRAVEL' ? '_rally1t' : '_rally1', raid: SIMS.raid && (SIMS.raid.modo() === 'DUNAS' ? '_dakard' : '_dakar') + (SIMS.raid.cfg.superficiePrueba ? '_' + SIMS.raid.cfg.superficiePrueba : ''), mini: { TARMAC: '_monte', GRAVEL: '_montet', SNOW_ICE_STUDS: '_monten' }[SIMS.mini && SIMS.mini.modo()] }[CINE ? CFG.id : ''] || RK); // la física nueva lleva su propia clasificación
-const keys = {}, touch = { l: false, r: false, g: false, b: false };
+const keys = {}, touch = { g: false, b: false, x: 0 }; // x: joystick de dirección, de -1 (izquierda) a 1 (derecha)
 function gearInfo(sp, vf, thr) {
   if (CINE) return { gear: vf < -0.5 ? 'R' : sp < 0.6 && !thr ? 'N' : String(FIS.marcha), rpm: Math.min(1, FIS.rpm) };
   const seg = CFG.vmax / 5, g = Math.min(4, Math.floor(sp / seg)), fr = Math.max(0, Math.min(1, (sp - g * seg) / seg)), rpm = g === 0 ? 0.2 + 0.8 * fr : 0.45 + 0.55 * fr;
@@ -491,7 +491,7 @@ function sueloCoche() { // sobre la carretera, las pendientes se miden solo con 
 function step(dt) {
   const f = [Math.cos(st.th), Math.sin(st.th)];
   let thr = (keys.ArrowUp || keys.w || touch.g) ? 1 : 0, brk = (keys.ArrowDown || keys.s || touch.b) ? 1 : 0;
-  const str = (((keys.ArrowRight || keys.d || touch.r) ? 1 : 0) - ((keys.ArrowLeft || keys.a || touch.l) ? 1 : 0)) * (st.fly ? 0.25 : 1);
+  const str = Math.max(-1, Math.min(1, ((keys.ArrowRight || keys.d) ? 1 : 0) - ((keys.ArrowLeft || keys.a) ? 1 : 0) + touch.x)) * (st.fly ? 0.25 : 1);
   if (st.phase !== 'race' || st.fly) { thr = brk = 0; }
   st.steer += (str - st.steer) * Math.min(1, 7 * dt);
   const road = onRoad(st.x, st.z), vf = st.vx * f[0] + st.vz * f[1];
@@ -822,7 +822,16 @@ addEventListener('keydown', (ev) => {
 addEventListener('keyup', (ev) => { keys[norm(ev.key)] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 if ('ontouchstart' in window || matchMedia('(pointer:coarse)').matches) document.body.classList.add('touch');
-[['tl2', 'l'], ['tr2', 'r'], ['tg', 'g'], ['tbk', 'b']].forEach(([id, k]) => { const el = $(id); el.addEventListener('pointerdown', (ev) => { touch[k] = true; el.setPointerCapture(ev.pointerId); }); ['pointerup', 'pointercancel'].forEach((t) => el.addEventListener(t, () => { touch[k] = false; })); });
+[['tg', 'g'], ['tbk', 'b']].forEach(([id, k]) => { const el = $(id); el.addEventListener('pointerdown', (ev) => { touch[k] = true; el.setPointerCapture(ev.pointerId); }); ['pointerup', 'pointercancel'].forEach((t) => el.addEventListener(t, () => { touch[k] = false; })); });
+{ // joystick de dirección: el giro es proporcional a lo que se desplaza el dedo; zona muerta en el centro y suave al principio
+  const z = $('joy'), base = $('joyb'), pomo = $('joyp'); let id = null;
+  const pon = (dx, dy, R) => { const l = Math.hypot(dx, dy), k = l > R ? R / l : 1; pomo.style.transform = `translate(${(dx * k).toFixed(1)}px,${(dy * k).toFixed(1)}px)`; };
+  const mueve = (e) => { const r = base.getBoundingClientRect(), R = r.width * 0.34, dx = e.clientX - r.left - r.width / 2, dy = e.clientY - r.top - r.height / 2, a = Math.max(0, Math.min(1, (Math.abs(dx) / R - 0.1) / 0.9)); touch.x = Math.sign(dx) * a ** 1.35; pon(dx, dy, R); };
+  const suelta = (e) => { if (e && e.pointerId !== id) return; id = null; touch.x = 0; z.classList.remove('on'); pomo.style.transform = ''; };
+  z.addEventListener('pointerdown', (e) => { if (id !== null) return; id = e.pointerId; z.setPointerCapture(id); z.classList.add('on'); mueve(e); });
+  z.addEventListener('pointermove', (e) => { if (e.pointerId === id) mueve(e); });
+  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) z.addEventListener(t, suelta);
+  addEventListener('blur', () => suelta()); }
 $('rescue').addEventListener('click', vuelve); $('tcam').addEventListener('click', () => { if (CINE && st.phase !== 'ready' && st.phase !== 'load') cambiaCamara(); }); // en el móvil no hay tecla C
 $('msg').addEventListener('click', () => { if (st.phase === 'done') { cd0 = 0; reset(); } });
 function salir() { if (parent !== window) parent.postMessage({ juego: 'cerrar' }, '*'); else location.replace('../index.html'); } // sin ventana del mapa alrededor (móvil o enlace directo) va siempre a la página del mapa
