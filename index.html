@@ -318,7 +318,7 @@ addEventListener('error',function(e){if(/tejados|manzana|fachadas/.test(e.filena
 (function(){
 var w=document.getElementById('gamewrap'),f=document.getElementById('gameframe'),last=null;
 function cerrar(){w.hidden=true;f.removeAttribute('src')}
-function abrir(){var u='juego/index.html?v=197';if(matchMedia('(pointer: coarse)').matches&&Math.min(screen.width,screen.height)<1100){location.replace(u+'&mapa');return}f.src=u;w.hidden=false;f.addEventListener('load',function(){try{f.contentWindow.focus()}catch(x){}},{once:true})}
+function abrir(){var u='juego/index.html?v=198';if(matchMedia('(pointer: coarse)').matches&&Math.min(screen.width,screen.height)<1100){location.replace(u+'&mapa');return}f.src=u;w.hidden=false;f.addEventListener('load',function(){try{f.contentWindow.focus()}catch(x){}},{once:true})}
 addEventListener('message',function(ev){if(ev.source===f.contentWindow&&ev.data&&ev.data.juego==='cerrar')cerrar()});
 // --- meta 3D: arco con banderín de cuadros, coche parado debajo y público alrededor (prismas extruidos sobre la carretera)
 var LON=-3.753080,LAT=41.294641,TX=-0.99908,TY=-0.04282,KX=111320*Math.cos(LAT*Math.PI/180),KY=110574;
