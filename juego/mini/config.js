@@ -3,7 +3,12 @@
 // Unidades: metros, kilos, segundos, Newton. Ángulos en grados.
 export const CONFIG = {
   surfaceMode: 'TARMAC',          // neumático: 'TARMAC' | 'GRAVEL' | 'SNOW_ICE_STUDS' (clavos). También con la tecla G en la ficha del coche
-  superficiePrueba: '',           // '' = la del tramo. 'nieve' o 'hielo' fuerza ese suelo en todo el recorrido, solo para probar la física
+  superficiePrueba: '',           // '' = la del tramo; 'arena', 'duna' o 'pedregal' cubren toda la carretera (botón del terreno, tecla T). 'nieve' o 'hielo' solo cambian el agarre, para probar la física
+  terrenos: { // goma: neumático que se monta solo al elegirlo · dif: 1 fácil … 4 muy difícil con cada neumático
+    arena:    { goma: 'GRAVEL', dif: { TARMAC: 4, GRAVEL: 3, SNOW_ICE_STUDS: 3 }, nota: 'Pesa poco y casi no se hunde, pero le falta motor.', truco: 'No pierdas velocidad: cuesta mucho recuperarla.' },
+    duna:     { goma: 'GRAVEL', dif: { TARMAC: 4, GRAVEL: 3, SNOW_ICE_STUDS: 4 }, nota: 'Rueda pequeña en arena honda, con montones que hacen saltar.', truco: 'Toma carrerilla antes de los montones y llega recto.' },
+    pedregal: { goma: 'GRAVEL', dif: { TARMAC: 3, GRAVEL: 2, SNOW_ICE_STUDS: 2 }, nota: 'Bota sobre la piedra y el morro se abre.', truco: 'Gas y freno a la vez en la curva para que gire la zaga.' },
+  },
   modos: { // goma estrecha de época. El coche pesa tan poco que en mojado, barro y nieve conserva mucho más agarre que los demás
     TARMAC: {
       nombre: 'ASFALTO', altura: 0,
@@ -14,6 +19,9 @@ export const CONFIG = {
         barro:   { muX: 0.52, muY: 0.49, picoX: 0.36, picoY: 19, C: 1.10, rodadura: 0.066 },
         nieve:   { muX: 0.34, muY: 0.32, picoX: 0.30, picoY: 15, C: 1.12, rodadura: 0.030 },
         hielo:   { muX: 0.15, muY: 0.14, picoX: 0.12, picoY: 6, C: 1.25, rodadura: 0.004 },
+        pedregal: { muX: 0.74, muY: 0.70, picoX: 0.26, picoY: 15, C: 1.16, rodadura: 0.036 },
+        arena:    { muX: 0.60, muY: 0.55, picoX: 0.40, picoY: 19, C: 1.08, rodadura: 0.070, hunde: 0.9, flota: 9, cava: 0.10 },
+        duna:     { muX: 0.55, muY: 0.50, picoX: 0.46, picoY: 22, C: 1.05, rodadura: 0.085, hunde: 1.0, flota: 10, cava: 0.12 },
       },
     },
     GRAVEL: {
@@ -25,6 +33,9 @@ export const CONFIG = {
         barro:   { muX: 0.68, muY: 0.65, picoX: 0.34, picoY: 18, C: 1.10, rodadura: 0.056 },
         nieve:   { muX: 0.46, muY: 0.43, picoX: 0.30, picoY: 16, C: 1.10, rodadura: 0.028 },
         hielo:   { muX: 0.18, muY: 0.17, picoX: 0.14, picoY: 7, C: 1.22, rodadura: 0.004 },
+        pedregal: { muX: 0.90, muY: 0.85, picoX: 0.25, picoY: 14.5, C: 1.15, rodadura: 0.030 },
+        arena:    { muX: 0.80, muY: 0.72, picoX: 0.40, picoY: 18, C: 1.08, rodadura: 0.050, hunde: 0.6, flota: 8, cava: 0.06 },
+        duna:     { muX: 0.75, muY: 0.66, picoX: 0.46, picoY: 21, C: 1.05, rodadura: 0.062, hunde: 0.7, flota: 9, cava: 0.08 },
       },
     },
     SNOW_ICE_STUDS: {
@@ -36,6 +47,9 @@ export const CONFIG = {
         barro:   { muX: 0.76, muY: 0.72, picoX: 0.30, picoY: 17, C: 1.08, rodadura: 0.054 },
         nieve:   { muX: 0.70, muY: 0.66, picoX: 0.24, picoY: 14, C: 1.10, rodadura: 0.026 },
         hielo:   { muX: 0.52, muY: 0.48, picoX: 0.16, picoY: 9, C: 1.16, rodadura: 0.008 },
+        pedregal: { muX: 0.84, muY: 0.79, picoX: 0.24, picoY: 14, C: 1.13, rodadura: 0.032 },
+        arena:    { muX: 0.74, muY: 0.67, picoX: 0.38, picoY: 18, C: 1.07, rodadura: 0.056, hunde: 0.7, flota: 8, cava: 0.07 },
+        duna:     { muX: 0.69, muY: 0.61, picoX: 0.44, picoY: 21, C: 1.05, rodadura: 0.068, hunde: 0.8, flota: 9, cava: 0.09 },
       },
     },
   },

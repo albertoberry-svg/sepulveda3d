@@ -1,19 +1,20 @@
 // Chasis del Mini: tracción delantera con autoblocante mecánico, frenos sin servo ni ABS y frenada con el pie izquierdo.
 // Motor (motor.js), suspensión Hydrolastic (suspension.js), pie izquierdo (frenada.js), neumático compartido (rally2/ruedas.js), valores (config.js).
-import { CONFIG } from './config.js?v=12';
-import { crearMotor } from './motor.js?v=7';
+import { CONFIG } from './config.js?v=15';
+import { crearMotor } from './motor.js?v=8';
 import { crearFrenada } from './frenada.js?v=1';
 import { montaSuspension } from './suspension.js?v=1';
 import { crearRuedas } from '../rally2/ruedas.js?v=3';
-import { pisaFirme } from '../firme.js?v=4';
+import { crearSuelo } from '../raid/superficie.js?v=1';
+import { pisaFirme } from '../firme.js?v=6';
 import { crearFrenoMano } from '../frenomano.js?v=1';
-const lim = (x, a, b) => Math.max(a, Math.min(b, x)), RAD = Math.PI / 180, NOMBRE = { asfalto: 'asfalto seco', humedo: 'asfalto húmedo', tierra: 'tierra / grava', barro: 'barro', nieve: 'nieve', hielo: 'hielo' };
+const lim = (x, a, b) => Math.max(a, Math.min(b, x)), RAD = Math.PI / 180, NOMBRE = { asfalto: 'asfalto seco', humedo: 'asfalto húmedo', tierra: 'tierra / grava', barro: 'barro', nieve: 'nieve', hielo: 'hielo', arena: 'arena blanda', duna: 'dunas', pedregal: 'pedregal' };
 export function crearMini(f) { // f: el estado que lee el resto del juego (marcha, rpm, turbo, derrape…)
-  const C = CONFIG, g = C.chasis, M = crearMotor(C), P = crearFrenada(C), W = montaSuspension(C, crearRuedas(C)), X = { cfg: C, motor: M, ruedas: W, pie: P, gas: 0, freno: 0, mano: false, superficie: 'asfalto seco', reparto: [62, 38], ge: 9.81, derrape: 0, sobreviraje: 0, nombre: 'MINI COOPER S 1275 · 1967' }, mez = {};
+  const C = CONFIG, g = C.chasis, S = crearSuelo(C), M = crearMotor(C), P = crearFrenada(C), W = montaSuspension(C, crearRuedas(C)), X = { cfg: C, motor: M, ruedas: W, pie: P, gas: 0, freno: 0, mano: false, superficie: 'asfalto seco', reparto: [62, 38], ge: 9.81, derrape: 0, sobreviraje: 0, nombre: 'MINI COOPER S 1275 · 1967' }, mez = {};
   let vy0 = null, gef = 9.81, atras = false;
   X.modos = Object.keys(C.modos); X.modo = (m) => { if (m && C.modos[m]) C.surfaceMode = m; return C.surfaceMode; }; Object.defineProperty(X, 'ajuste', { get: () => C.modos[C.surfaceMode] });
   const HM = X.palanca = crearFrenoMano(C.frenos.palanca);
-  X.reinicia = () => { HM.reinicia(); M.reinicia(); W.reinicia(); P.reinicia(); vy0 = null; gef = 9.81; atras = false; X.gas = X.freno = X.derrape = X.sobreviraje = 0; };
+  X.reinicia = () => { HM.reinicia(); S.reinicia(); M.reinicia(); W.reinicia(); P.reinicia(); vy0 = null; gef = 9.81; atras = false; X.gas = X.freno = X.derrape = X.sobreviraje = 0; };
   X.pon = (v) => { const w = v / C.neumaticos.radio, R = C.transmision.relaciones, G = C.transmision.grupo * 9.55; W.forEach((q) => { q.w = w; }); let n = 0; while (n < R.length - 1 && w * R[n] * G > 6500) n++; M.marcha = n + 1; M.rpm = Math.max(C.motor.ralenti, w * R[n] * G); };
   X.aire = (dt, gas) => { const n = Math.max(1, Math.ceil(dt / 0.002)), h = dt / n; for (let i = 0; i < n; i++) W.suspension(h, 0, 0, 0.4); M.gas = gas; M.rpm = lim(M.rpm + ((gas ? C.motor.corte : 2300) - M.rpm) * Math.min(1, dt * (gas ? 9 : 2.5)), C.motor.ralenti, C.motor.corte); vy0 = null; gef = 9.81; f.rpm = M.rpm / C.motor.corte; f.turbo = 0; };
   X.salida = (dt, gas) => { M.rpm += ((gas ? C.motor.embragueSalida * (0.96 + Math.random() * 0.08) : C.motor.ralenti) - M.rpm) * Math.min(1, dt * 11); M.gas = gas; f.rpm = M.rpm / C.motor.corte; f.turbo = 0; };
@@ -38,7 +39,7 @@ export function crearMini(f) { // f: el estado que lee el resto del juego (march
         W.neumatico(w, h, wx, wy, e ? 0 : Tm / 2 * HM.tira, B, e ? C.neumaticos.inercia : Im, sup, 1); const fx = w.Fx * cd - w.Fy * sd, fy = w.Fx * sd + w.Fy * cd; const ag = w.eje ? HM.detras : 1; Fx += fx * ag; Fy += fy * ag; Mz += (w.x * fy - w.z * fx) * ag; }
       { const L = T.autoblocante, mx = (L.precarga + Math.abs(Tm) / 2 * (Tm > 0 ? L.gas : L.retencion)) * h / Im, dd = lim((W[1].w - W[0].w) / 2, -mx, mx); W[0].w += dd; W[1].w -= dd; } // autoblocante delantero
       if (pi.giro > 0) Mz += c.str * pi.giro * m * sup.muY * 0.55 * lim(v / 9, 0, 1); // el cuerpo del piloto ayuda a colocar la zaga
-      const res = (g.rodadura + sup.rodadura) * m * gef + (c.agua || 0) * v * 45; let a = (Fx - arr * vf - Math.sign(vf) * Math.min(res, av * m / h)) / m - 9.81 * c.pend * 0.8, al = (Fy - arr * vl) / m;
+      const res = (g.rodadura + S.arrastre(h, sup, v, lim((patM - 0.6) * 0.5, 0, 1))) * m * gef + (c.agua || 0) * v * 45; let a = (Fx - arr * vf - Math.sign(vf) * Math.min(res, av * m / h)) / m - 9.81 * c.pend * 0.8, al = (Fy - arr * vl) / m;
       vf += (a + f.r * vl) * h; vl += (al - f.r * vf) * h; f.r += (Mz / Iz + HM.paso(h, c.mano, c.str, f.r, v > 2.5 ? Math.atan2(vl, vf) : 0, v) - f.r * (0.45 + (f.r * f.beta < 0 ? C.derrape.frenaGiro * lim((ab / RAD - C.derrape.angulo * 0.6) / 16, 0, 1.5) : 0))) * h;
       const len = lim((3.5 - Math.hypot(vf, vl)) / 2.5, 0, 1); if (len) { f.r += (vf * Math.tan(f.d) / g.batalla - f.r) * len * Math.min(1, h * 30); vl *= 1 - len * Math.min(1, h * 14); } // casi parado (contando también lo que va de lado: cruzado a 90° no está parado)
       if (pisa && !gas && av < 0.3 && Math.abs(vl) < 0.5) { vf = 0; W.forEach((q) => { q.w = 0; }); }
