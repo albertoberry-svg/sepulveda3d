@@ -1,10 +1,10 @@
 // Chasis del Sierra: propulsión trasera con autoblocante de discos (o 4x4 de 1990), dirección, frenos sin ABS y derrape.
 // Suspensión y neumáticos: módulo compartido rally2/ruedas.js, con los valores de este coche (config.js → suspension y neumaticos).
-import { CONFIG, V4X4 } from './config.js?v=15';
-import { crearMotor } from './motor.js?v=7';
+import { CONFIG, V4X4 } from './config.js?v=18';
+import { crearMotor } from './motor.js?v=8';
 import { crearAero } from './aero.js?v=1';
 import { crearRuedas } from '../rally2/ruedas.js?v=3';
-import { pisaFirme } from '../firme.js?v=4';
+import { pisaFirme } from '../firme.js?v=6';
 import { crearFrenoMano } from '../frenomano.js?v=1';
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)), RAD = Math.PI / 180;
 export function crearSierra(f) { // f: el estado que lee el resto del juego (marcha, rpm, turbo, derrape…)
