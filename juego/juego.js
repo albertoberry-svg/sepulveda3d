@@ -764,7 +764,7 @@ addEventListener('keyup', (ev) => { keys[norm(ev.key)] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 if ('ontouchstart' in window || matchMedia('(pointer:coarse)').matches) document.body.classList.add('touch');
 [['tl2', 'l'], ['tr2', 'r'], ['tg', 'g'], ['tbk', 'b']].forEach(([id, k]) => { const el = $(id); el.addEventListener('pointerdown', (ev) => { touch[k] = true; el.setPointerCapture(ev.pointerId); }); ['pointerup', 'pointercancel'].forEach((t) => el.addEventListener(t, () => { touch[k] = false; })); });
-$('rescue').addEventListener('click', vuelve);
+$('rescue').addEventListener('click', vuelve); $('tcam').addEventListener('click', () => { if (CINE && st.phase !== 'ready' && st.phase !== 'load') cambiaCamara(); }); // en el móvil no hay tecla C
 $('msg').addEventListener('click', () => { if (st.phase === 'done') { cd0 = 0; reset(); } });
 function salir() { if (parent !== window) parent.postMessage({ juego: 'cerrar' }, '*'); else if (/[?&]mapa\b/.test(location.search)) location.replace('../index.html'); else history.back(); } // en el móvil el juego ocupa la página del mapa, para no sumar las dos memorias
 $('x').onclick = salir;
