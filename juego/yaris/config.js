@@ -1,0 +1,80 @@
+// TOYOTA GR YARIS RALLY1 (WRC 2026, térmico puro) — todos los ajustes del coche en un solo sitio.
+// Se cambia aquí (y se recarga) o en caliente desde la consola del navegador: __yaris.cfg.motor.parMax…  ·  __yaris.modo('GRAVEL')
+// Unidades: metros, kilos, segundos, Newton. Ángulos en grados.
+export const CONFIG = {
+  surfaceMode: 'TARMAC',          // 'TARMAC' (asfalto) o 'GRAVEL' (tierra). También se cambia en la ficha del coche antes de salir
+  modos: { // lo que cambia cada preajuste: altura al suelo, recorrido, muelles, discos, llanta y agarre
+    TARMAC: {
+      nombre: 'ASFALTO', altura: 0, recorrido: 0.190, disco: 370, llanta: 18,
+      muelle: [54000, 50000], estabilizadora: [21000, 26000],
+      neumaticos: {
+        asfalto: { muX: 1.40, muY: 1.24, picoX: 0.10, picoY: 6.8, C: 1.42, rodadura: 0 },
+        tierra:  { muX: 0.70, muY: 0.66, picoX: 0.25, picoY: 14, C: 1.20, rodadura: 0.036 },
+        barro:   { muX: 0.44, muY: 0.41, picoX: 0.38, picoY: 20, C: 1.10, rodadura: 0.090 },
+      },
+    },
+    GRAVEL: {
+      nombre: 'TIERRA', altura: 0.055, recorrido: 0.270, disco: 300, llanta: 15,
+      muelle: [38000, 35000], estabilizadora: [11000, 15000],
+      neumaticos: {
+        asfalto: { muX: 1.10, muY: 1.00, picoX: 0.13, picoY: 9.0, C: 1.34, rodadura: 0.004 },
+        tierra:  { muX: 0.92, muY: 0.87, picoX: 0.24, picoY: 14, C: 1.18, rodadura: 0.030 },
+        barro:   { muX: 0.62, muY: 0.58, picoX: 0.36, picoY: 19, C: 1.10, rodadura: 0.078 },
+      },
+    },
+  },
+  imagen: {
+    dorsal: '17', tripulacion: ['SEBASTIÁN GIL', 'COPILOTO'], // nombres en los cristales
+    aleron: 'RALLY SEPÚLVEDA',          // rótulo de la barra frontal
+    luneta: 'RALLY SEPÚLVEDA', escudo: 'escudo_sepulveda.png', // archivo en yaris/patrocinador/ ('' = sin escudo)
+    taberna: 'La Taberna del Peri',     // pegatinas negras con calavera ('' = sin ellas)
+    emblema: true, modelo: 'GR YARIS',  // emblema de la marca e insignia trasera (false y '' = sin marca)
+  },
+  chasis: { // jaula tubular
+    masa: 1180, tripulacion: 160,       // kg; piloto, copiloto y equipo
+    repartoDelantero: 0.52,             // 52 % delante / 48 % detrás
+    alturaCG: 0.39, batalla: 2.63, via: 1.60,
+    inerciaGiro: 1.18,                  // k² (m²): más bajo = cambia antes de dirección
+    inerciaCabeceo: 1.00, inerciaBalanceo: 0.30, rodadura: 0.015,
+  },
+  motor: { // 1.6 turbo, brida de 35 mm
+    // [rpm, Nm]: meseta de 430 Nm entre 3.500 y 5.500 y 380 CV a 6.500
+    curva: [[1000, 130], [1800, 215], [2500, 330], [3000, 405], [3500, 430], [5500, 430], [6000, 421], [6500, 410.6], [7000, 362], [7500, 308], [8000, 240]],
+    escala: 1.0, parSinTurbo: 0.38,
+    ralenti: 2000, corte: 7900, sube: 7250, baja: 4300, frenoMotor: 55, inercia: 0.045, embragueSalida: 5200,
+    presionMax: 1.5,                    // bar
+    turboLag: 0.16, turboCae: 0.45,     // s en cargar a 3.500 rpm y en vaciarse si no actúa el ALS
+    als: { activo: true, presion: 0.92, minRpm: 3000, petardeo: 15, empuje: 14 }, // Anti-Lag: presión que mantiene sin gas (0-1), desde qué régimen, petardeos por segundo y Nm que sigue empujando
+  },
+  transmision: { // 4x4 permanente 50:50, secuencial mecánica, SIN diferencial central
+    relaciones: [2.74, 1.95, 1.505, 1.225, 1.03], grupo: 4.62, marchaAtras: 2.90, rendimiento: 0.94,
+    tiempoCambio: 0.045, automatica: true, // false = E sube y Q baja
+    precarga: [70, 90],                 // Nm, autoblocantes mecánicos delantero y trasero
+    rampaGas: [0.40, 0.60], rampaRetencion: [0.25, 0.40],
+    unionEjes: 170,                     // rigidez con la que giran juntos los dos ejes (0 = sueltos)
+  },
+  frenos: { // ventilados, sin ABS; el diámetro del disco lo pone el preajuste
+    par: 6900, discoRef: 370, reparto: 0.60, // 60 % delante / 40 % detrás
+    ayuda: 0.70,                        // 0-1: dosifica el pedal del teclado cerca del bloqueo. 0 = bloquea
+    freno_mano: 4300,                   // hidráulico; además desacopla el eje trasero
+  },
+  traccion: { ayuda: 0.50 },            // 0-1: dosifica el gas del teclado cuando patina
+  direccion: { maximo: 35, rapidez: 6.0, contravolante: 0.90 },
+  aero: { // Cz·S y Cx·S en m². La carga crece con el cuadrado de la velocidad
+    cxA: 0.90, difusor: 0.62, faldones: 0.38, morro: 0.50, alerones: 1.15, // suma: 2,65 m² (unos 320 kg a 160 km/h)
+    efectoSuelo: 5.0,                   // cuánto gana el difusor por cada metro que baja el coche
+    pierdeDerrapando: 0.40,             // parte de la carga que se pierde yendo de lado
+  },
+  suspension: { // McPherson de gran recorrido en las cuatro. [delante, detrás]
+    compresion: { lenta: [4600, 4300], rapida: [2500, 2300] }, // N·s/m
+    extension:  { lenta: [6800, 6400], rapida: [4100, 3900] },
+    codo: 0.13,                         // m/s: de lenta a rápida
+    tope: 210000, topeProgresivo: 0.030, // N/m del tope de goma y m antes del final en que empieza
+  },
+  neumaticos: {
+    radio: 0.325, inercia: 1.0, sensibilidadCarga: 0.07,
+    temperatura: { ideal: 80, ancho: 72, minimo: 0.91, calienta: 0.0011, enfria: 0.055, ambiente: 14 },
+    bordeTierra: 3.2,                   // m junto a la calzada que son tierra; más lejos, barro
+    aguaMenos: 0.20,                    // agarre que se pierde en un charco a velocidad alta
+  },
+};
