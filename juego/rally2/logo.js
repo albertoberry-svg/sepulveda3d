@@ -1,11 +1,12 @@
 // Patrocinador: carga el logotipo y prepara sus dos texturas, sponsor_logo_albedo (color) y sponsor_logo_alpha (recorte).
 // Orden de búsqueda en rally2/patrocinador/: sponsor_logo.svg y, si no existe, sponsor_logo.png
 import * as THREE from 'three';
+import { LIGERO } from '../ligero.js?v=2';
 const lee = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 export async function cargaLogo(base = new URL('patrocinador/', import.meta.url).href, nombre = 'sponsor_logo') {
   let im = null; for (const n of [nombre + '.svg', nombre + '.png']) { try { const r = await fetch(base + n, { cache: 'no-cache' }); if (!r.ok) continue; const b = await r.blob(), u = URL.createObjectURL(n.endsWith('svg') ? new Blob([await b.text()], { type: 'image/svg+xml' }) : b); im = await lee(u); URL.revokeObjectURL(u); break; } catch (e) { console.warn('logotipo', n, e); } }
   if (!im) return null;
-  const a0 = (im.naturalWidth || 600) / (im.naturalHeight || 150), W = a0 >= 1 ? 2048 : Math.round(2048 * a0), H = Math.round(W / a0), t = document.createElement('canvas'); t.width = W; t.height = H; const g = t.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, W, H); const D = g.getImageData(0, 0, W, H), d = D.data;
+  const a0 = (im.naturalWidth || 600) / (im.naturalHeight || 150), TM = LIGERO ? 1024 : 2048, W = a0 >= 1 ? TM : Math.round(TM * a0), H = Math.round(W / a0), t = document.createElement('canvas'); t.width = W; t.height = H; const g = t.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, W, H); const D = g.getImageData(0, 0, W, H), d = D.data;
   // si viene con fondo liso (sin transparencia), se le quita
   const esq = [0, W - 1, (H - 1) * W, H * W - 1].map((i) => i * 4); if (esq.every((i) => d[i + 3] > 250 && Math.abs(d[i] - d[0]) + Math.abs(d[i + 1] - d[1]) + Math.abs(d[i + 2] - d[2]) < 24)) { const [r, v, z] = d; for (let i = 0; i < d.length; i += 4) d[i + 3] = Math.max(0, Math.min(255, (Math.hypot(d[i] - r, d[i + 1] - v, d[i + 2] - z) - 14) * 6)); }
   // se recorta el aire sobrante para que el logotipo aproveche la zona
