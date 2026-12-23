@@ -21,7 +21,7 @@ export function crearSierra(f) { // f: el estado que lee el resto del juego (mar
     let vf = st.vx * Math.cos(st.th) + st.vz * Math.sin(st.th), vl = -st.vx * Math.sin(st.th) + st.vz * Math.cos(st.th);
     { const vv = vf * c.pend; if (vy0 !== null && dt > 0) gef += (lim(9.81 + (vv - vy0) / dt, 3.0, 18) - gef) * Math.min(1, dt * 14); vy0 = vv; X.ge = gef; }
     if (c.brk && !c.thr && vf < 0.6) atras = true; if (c.thr || vf > 1.2) atras = false; if (atras) M.marcha = -1; else if (M.marcha < 0) M.marcha = 1;
-    const gas = atras ? (c.brk && vf > -8 ? 0.55 : 0) : c.thr, pisa = atras ? (c.thr ? 1 : 0) : (c.brk || (c.thr && vf < -1) ? 1 : 0), mot = Q ? [0, 1, 2, 3] : [2, 3], D = C.frenos.discos;
+    const gas = atras ? (c.brk && vf > -8 ? 0.55 : 0) : c.thr, pisa = atras ? (c.thr ? 1 : 0) : (c.brk || (c.thr && vf < -1 ? 1 : 0)), mot = Q ? [0, 1, 2, 3] : [2, 3], D = C.frenos.discos;
     let patM = 0;
     for (let i = 0; i < n; i++) {
       const v = Math.hypot(vf, vl), av = Math.abs(vf), arr = A.paso(v, f.beta);
