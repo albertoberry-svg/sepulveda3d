@@ -23,7 +23,7 @@ export function crearRaid(f) { // f: el estado que lee el resto del juego (march
     let vf = st.vx * Math.cos(st.th) + st.vz * Math.sin(st.th), vl = -st.vx * Math.sin(st.th) + st.vz * Math.cos(st.th); const moja = 1 - C.neumaticos.aguaMenos * (c.agua || 0) * lim(Math.abs(vf) / 22, 0, 1);
     { const vv = vf * c.pend; if (vy0 !== null && dt > 0) gef += (lim(9.81 + (vv - vy0) / dt, 3.0, 20) - gef) * Math.min(1, dt * 14); vy0 = vv; X.ge = gef; }
     if (c.brk && !c.thr && vf < 0.6) atras = true; if (c.thr || vf > 1.2) atras = false; if (atras) M.marcha = -1; else if (M.marcha < 0) M.marcha = 1;
-    const gas = atras ? (c.brk && vf > -8 ? 0.55 : 0) : c.thr, pisa = atras ? (c.thr ? 1 : 0) : (c.brk || (c.thr && vf < -1) ? 1 : 0);
+    const gas = atras ? (c.brk && vf > -8 ? 0.55 : 0) : c.thr, pisa = atras ? (c.thr ? 1 : 0) : (c.brk || (c.thr && vf < -1 ? 1 : 0));
     for (let i = 0; i < n; i++) {
       const v = Math.hypot(vf, vl), av = Math.abs(vf), q2 = 0.6 * v * v; f.beta = v > 2.5 && vf > 0 ? Math.atan2(vl, vf) : 0;
       // dirección: menos ángulo al ir más deprisa y contravolante automático parcial
