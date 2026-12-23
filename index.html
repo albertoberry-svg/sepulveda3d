@@ -357,7 +357,7 @@ el.style.display=z<13?'none':'';el.style.width=el.style.height=t+'px';mk.setOffs
 map.on('move',coloca);coloca();
 el.addEventListener('click',function(ev){ev.stopPropagation();records()});
 }
-var COCHES=[['i20 N',['utilitario_rally2']],['Sierra',['sierra_grupoa']],['GR Yaris',['yaris_rally1','yaris_rally1t']],['Mini',['mini_monte','mini_montet','mini_monten']],['205 T16',['raid_dakar','raid_dakard']]],rec=document.getElementById('records'),sel=0,datos=[];
+var COCHES=[['i20 N',['utilitario_rally2']],['Sierra',['sierra_grupoa']],['GR Yaris',['yaris_rally1','yaris_rally1t']],['Mini',['mini_monte','mini_montet','mini_monten']],['205 T16',['raid_dakar','raid_dakard']],['Raptor',['raptor_quad']]],rec=document.getElementById('records'),sel=0,datos=[];
 function tiempo(cs){var t=cs/100,m=Math.floor(t/60),s=(t-m*60).toFixed(2);return m+':'+(s<10?'0':'')+s}
 function pinta(){
 var tabs=document.getElementById('rectabs'),tb=document.getElementById('rectabla'),d=datos[sel];tabs.textContent='';tb.textContent='';
