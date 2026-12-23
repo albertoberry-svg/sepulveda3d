@@ -2,6 +2,12 @@
 // Se cambia aquí (y se recarga) o en caliente desde la consola del navegador: __yaris.cfg.motor.parMax…  ·  __yaris.modo('GRAVEL')
 // Unidades: metros, kilos, segundos, Newton. Ángulos en grados.
 export const CONFIG = {
+  superficiePrueba: '',           // '' = la del tramo; 'arena', 'duna' o 'pedregal' cubren toda la carretera (botón del terreno, tecla T)
+  terrenos: { // goma: neumático que se monta solo al elegirlo · dif: 1 fácil … 4 muy difícil con cada neumático
+    arena:    { goma: 'GRAVEL', dif: { TARMAC: 4, GRAVEL: 3 }, nota: 'Se hunde si vas despacio y tarda en girar.', truco: 'No sueltes el gas del todo: la tracción 4x4 te saca.' },
+    duna:     { goma: 'GRAVEL', dif: { TARMAC: 4, GRAVEL: 4 }, nota: 'Lo más blando, con montones que hacen saltar.', truco: 'Llega recto a los montones y frena mucho antes de la curva.' },
+    pedregal: { goma: 'GRAVEL', dif: { TARMAC: 3, GRAVEL: 2 }, nota: 'Piedra suelta: corre bien, pero se va largo.', truco: 'Tira el coche a la curva un poco antes y abre gas pronto.' },
+  },
   surfaceMode: 'TARMAC',          // 'TARMAC' (asfalto) o 'GRAVEL' (tierra). También se cambia en la ficha del coche antes de salir
   modos: { // lo que cambia cada preajuste: altura al suelo, recorrido, muelles, discos, llanta y agarre
     TARMAC: {
@@ -11,6 +17,9 @@ export const CONFIG = {
         asfalto: { muX: 1.40, muY: 1.24, picoX: 0.10, picoY: 6.8, C: 1.42, rodadura: 0 },
         tierra:  { muX: 0.70, muY: 0.66, picoX: 0.25, picoY: 14, C: 1.20, rodadura: 0.036 },
         barro:   { muX: 0.44, muY: 0.41, picoX: 0.38, picoY: 20, C: 1.10, rodadura: 0.090 },
+        pedregal: { muX: 0.68, muY: 0.64, picoX: 0.26, picoY: 15, C: 1.18, rodadura: 0.045 },
+        arena:    { muX: 0.62, muY: 0.58, picoX: 0.34, picoY: 16, C: 1.14, rodadura: 0.080, hunde: 1.1, flota: 12, cava: 0.10 },
+        duna:     { muX: 0.58, muY: 0.53, picoX: 0.40, picoY: 18, C: 1.12, rodadura: 0.095, hunde: 1.2, flota: 13, cava: 0.12 },
       },
     },
     GRAVEL: {
@@ -20,6 +29,9 @@ export const CONFIG = {
         asfalto: { muX: 1.10, muY: 1.00, picoX: 0.13, picoY: 9.0, C: 1.34, rodadura: 0.004 },
         tierra:  { muX: 0.92, muY: 0.87, picoX: 0.24, picoY: 14, C: 1.18, rodadura: 0.030 },
         barro:   { muX: 0.62, muY: 0.58, picoX: 0.36, picoY: 19, C: 1.10, rodadura: 0.078 },
+        pedregal: { muX: 0.96, muY: 0.91, picoX: 0.22, picoY: 13, C: 1.20, rodadura: 0.032 },
+        arena:    { muX: 0.86, muY: 0.80, picoX: 0.32, picoY: 15, C: 1.15, rodadura: 0.058, hunde: 0.8, flota: 10, cava: 0.07 },
+        duna:     { muX: 0.81, muY: 0.75, picoX: 0.36, picoY: 17, C: 1.13, rodadura: 0.074, hunde: 1.0, flota: 11, cava: 0.09 },
       },
     },
   },
