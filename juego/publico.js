@@ -1,6 +1,7 @@
 // Público del nivel «Cine»: doce personas modeladas (MakeHuman, CC0) fotografiadas desde ocho lados y con dos posturas; se apartan de un salto si el coche se les echa encima.
 import * as THREE from 'three';
-import { SOL, T } from './cine.js?v=13';
+import { MAT } from './ligero.js?v=2';
+import { SOL, T } from './cine.js?v=15';
 const h = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
 const RIT = [2.6, 3.6, 0.35, 2.3, 0.3, 0.25, 0.4, 0.6, 3.9, 0.22, 2.9, 3.3];
 export const FLASH = { coche: { value: new THREE.Vector3() }, alto: { value: 720 } };
@@ -9,7 +10,7 @@ export async function crearPublico(scene, gente0, ground, proj) {
   const ap = new Map(), cabe = (q, l, max) => { const c = l + ':' + Math.floor(q.x / l) + ',' + Math.floor(q.z / l), n = ap.get(c) || 0; ap.set(c, n + 1); return n < max; };
   const gente = gente0.filter((q) => cabe(q, 4, 7) && cabe(q, 12, 26)).map((q) => ({ ...q })); console.log('publico', gente0.length, '->', gente.length); gente.forEach((q, i) => { for (let v = 0; v < 6; v++) { const p = proj(q.x, q.z); if (!p || p.d > 4.9) break; const e = 0.8, gx = (proj(q.x + e, q.z)?.d ?? 9) - (proj(q.x - e, q.z)?.d ?? 9), gz = (proj(q.x, q.z + e)?.d ?? 9) - (proj(q.x, q.z - e)?.d ?? 9), l = Math.hypot(gx, gz) || 1, m = 5.0 - p.d + h(i, 12) * 1.8; q.x += gx / l * m; q.z += gz / l * m; } }); // nadie en la calzada
 
-  const t = await new THREE.TextureLoader().loadAsync(new URL('mat/publico.webp', import.meta.url).href); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const t = await new THREE.TextureLoader().loadAsync(new URL(MAT + 'publico.webp', import.meta.url).href); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   const n = gente.length, p = new THREE.PlaneGeometry(1.2, 2.4).translate(0, 1.17, 0), g = new THREE.InstancedBufferGeometry(); ['position', 'normal', 'uv'].forEach((k) => g.setAttribute(k, p.attributes[k])); g.setIndex(p.index); g.instanceCount = n;
   const a = new Float32Array(n * 4), b = new Float32Array(n * 4); gente.forEach((q, i) => { let ti = Math.floor(h(i, 3) * 12); if (!q.wave && [0, 1, 3, 8, 10, 11].includes(ti) && h(i, 9) < 0.6) ti = [2, 4, 5, 6, 7, 9][Math.floor(h(i, 4) * 6)]; a.set([q.x, ground(q.x, q.z), q.z, 0.93 + h(i, 5) * 0.12], i * 4); b.set([ti, q.rot + (h(i, 6) - 0.5) * 0.5, h(i, 7), RIT[ti] * (0.85 + h(i, 8) * 0.3)], i * 4); });
   const ia = new THREE.InstancedBufferAttribute(a, 4); ia.setUsage(THREE.DynamicDrawUsage); g.setAttribute('ia', ia); g.setAttribute('ib', new THREE.InstancedBufferAttribute(b, 4));

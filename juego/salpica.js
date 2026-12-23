@@ -1,7 +1,7 @@
 // Salpicaduras de los charcos: cortinas y gotas de agua que salen de cada rueda justo donde el asfalto tiene charco.
 import * as THREE from 'three';
 import { aguaEnHoyo } from './firme.js?v=4';
-import { charcoEn } from './materiales.js?v=26';
+import { charcoEn } from './materiales.js?v=28';
 const N = 4200, R = Math.random;
 function dibujo() { // gotas y jirones de agua, dos dibujos: gota alargada y cortina rota
   const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d'); let s = 9; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);

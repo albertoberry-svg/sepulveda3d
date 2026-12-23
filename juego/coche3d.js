@@ -1,10 +1,11 @@
 // Coche de rally del nivel «Cine» (modelo propio hecho en Blender): carrocería, habitáculo, piloto, limpiaparabrisas y gotas en el cristal.
 import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/jsm/GLTFLoader.js';
-import { leeGlb } from './glb.js?v=1';
+import { LIGERO } from './ligero.js?v=2';
+import { leeGlb } from './glb.js?v=3';
 import { une } from './mallas.js?v=2';
-import { T, COCHE_INV } from './cine.js?v=13';
-import { cargaLogo, encaja } from './rally2/logo.js?v=3';
+import { T, COCHE_INV } from './cine.js?v=15';
+import { cargaLogo, encaja } from './rally2/logo.js?v=5';
 import { CONFIG } from './rally2/config.js?v=11';
 import { CONFIG as SIERRA } from './sierra/config.js?v=9';
 import { CONFIG as YARIS } from './yaris/config.js?v=9';
@@ -67,9 +68,11 @@ void main(){ vec2 p; float ed = 99.0; if (luna > 0.5) { p = vec2(c.z, dot(c.xy -
   gl_FragColor = vec4(o.rgb, o.a); }` });
 export const CADA = { n: 3 };
 // el coche activo; los demás modelos se cargan la primera vez que se eligen
+// en móviles solo se guarda el coche que se conduce
+const tira = (b) => b.grupo.traverse((o) => { o.geometry?.dispose(); for (const m of [].concat(o.material || [])) { Object.values(m).forEach((v) => { if (v && v.isTexture) { v.dispose(); if (window.ImageBitmap && v.image instanceof ImageBitmap) v.image.close(); } }); m.dispose(); } });
 export async function cargaCoche(id0) {
   const H = {}, cual = (id) => (MODELOS[id] ? id : 'utilitario'), trae = async (id) => (H[cual(id)] ||= await monta(MODELOS[cual(id)])); let act = await trae(id0);
-  const pon = (cfg) => { act = H[cual(cfg.id)] || act; plano.value.set(...act.E.luna); barr.value.set(...act.E.barrido); piso.value = act.E.piso ?? -9; return act.pon(cfg); };
+  const pon = (cfg) => { act = H[cual(cfg.id)] || act; if (LIGERO) for (const k of Object.keys(H)) if (H[k] !== act) { tira(H[k]); delete H[k]; } plano.value.set(...act.E.luna); barr.value.set(...act.E.barrido); piso.value = act.E.piso ?? -9; return act.pon(cfg); };
   return new Proxy({}, { set: (_, k, v) => { act[k] = v; return true; }, get: (_, k) => (k === 'trae' ? trae : k === 'pon' ? pon : k === 'then' ? undefined : act[k]) });
 }
 async function monta(E) {

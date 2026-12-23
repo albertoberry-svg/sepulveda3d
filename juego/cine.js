@@ -1,6 +1,7 @@
 // Nivel «Cine»: cielo real, día nublado con lluvia y posproceso (reflejos en el suelo mojado, oclusión, niebla, desenfoque de movimiento, resplandor y revelado).
 // En el canal alfa de la escena viajan dos marcas: menos de 1 = suelo mojado (cuánto refleja); 2 = coche del jugador (no se desenfoca).
 import * as THREE from 'three';
+import { MAT } from './ligero.js?v=2';
 
 export const SOL = new THREE.Vector3(-0.62, 0.40, -0.48).normalize(); // sol bajo de tarde, que se cuela entre la lluvia
 export const COCHE_INV = { value: new THREE.Matrix4().makeTranslation(0, -999, 0) };
@@ -9,7 +10,7 @@ const SOL_CIELO = 11 * Math.PI / 180, SOL_U = 0.5986;
 export const SOL_VISTO = new THREE.Vector3(SOL.x, Math.tan(SOL_CIELO) * Math.hypot(SOL.x, SOL.z), SOL.z).normalize();
 // color del aire según hacia dónde se mira: crema encendida hacia el sol, ocre apagado de espaldas (la llovizna dispersa la luz hacia delante)
 export const NIEBLA = `vec3 nieC(vec3 V, vec3 so){ float a = dot(V, so), s = max(a + 0.10 * V.y * V.y * a, 0.0), s2 = s * s, s4 = s2 * s2, s8 = s4 * s4; a = 0.5 + 0.5 * a; return vec3(0.385, 0.315, 0.225) + vec3(0.25, 0.175, 0.09) * a * a + vec3(0.42, 0.295, 0.15) * s4 * s + vec3(0.52, 0.375, 0.19) * s8 * s8 * s8 * s2; }`;
-const carga = (u) => new Promise((ok, ko) => new THREE.TextureLoader().load(new URL(u, import.meta.url).href, ok, undefined, ko));
+const carga = (u) => new Promise((ok, ko) => new THREE.TextureLoader().load(new URL(u.replace('mat/', MAT), import.meta.url).href, ok, undefined, ko));
 
 export const poda = (L, f, k = 0) => (f >= 1 ? L : L.filter((_, i) => { const s = Math.sin(i * 91.7 + k * 17.3 + 4.1) * 43758.5453; return s - Math.floor(s) < f; })); // se queda con una parte, repartida por igual
 export async function crearCielo(renderer, scene) {

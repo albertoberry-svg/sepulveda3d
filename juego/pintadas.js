@@ -1,13 +1,14 @@
 // Pintadas de ánimo de la afición, a rodillo blanco, en las horquillas. Van dentro del propio asfalto: las grietas, los baches y el agua las desgastan.
 // Las frases están dibujadas en mat/pintadas.webp (16 casillas, 4x4, de izquierda a derecha y de arriba abajo); se generan con taller_blender/pintadas.py
 import * as THREE from 'three';
+import { MAT } from './ligero.js?v=2';
 export const FRASES = ['¡VENGA! ♥', '¡DALE GAS!', '¡ÁNIMO!', '¡VAMOS CHAVAL!', '¡A TOPE!', '¡AÚPA GIL!', 'SIN MIEDO', '¡QUE SE ENFRÍA EL ASADO!', '¡OLÉ OLÉ!', '¡VIVA SEPÚLVEDA!', 'EL PREGONERO DIGITAL', '¡YA CASI ESTÁ!', 'PEÑA LOS FUEROS'];
 const FIJAS = [10, 12]; // frases con sitio propio: El Pregonero Digital y Peña Los Fueros
 export const AJUSTE = { antes: 30, largo: 10, separacion: 60, max: 14 }; // metros antes del centro de la horquilla, largo de cada pintada y distancia mínima entre dos
 const vacia = (n) => { const t = new THREE.DataTexture(n, n.length, 1, THREE.RedFormat); t.unpackAlignment = 1; t.needsUpdate = true; return t; };
 export const PIN = { pinT: { value: null }, pinC: { value: vacia(new Uint8Array(1)) }, pinP: { value: Array.from({ length: 14 }, () => new THREE.Vector4(-99, 1, 0, 0)) } };
 export function ponPintadas(notas, acc, NC, aniso) {
-  new THREE.TextureLoader().load(new URL('mat/pintadas.webp?v=3', import.meta.url).href, (t) => { t.colorSpace = THREE.NoColorSpace; t.anisotropy = aniso; t.generateMipmaps = true; PIN.pinT.value = t; });
+  new THREE.TextureLoader().load(new URL(MAT + 'pintadas.webp?v=3', import.meta.url).href, (t) => { t.colorSpace = THREE.NoColorSpace; t.anisotropy = aniso; t.generateMipmaps = true; PIN.pinT.value = t; });
   const L = acc[NC], c = new Uint8Array(Math.ceil(L / 4) + 1), P = []; let ult = -1e9;
   const H = notas.filter((n) => n.sev <= 2).sort((a, b) => a.sev - b.sev || a.i - b.i).slice(0, AJUSTE.max).sort((a, b) => a.i - b.i);
   for (const n of H) { const s = acc[n.i] - AJUSTE.antes; if (s < 40 || s > L - 60 || s - ult < AJUSTE.separacion) continue; ult = s; P.push([s, n]); }

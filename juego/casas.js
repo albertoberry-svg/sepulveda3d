@@ -114,5 +114,6 @@ export function crearCasas({ casas, suelo, ground, cerca, fachadas, partes, aLoc
   }
   const grupo = new THREE.Group(), mat = (n) => { return trama(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), n); };
   for (const [n, b] of Object.entries(B)) { if (!b.p.length) continue; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(b.c, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2)); grupo.add(new THREE.Mesh(g, mat(n))); }
-  return { grupo, templa, trama, cifras: { huecos: nHuecos, aleros: nAleros, triangulos: Object.fromEntries(Object.entries(B).map(([k, b]) => [k, b.p.length / 9])) } };
+  const triangulos = Object.fromEntries(Object.entries(B).map(([k, b]) => [k, b.p.length / 9])); for (const b of Object.values(B)) b.p = b.c = b.u = null; // las listas de obra ya no hacen falta
+  return { grupo, templa, trama, cifras: { huecos: nHuecos, aleros: nAleros, triangulos } };
 }

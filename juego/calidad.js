@@ -1,6 +1,7 @@
 // Calidad gráfica del rally según el equipo: nivel de salida por diagnóstico; si aun así va a tirones, juego.js afloja y apunta un nivel menos.
 // Solo cambia lo que se ve (nunca choques ni circuito), así los récords valen igual en todos los niveles.
 import { diagnostica, nivelActual } from '../detalle.js?v=2';
+import { LIGERO, CAIDA } from './ligero.js?v=2';
 
 export const ORDEN = ['cine', 'alta', 'media', 'baja', 'minima'];
 export const NOMBRE = { cine: 'Cine', alta: 'Alta', media: 'Media', baja: 'Baja', minima: 'Mínima' };
@@ -17,6 +18,8 @@ export const AJUSTES = {
   baja:   { px: 0.8e6, muestras: 2, ao: 0,  reflejos: 0,  estela: false, rayos: false, sombra: 1024, cada: 3, lejos: 40, sombraTodo: false, plantas: 0.28, publico: 0.45, lluvia: 0.3,  piedras: 0.3, alcance: 0.45, espejos: 10, fino: 16, detalle: 0 },
   minima: { px: 0.5e6, muestras: 2, ao: 0,  reflejos: 0,  estela: false, rayos: false, sombra: 0,    cada: 9, lejos: 40, sombraTodo: false, plantas: 0.12, publico: 0.25, lluvia: 0.15, piedras: 0,   alcance: 0.3,  espejos: 0, fino: 12, detalle: 0 },
 };
+// en móviles y tabletas manda la memoria: ningún nivel pasa de estos topes
+if (LIGERO) for (const q of Object.values(AJUSTES)) for (const [k, max] of Object.entries({ px: 1.1e6, muestras: 2, sombra: 1024, plantas: 0.5, publico: 0.65, piedras: 0.5, alcance: 0.6, fino: 14, detalle: 1 })) q[k] = Math.min(q[k], max);
 export const QUITA = { cine: 'Todo encendido.', alta: 'Casi igual que Cine: algo menos de resolución y vegetación.', media: 'Sin desenfoque al correr y con menos reflejos, público y plantas.', baja: 'Sin reflejos en los charcos ni sombra de las casas; menos público y plantas.', minima: 'Lo imprescindible: sin sombras ni retrovisores y con poca vegetación.' };
 const lee = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const guarda = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* sin permiso */ } };
@@ -42,6 +45,7 @@ export function crearCalidad() {
   let deSalida = mapa === 'basico' ? 'minima' : mapa === 'liso' ? 'baja' : 'cine';
   if (deSalida === 'cine' && (d.movil || /intel.*(u?hd graphics)/i.test(d.gpu))) deSalida = 'media';
   if (ORDEN.indexOf(porGrafica) > ORDEN.indexOf(deSalida)) deSalida = porGrafica; if (deSalida === 'cine' && d.ms > 60) deSalida = 'alta';
+  if (LIGERO && ORDEN.indexOf(deSalida) < 3) deSalida = 'baja'; if (CAIDA) { deSalida = 'minima'; guarda('sep3d_juego_calidad', null); guarda('sep3d_juego_calidad_auto3', 'minima'); } // si la última vez se cerró sola, lo mínimo
   const url = new URLSearchParams(location.search).get('calidad');
   const fija = AJUSTES[url] ? url : AJUSTES[lee('sep3d_juego_calidad')] ? lee('sep3d_juego_calidad') : null; // elegida a mano
   const aprendida = lee('sep3d_juego_calidad_auto3'); // hasta donde hubo que bajar la última vez

@@ -1,11 +1,12 @@
 // Los edificios de la web (tejados del LiDAR, fachadas pintadas y casas modeladas a mano) metidos en el rally,
 // solo alrededor del circuito. GENERADO a partir de tejados.js: si allí cambia el filtro de casas, repetirlo aquí.
 import * as THREE from '../vendor/three.module.js';
+import { LIGERO, Lista } from './ligero.js?v=2';
 
 const LON0 = -3.74955, LAT0 = 41.29716; // mismo centro que pipeline/juego.py
 const KX = 111320 * Math.cos(LAT0 * Math.PI / 180), KZ = 110574;
 const aLocal = (ll) => [(ll[0] - LON0) * KX, (ll[1] - LAT0) * KZ]; // x este, y norte
-const RADIO = 110;   // metros a cada lado del circuito
+const RADIO = LIGERO ? 60 : 110;   // metros a cada lado del circuito
 const LIBRE = 3.3;   // nada a menos de esto del eje de la calzada
 const TROZO = 80;    // lado de los trozos en que se funde la geometría, para no dibujar lo que no se ve
 
@@ -103,7 +104,7 @@ function texturaTeja() {
 
   // ---- tejados y paredes: casas.js levanta aleros, huecos y remates sobre las cubiertas del LiDAR
   const conLidar = new Set(D.casas.map((c) => c.id.split('|')[0])), soloCaja = new Set(sueltas.map((c) => c.id.split('|')[0]).filter((q) => !conLidar.has(q))), vale = (f) => alLado(f.A) && !soloCaja.has(f.rc); // sin LiDAR, la fachada dibujada queda enterrada en la pared: esas llevan huecos propios
-  const { crearCasas } = await import('./casas.js?v=3');
+  const { crearCasas } = await import('./casas.js?v=4');
   const lista = [...D.casas.filter((c) => alLado([c.lo, c.la])), ...sueltas], obra = crearCasas({ casas: lista, suelo, ground, cerca, fachadas: todasFachadas.filter(vale), partes: partes.features, aLocal, fino });
   obra.grupo.userData.fino = true; Object.assign(raiz.userData, { templa: obra.templa, trama: obra.trama }); raiz.add(obra.grupo); console.log('casas del trazado', JSON.stringify(obra.cifras));
 
@@ -133,6 +134,7 @@ function texturaTeja() {
   const { crearPena } = await import('../pena.js?v=3'); crearPena(raiz, aLocal, map, teja.clone());
 
   const stats = fundir(raiz, scene, cerca, NC, eje);
+  { const sobra = [], nada = new THREE.BufferGeometry(); raiz.traverse((o) => sobra.push(o)); for (const o of sobra) { if (o.isMesh) { o.geometry.dispose(); o.geometry = nada; } o.children.length = 0; } D.casas = partes.features = null; todasFachadas.length = 0; } // las piezas sueltas ya están fundidas: que no sigan ocupando memoria
 
   const { objetos, ...cifras } = stats;
   return { sustituidos, objetos, stats: cifras };
@@ -173,9 +175,9 @@ function fundir(raiz, scene, cerca, NC, eje) {
     for (let i = 0; i < P.count; i += 3) {
       const tri = [0, 1, 2].map((k) => v.fromBufferAttribute(P, i + k).applyMatrix4(o.matrixWorld).clone());
       // tiras de menos de 7 cm (cantos de marcos, junquillos, barrotes): van aparte para no dibujarlas de lejos, donde no llegan a un punto de pantalla
-      const e1 = v1.subVectors(tri[1], tri[0]), e2 = v2.subVectors(tri[2], tri[0]), lm = Math.max(e1.length(), e2.length(), tri[1].distanceTo(tri[2])), fina = mk === 'casa-liso', mini = !fina || e1.cross(e2).length() / (lm || 1) >= 0.07 ? 0 : lm < 0.15 ? 40 : 85, tz = fina ? TROZO / 2 : TROZO; // mini: metros hasta los que se dibuja (0: siempre)
+      const e1 = v1.subVectors(tri[1], tri[0]), e2 = v2.subVectors(tri[2], tri[0]), lm = Math.max(e1.length(), e2.length(), tri[1].distanceTo(tri[2])), fina = mk === 'casa-liso', mini = !fina || e1.cross(e2).length() / (lm || 1) >= 0.07 ? 0 : lm < 0.15 ? 40 : 85; if (LIGERO && mini === 40) continue; const tz = fina ? TROZO / 2 : TROZO; // mini: metros hasta los que se dibuja (0: siempre)
       const k = mk + (mini ? '#' + mini + '#' : '#') + Math.floor(tri[0].x / tz) + ',' + Math.floor(tri[0].z / tz);
-      let l = lotes.get(k); if (!l) lotes.set(k, (l = { m: material, p: [], u: [], c: [], mini }));
+      let l = lotes.get(k); if (!l) lotes.set(k, (l = { m: material, p: new Lista(), u: new Lista(), c: new Lista(), mini }));
       tri.forEach((p, j) => {
         aparta(p); l.p.push(p.x, p.y, p.z);
         if (mu) { l.u.push(4, U.getY(i + j) * 4 - 2); l.c.push(cm.r, cm.g, cm.b); return; }
@@ -188,8 +190,8 @@ function fundir(raiz, scene, cerca, NC, eje) {
   });
   for (const l of lotes.values()) {
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(l.p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(l.u, 2));
-    if (l.c.length) g.setAttribute('color', new THREE.Float32BufferAttribute(l.c, 3));
+    g.setAttribute('position', new THREE.BufferAttribute(l.p.sale(), 3)); g.setAttribute('uv', new THREE.BufferAttribute(l.u.sale(), 2));
+    if (l.c.length) g.setAttribute('color', new THREE.BufferAttribute(l.c.sale(), 3));
     g.computeVertexNormals();
     const m = new THREE.Mesh(g, l.m); m.castShadow = !l.mini; m.receiveShadow = true; m.matrixAutoUpdate = false; scene.add(m); objetos.push(m); if (l.mini) { g.computeBoundingSphere(); m.userData.mini = g.boundingSphere; m.userData.hasta = l.mini; }
   }
