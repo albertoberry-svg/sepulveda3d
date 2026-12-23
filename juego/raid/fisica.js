@@ -1,6 +1,6 @@
 // Chasis Grand Raid: junta motor central, 4x4 35/65 viscoso, suspensión de 320 mm, combustible y suelo de desierto.
-import { CONFIG } from './config.js?v=7';
-import { crearMotor } from './motor.js?v=5';
+import { CONFIG } from './config.js?v=9';
+import { crearMotor } from './motor.js?v=7';
 import { crearSuelo } from './superficie.js?v=1';
 import { crearMasas } from './masas.js?v=1';
 import { montaSuspension } from './suspension.js?v=1';
