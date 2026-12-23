@@ -145,5 +145,5 @@ window.addEventListener('error',function(e){if(b.isConnected&&/juego/.test(e.fil
 // jugadores online: en la pantalla de carga y en el menú
 import('./presencia.js?v=2').then(function(m){return m.cuentaJugadores(function(n){var x=n+(n===1?' jugador online':' jugadores online'),j=document.getElementById('jugando'),q=document.querySelector('#load .jg span');j.hidden=false;j.lastElementChild.textContent=x;if(q)q.textContent=x})}).catch(function(e){var q=document.querySelector('#load .jg');if(q)q.remove();console.warn('contador de jugadores no disponible',e)});
 </script>
-<script type="module" src="juego.js?v=207"></script>
+<script type="module" src="juego.js?v=208"></script>
 </body></html>

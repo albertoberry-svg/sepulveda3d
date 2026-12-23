@@ -81,13 +81,14 @@ void main(){ vec2 c0 = cen(uv0); float d = prof(c0); if (d >= 1.0) { gl_FragColo
 float lin(vec3 p){ return (VP * vec4(p, 1.0)).w; }
 vec3 color(vec2 u){ return min(textureLod(tC, u, 0.0).rgb, vec3(14.0)); }
 void main(){ vec4 c = textureLod(tC, uv0, 0.0); float d = prof(uv0); vec3 P = mundo(uv0, d), V = P - ojo; float z = length(V); V /= z; float coche = step(1.5, c.a);
+  vec3 Ng = cross(dFdx(P), dFdy(P)), c0 = c.rgb; // la inclinación se mide aquí, fuera de los «if»: dentro, algunas gráficas de Windows dan un número inválido en el borde de lo mojado y salía un contorno de luz
   if (d < 1.0) {
     ${Q.ao ? 'c.rgb *= mix(1.0, textureLod(tAO, uv0, 0.0).r, 0.85 * conAO); // sin oclusión, su textura está en negro: hay que dejar de usarla' : ''}
     float moj = clamp(1.0 - c.a, 0.0, 1.0);
     if (moj > 0.10 && z < 95.0) {
-      vec3 N = normalize(cross(dFdx(P), dFdy(P))); if (N.y < 0.0) N = -N; N = normalize(mix(N, vec3(0.0, 1.0, 0.0), N.y < 0.8 ? 1.0 : 0.25));
+      float lN = length(Ng); vec3 N = lN > 1e-12 ? Ng / lN : vec3(0.0, 1.0, 0.0); if (N.y < 0.0) N = -N; N = normalize(mix(N, vec3(0.0, 1.0, 0.0), N.y < 0.8 ? 1.0 : 0.25));
       float jit = ign(gl_FragCoord.xy + fract(T) * 61.0), rug = (1.0 - moj) * 0.05 + 0.002; vec2 k = (vec2(h21(floor(P.xz * 90.0)), h21(floor(P.zx * 90.0) + 7.0)) - 0.5) * rug; N = normalize(N + vec3(k.x, 0.0, k.y));
-      vec3 R = reflect(V, N); float fr = 0.04 + 0.96 * pow(1.0 - max(dot(-V, N), 0.0), 5.0); vec3 Q = P + N * (0.03 + z * 0.003); float paso = 0.16 + z * 0.012, t = paso * jit; bool ok = false; vec2 rh = normalize(R.xz), sh = normalize(sol.xz); float al = max(dot(rh, sh), 0.0); vec3 bru = nieC(normalize(vec3(R.x, abs(R.y) * 0.5, R.z)), sol) * moj * (0.55 * fr + 0.20 * pow(al, 7.0) * smoothstep(0.0, 0.10, fr + 0.03)); vec2 u; float ant = 0.0;
+      vec3 R = reflect(V, N); float fr = 0.04 + 0.96 * pow(clamp(1.0 - dot(-V, N), 0.0, 1.0), 5.0); vec3 Q = P + N * (0.03 + z * 0.003); float paso = 0.16 + z * 0.012, t = paso * jit; bool ok = false; vec2 rh = normalize(R.xz), sh = normalize(sol.xz); float al = max(dot(rh, sh), 0.0); vec3 bru = nieC(normalize(vec3(R.x, abs(R.y) * 0.5, R.z)), sol) * moj * (0.55 * fr + 0.20 * pow(al, 7.0) * smoothstep(0.0, 0.10, fr + 0.03)); vec2 u; float ant = 0.0;
       for (int i = 0; i < ${Q.reflejos}; i++) { if (float(i) >= pasos) break; t += paso; paso *= ${(1 + 0.19 * Math.pow(26 / Math.max(6, Q.reflejos), 0.95)).toFixed(3)}; vec3 S = Q + R * t; vec4 s = VP * vec4(S, 1.0); if (s.w < near) break; u = s.xy / s.w * 0.5 + 0.5; if (u.x < 0.0 || u.x > 1.0 || u.y < 0.0 || u.y > 1.0) break; float q = prof(u); if (q >= 1.0) { ant = t; continue; } float dz = s.w - lin(mundo(u, q));
         if (dz > 0.0 && dz < paso * 1.6 + 0.25 && S.y - P.y > 0.10 + z * 0.004) { float a = ant, b = t; for (int j = 0; j < 5; j++) { float m = (a + b) * 0.5; vec4 e = VP * vec4(Q + R * m, 1.0); vec2 w = e.xy / e.w * 0.5 + 0.5; if (e.w - lin(mundo(w, prof(w))) > 0.0) { b = m; u = w; } else a = m; } t = b; ok = true; break; } ant = t; }
       if (ok) { float ab = (0.25 + (1.0 - moj) * 2.6) * clamp(t * 0.5, 0.2, 5.0) / z * 0.06; vec3 r = color(u) * 0.3 + color(u + vec2(0.0, ab)) * 0.22 + color(u - vec2(0.0, ab)) * 0.22 + color(u + vec2(ab * 0.2, 2.0 * ab)) * 0.13 + color(u - vec2(ab * 0.2, 2.0 * ab)) * 0.13;
@@ -95,6 +96,7 @@ void main(){ vec4 c = textureLod(tC, uv0, 0.0); float d = prof(uv0); vec3 P = mu
       else c.rgb += bru; // el suelo mojado devuelve la bruma encendida
     }
   }
+  if (any(isnan(c.rgb)) || any(isinf(c.rgb))) c.rgb = any(isnan(c0)) || any(isinf(c0)) ? vec3(0.0) : c0; // un número inválido nunca se pinta como luz
   float s = max(dot(V, sol), 0.0); vec3 nie = nieC(V, sol);
   float f = d < 1.0 ? 1.0 - exp(-pow(z * mix(0.0044, 0.0078, s * s * s), 1.15) * (1.0 - coche)) : exp(-max(V.y, 0.0) * 9.0) * 0.85;
   c.rgb = mix(c.rgb, nie, clamp(f, 0.0, 0.93)); gl_FragColor = vec4(min(c.rgb, vec3(40.0)), coche); }`, { tC: esc.texture, tD: esc.depthTexture, tAO: ao2.texture, conAO: 1, pasos: Q.reflejos });

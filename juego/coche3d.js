@@ -4,7 +4,7 @@ import { GLTFLoader } from '../vendor/jsm/GLTFLoader.js';
 import { LIGERO } from './ligero.js?v=2';
 import { leeGlb } from './glb.js?v=3';
 import { une } from './mallas.js?v=2';
-import { T, COCHE_INV } from './cine.js?v=16';
+import { T, COCHE_INV } from './cine.js?v=17';
 import { cargaLogo, encaja } from './rally2/logo.js?v=5';
 import { CONFIG } from './rally2/config.js?v=11';
 import { CONFIG as SIERRA } from './sierra/config.js?v=9';

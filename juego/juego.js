@@ -12,13 +12,13 @@ import { REAL, lamb, filtros } from './estilo.js?v=54';
 import { buildAmbiente } from './ambiente.js?v=93';
 import { LIGERO, CAIDA, apunta, sueltaMallas, encoge } from './ligero.js?v=2';
 import { crearCalidad, NOMBRE, ORDEN, AJUSTES, QUITA, PERDIDA, apuntaPerdida } from './calidad.js?v=13';
-import * as CI from './cine.js?v=16';
-import * as MA from './materiales.js?v=31';
-import * as BO from './bosque.js?v=15';
+import * as CI from './cine.js?v=17';
+import * as MA from './materiales.js?v=32';
+import * as BO from './bosque.js?v=16';
 import { crearFisica } from './fisica.js?v=46';
 import { crearSonidoCine } from './sonido.js?v=15';
-import { crearPublico, FLASH } from './publico.js?v=17';
-import { crearSalpica } from './salpica.js?v=32';
+import { crearPublico, FLASH } from './publico.js?v=18';
+import { crearSalpica } from './salpica.js?v=33';
 import { crearCosas } from './cosas.js?v=2';
 import { crearRestos } from './restos.js?v=2';
 import { crearHud } from './hud.js?v=10';
@@ -37,7 +37,7 @@ import { crearTelemetria as telemetriaYaris } from './yaris/telemetria.js?v=3';
 import { crearFirme } from './firme.js?v=4';
 import { crearLiebre } from './liebre.js?v=3';
 import { crearRocas } from './rocas.js?v=5';
-import { CADA as COCHES_CADA, cargaCoche, crearAparcados } from './coche3d.js?v=62';
+import { CADA as COCHES_CADA, cargaCoche, crearAparcados } from './coche3d.js?v=63';
 document.body.classList.add(REAL ? 'real' : 'pixel');
 
 const $ = (id) => document.getElementById(id);
@@ -364,7 +364,7 @@ if (CINE) {
   CINE_ARB.push(...AMB.arbolesUsr); // en lo pavimentado no crece nada (plaza, aceras y delante del Ayuntamiento)
   const limpio = LIMPIO;
   var SOS = await (await import('./emergencias.js?v=1')).crearEmergencias(scene, AMB.sos3d, true).catch((e) => { console.error('emergencias', e); return null; });
-  var ACC = AMB.accidente && await (await import('./accidente.js?v=1')).crearAccidente(scene, AMB.accidente, ground).catch((e) => { console.error('accidente', e); return null; });
+  var ACC = AMB.accidente && await (await import('./accidente.js?v=2')).crearAccidente(scene, AMB.accidente, ground).catch((e) => { console.error('accidente', e); return null; });
   if (AMB.quiosco) await (await import('./quiosco.js?v=1')).crearQuiosco(scene, AMB.quiosco, ground).catch((e) => console.error('quiosco', e));
   var APARC = await crearAparcados(scene, AMB.aparcados3d); var ROCAS = null; const M2 = [], libre = (x, z, d) => !onRoad(x, z) && EXTRAS.dSeg(x, z) > d;
   for (let i = 0; i < NC; i++) { const k2 = (i + 1) % NC, tx = CIR[k2 * 2] - CIR[i * 2], tz = CIR[k2 * 2 + 1] - CIR[i * 2 + 1], l = Math.hypot(tx, tz) || 1, nx = -tz / l, nz = tx / l;

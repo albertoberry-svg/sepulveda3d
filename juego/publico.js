@@ -1,7 +1,7 @@
 // Público del nivel «Cine»: doce personas modeladas (MakeHuman, CC0) fotografiadas desde ocho lados y con dos posturas; se apartan de un salto si el coche se les echa encima.
 import * as THREE from 'three';
 import { MAT } from './ligero.js?v=2';
-import { SOL, T } from './cine.js?v=16';
+import { SOL, T } from './cine.js?v=17';
 const h = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
 const RIT = [2.6, 3.6, 0.35, 2.3, 0.3, 0.25, 0.4, 0.6, 3.9, 0.22, 2.9, 3.3];
 export const FLASH = { coche: { value: new THREE.Vector3() }, alto: { value: 720 } };
