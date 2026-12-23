@@ -1,11 +1,11 @@
 // Chasis Grand Raid: junta motor central, 4x4 35/65 viscoso, suspensión de 320 mm, combustible y suelo de desierto.
-import { CONFIG } from './config.js?v=9';
-import { crearMotor } from './motor.js?v=7';
+import { CONFIG } from './config.js?v=12';
+import { crearMotor } from './motor.js?v=8';
 import { crearSuelo } from './superficie.js?v=1';
 import { crearMasas } from './masas.js?v=1';
 import { montaSuspension } from './suspension.js?v=1';
 import { crearRuedas } from '../rally2/ruedas.js?v=3';
-import { pisaFirme } from '../firme.js?v=4';
+import { pisaFirme } from '../firme.js?v=6';
 import { crearFrenoMano } from '../frenomano.js?v=1';
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)), RAD = Math.PI / 180;
 export function crearRaid(f) { // f: el estado que lee el resto del juego (marcha, rpm, turbo, derrape…)

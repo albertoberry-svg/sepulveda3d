@@ -4,17 +4,22 @@
 export const CONFIG = {
   fuelLoadPercent: 100,           // 0..100: carga de los depósitos. Cambia el peso, el reparto, la altura del centro de gravedad y la inercia. También con la tecla B en la ficha
   surfaceMode: 'PISTA',           // presión de los neumáticos: 'PISTA' (alta) o 'DUNAS' (baja). También con la tecla G en la ficha
-  superficiePrueba: '',           // '' = la del tramo. 'arena', 'duna' o 'pedregal' fuerza ese suelo en todo el recorrido, para probar la física del desierto
+  superficiePrueba: '',           // '' = la del tramo; 'arena', 'duna' o 'pedregal' cubren toda la carretera (botón del terreno, tecla T)
+  terrenos: { // goma: presión que se pone sola al elegirlo · dif: 1 fácil … 4 muy difícil con cada presión
+    arena:    { goma: 'DUNAS', dif: { PISTA: 3, DUNAS: 2 }, nota: 'Es su terreno, pero con el depósito lleno pesa y se hunde.', truco: 'Lleva menos combustible y mantén el gas.' },
+    duna:     { goma: 'DUNAS', dif: { PISTA: 4, DUNAS: 3 }, nota: 'Arena honda con montones que hacen saltar.', truco: 'Llega recto a los montones, con inercia, y no pares en lo blando.' },
+    pedregal: { goma: 'PISTA', dif: { PISTA: 2, DUNAS: 2 }, nota: 'La suspensión larga se traga la piedra.', truco: 'Frena recto: con tanto peso se va largo.' },
+  },
   modos: { // neumático de desierto de perfil alto. hunde: cuánto se clava yendo despacio (multiplica la rodadura) · flota: m/s a partir de los que va por encima · cava: rodadura extra si patina
     PISTA: {
       nombre: 'PISTA RÁPIDA', altura: 0,
       neumaticos: {
         asfalto:  { muX: 1.06, muY: 0.97, picoX: 0.13, picoY: 9.0, C: 1.34, rodadura: 0.006 },
         tierra:   { muX: 0.99, muY: 0.91, picoX: 0.22, picoY: 13.5, C: 1.20, rodadura: 0.022 },
-        pedregal: { muX: 0.93, muY: 0.84, picoX: 0.24, picoY: 14.5, C: 1.18, rodadura: 0.032 },
+        pedregal: { muX: 0.97, muY: 0.92, picoX: 0.22, picoY: 12, C: 1.24, rodadura: 0.030 },
         barro:    { muX: 0.70, muY: 0.65, picoX: 0.34, picoY: 18, C: 1.12, rodadura: 0.066 },
-        arena:    { muX: 0.70, muY: 0.60, picoX: 0.42, picoY: 20, C: 1.08, rodadura: 0.085, hunde: 1.5, flota: 13, cava: 0.13 },
-        duna:     { muX: 0.62, muY: 0.52, picoX: 0.50, picoY: 23, C: 1.05, rodadura: 0.120, hunde: 1.8, flota: 16, cava: 0.18 },
+        arena:    { muX: 0.86, muY: 0.80, picoX: 0.32, picoY: 14, C: 1.18, rodadura: 0.070, hunde: 1.1, flota: 12, cava: 0.10 },
+        duna:     { muX: 0.80, muY: 0.74, picoX: 0.38, picoY: 16, C: 1.15, rodadura: 0.090, hunde: 1.3, flota: 14, cava: 0.13 },
       },
     },
     DUNAS: {
@@ -22,10 +27,10 @@ export const CONFIG = {
       neumaticos: {
         asfalto:  { muX: 0.96, muY: 0.86, picoX: 0.16, picoY: 11, C: 1.28, rodadura: 0.018 },
         tierra:   { muX: 0.95, muY: 0.86, picoX: 0.25, picoY: 15, C: 1.17, rodadura: 0.034 },
-        pedregal: { muX: 0.90, muY: 0.80, picoX: 0.26, picoY: 16, C: 1.16, rodadura: 0.044 },
+        pedregal: { muX: 0.95, muY: 0.90, picoX: 0.22, picoY: 12, C: 1.24, rodadura: 0.040 },
         barro:    { muX: 0.74, muY: 0.68, picoX: 0.36, picoY: 19, C: 1.11, rodadura: 0.060 },
-        arena:    { muX: 0.78, muY: 0.66, picoX: 0.46, picoY: 21, C: 1.06, rodadura: 0.060, hunde: 0.8, flota: 10, cava: 0.07 },
-        duna:     { muX: 0.72, muY: 0.60, picoX: 0.54, picoY: 24, C: 1.04, rodadura: 0.085, hunde: 1.0, flota: 12, cava: 0.10 },
+        arena:    { muX: 0.94, muY: 0.90, picoX: 0.30, picoY: 11.5, C: 1.17, rodadura: 0.050, hunde: 0.7, flota: 9, cava: 0.06 },
+        duna:     { muX: 0.92, muY: 0.85, picoX: 0.34, picoY: 12, C: 1.15, rodadura: 0.066, hunde: 0.8, flota: 10, cava: 0.08 },
       },
     },
   },
