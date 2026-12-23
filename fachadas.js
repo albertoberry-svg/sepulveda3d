@@ -94,7 +94,7 @@ export function crearFachadas(THREE, datos, aLocal, repinta, reales) {
         for (let i = 0; i < 200; i++) { g.fillStyle = tono(color, 0.93 + azar() * 0.12); g.fillRect(azar() * w, azar() * h, 6, 4); }
       }
     });
-    m.map.wrapS = m.map.wrapT = THREE.RepeatWrapping;
+    m.map.wrapS = m.map.wrapT = THREE.RepeatWrapping; m.name = 'muro-' + tipo + color; // el rally lo lee para saber si es piedra o revoco
     return (muros[clave] = m);
   }
 

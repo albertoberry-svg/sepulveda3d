@@ -318,7 +318,7 @@ addEventListener('error',function(e){if(/tejados|manzana|fachadas/.test(e.filena
 (function(){
 var w=document.getElementById('gamewrap'),f=document.getElementById('gameframe'),last=null;
 function cerrar(){w.hidden=true;f.removeAttribute('src')}
-function abrir(){f.src='juego/index.html?v=81';w.hidden=false;f.addEventListener('load',function(){try{f.contentWindow.focus()}catch(x){}},{once:true})}
+function abrir(){f.src='juego/index.html?v=192';w.hidden=false;f.addEventListener('load',function(){try{f.contentWindow.focus()}catch(x){}},{once:true})}
 addEventListener('message',function(ev){if(ev.source===f.contentWindow&&ev.data&&ev.data.juego==='cerrar')cerrar()});
 // --- meta 3D: arco con banderín de cuadros, coche parado debajo y público alrededor (prismas extruidos sobre la carretera)
 var LON=-3.753080,LAT=41.294641,TX=-0.99908,TY=-0.04282,KX=111320*Math.cos(LAT*Math.PI/180),KY=110574;
@@ -357,7 +357,7 @@ el.style.display=z<13?'none':'';el.style.width=el.style.height=t+'px';mk.setOffs
 map.on('move',coloca);coloca();
 el.addEventListener('click',function(ev){ev.stopPropagation();records()});
 }
-var COCHES=[['Rally','top5'],['Utilitario','top5_utilitario'],['Todoterreno','top5_todoterreno'],['Deportivo','top5_deportivo']],rec=document.getElementById('records'),sel=0,datos=[];
+var COCHES=[['i20 N',['utilitario_rally2']],['Sierra',['sierra_grupoa']],['GR Yaris',['yaris_rally1','yaris_rally1t']],['Mini',['mini_monte','mini_montet','mini_monten']],['205 T16',['raid_dakar','raid_dakard']]],rec=document.getElementById('records'),sel=0,datos=[];
 function tiempo(cs){var t=cs/100,m=Math.floor(t/60),s=(t-m*60).toFixed(2);return m+':'+(s<10?'0':'')+s}
 function pinta(){
 var tabs=document.getElementById('rectabs'),tb=document.getElementById('rectabla'),d=datos[sel];tabs.textContent='';tb.textContent='';
@@ -368,8 +368,8 @@ d.forEach(function(r,i){fila([i+1+'.',r.n,tiempo(r.t),String(r.f||'').split('-')
 function records(){
 rec.hidden=false;datos=[];pinta();
 var url=window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.databaseURL;
-COCHES.forEach(function(c,i){fetch(url+'/juego/'+c[1]+'.json').then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(v){
-datos[i]=Object.values(v||{}).filter(function(x){return x&&typeof x.n==='string'&&typeof x.t==='number'}).sort(function(a,b){return a.t-b.t}).slice(0,5);if(i===sel)pinta()}).catch(function(){datos[i]=null;if(i===sel)pinta()})})}
+COCHES.forEach(function(c,i){Promise.all(c[1].map(function(k){return fetch(url+'/juego/top5_'+k+'.json').then(function(r){if(!r.ok)throw 0;return r.json()})})).then(function(vs){
+datos[i]=[].concat.apply([],vs.map(function(v){return Object.values(v||{})})).filter(function(x){return x&&typeof x.n==='string'&&typeof x.t==='number'}).sort(function(a,b){return a.t-b.t}).slice(0,5);if(i===sel)pinta()}).catch(function(){datos[i]=null;if(i===sel)pinta()})})}
 document.getElementById('recx').onclick=function(){rec.hidden=true};
 rec.addEventListener('click',function(ev){if(ev.target===rec)rec.hidden=true});
 addEventListener('keydown',function(ev){if(ev.key==='Escape')rec.hidden=true});
