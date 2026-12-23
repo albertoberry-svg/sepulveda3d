@@ -1,7 +1,7 @@
 // Chasis Rally1: junta motor con ALS, aerodinámica, suspensión de gran recorrido y 4x4 50:50 sin diferencial central.
 // Con los dos ejes unidos el coche se resiste a girar en las horquillas: hay que provocar el derrape o tirar del freno de mano, que suelta el eje trasero.
-import { CONFIG } from './config.js?v=13';
-import { crearMotor } from './motor.js?v=5';
+import { CONFIG } from './config.js?v=15';
+import { crearMotor } from './motor.js?v=7';
 import { crearAero } from './aero.js?v=1';
 import { montaSuspension } from './suspension.js?v=3';
 import { crearRuedas } from '../rally2/ruedas.js?v=3';
