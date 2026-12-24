@@ -513,15 +513,16 @@ const gasV = () => ((keys.ArrowUp || keys.w || touch.g) ? 1 : MANDO.g); // tecla
 function step(dt) {
   const f = [Math.cos(st.th), Math.sin(st.th)], antes = [st.x, st.z];
   let thr = gasV(), brk = (keys.ArrowDown || keys.s || touch.b) ? 1 : MANDO.b;
-  const str = Math.max(-1, Math.min(1, ((keys.ArrowRight || keys.d) ? 1 : 0) - ((keys.ArrowLeft || keys.a) ? 1 : 0) + touch.x + MANDO.x)) * (st.fly ? 0.25 : 1);
+  let str = Math.max(-1, Math.min(1, ((keys.ArrowRight || keys.d) ? 1 : 0) - ((keys.ArrowLeft || keys.a) ? 1 : 0) + touch.x + MANDO.x)) * (st.fly ? 0.25 : 1);
   if (st.phase !== 'race' || st.fly) { thr = brk = 0; }
+  if (st.phase === 'done' && !st.fly) { const v = Math.hypot(st.vx, st.vz), k = (st.idx + 2 + Math.round(v * 0.16)) % NC, e = Math.atan2(CIR[k * 2 + 1] - st.z, CIR[k * 2] - st.x) - st.th; str = Math.max(-1, Math.min(1, Math.atan2(Math.sin(e), Math.cos(e)) * 2.2)); brk = st.vx * f[0] + st.vz * f[1] > 1 ? 0.6 : 0; } // pasada la meta frena solo y sigue la calzada hasta pararse
   st.steer += (str - st.steer) * Math.min(1, (MANDO.on ? 15 : 7) * dt);
   const road = onRoad(st.x, st.z), vf = st.vx * f[0] + st.vz * f[1];
   let nvf, slip0;
-  const parrilla = st.phase === 'count' ? [st.x, st.z, st.th] : null;
+  const parrilla = st.phase === 'count' || (st.phase === 'done' && !st.fly && Math.hypot(st.vx, st.vz) < 1.1) ? [st.x, st.z, st.th] : null;
   if (CINE) { // física de rally propia; los choques, saltos y el recorrido son los de siempre
     const e = 3, suelo = sueloCoche(), dh = (suelo(st.x + f[0] * e, st.z + f[1] * e) - suelo(st.x - f[0] * e, st.z - f[1] * e)) / (2 * e);
-    if (st.fly) { st.x += st.vx * dt; st.z += st.vz * dt; st.th += FIS.r * dt * 0.6; nvf = vf; const gas = gasV(); if (esR2()) R2.aire(dt, gas, st.air || 0); else FIS.rpm += ((gas ? 1.04 : 0.35) - FIS.rpm) * Math.min(1, dt * (gas ? 9 : 3)); } else { const r = (esR2() ? R2 : FIS).paso(dt, st, { dist: road ? 0 : (PL.proj(st.x, st.z) || { d: 99 }).d, thr, brk, str: st.steer, mano: !!keys[' '], asfalto: road, firme: road ? FIRME.situa(st.x, st.z) : null, pend: dh, agua: road && SALPICA ? SALPICA.agua : 0 }, CFG); nvf = r.vf; slip0 = r.desl; }
+    if (st.fly) { st.x += st.vx * dt; st.z += st.vz * dt; st.th += FIS.r * dt * 0.6; nvf = vf; const gas = gasV(); if (esR2()) R2.aire(dt, gas, st.air || 0); else FIS.rpm += ((gas ? 1.04 : 0.35) - FIS.rpm) * Math.min(1, dt * (gas ? 9 : 3)); } else { const r = (esR2() ? R2 : FIS).paso(dt, st, { dist: road ? 0 : (PL.proj(st.x, st.z) || { d: 99 }).d, thr, brk, str: st.steer, mano: !!keys[' '] && st.phase !== 'done', asfalto: road, firme: road ? FIRME.situa(st.x, st.z) : null, pend: dh, agua: road && SALPICA ? SALPICA.agua : 0 }, CFG); nvf = r.vf; slip0 = r.desl; }
     if (st.phase === 'count' && esR2()) R2.salida(dt, gasV()); else if (st.phase === 'count' && gasV()) FIS.rpm += (0.62 + Math.sin(performance.now() * 0.02) * 0.05 - FIS.rpm) * Math.min(1, dt * 9);
   } else {
   const vmax = road ? CFG.vmax : CFG.vmaxOff;
@@ -579,7 +580,7 @@ function step(dt) {
     if (st.prog >= LAPS * NC) finish();
   }
 }
-let flashT = 0; function flash(t) { $('sub').style.color = ''; $('sub').textContent = t; flashT = 2.5; }
+let flashT = 0, flashX = ''; function flash(t) { $('sub').style.color = ''; $('sub').textContent = flashX = t; flashT = 2.5; }
 function drawDash(sp) {
   const c = $('dash'), g = c.getContext('2d'), vf = st.vx * Math.cos(st.th) + st.vz * Math.sin(st.th), gi = gearInfo(sp, vf, st.fx && st.fx.thr);
   g.clearRect(0, 0, 150, 60); g.fillStyle = '#0b0e14'; g.fillRect(0, 0, 150, 60); g.fillStyle = '#a98a5b'; g.fillRect(0, 0, 150, 2); g.fillRect(0, 58, 150, 2); g.fillRect(0, 0, 2, 60); g.fillRect(148, 0, 2, 60);
@@ -668,11 +669,11 @@ function finish() {
 // ---------------------------------------------------------------- bucle
 let CAMARA = (() => { try { return localStorage.getItem('sep3d_juego_camara') || 'cabina'; } catch (e) { return 'cabina'; } })(); const CAMS = ['cabina', 'capo', 'fuera', 'alta'], NCAM = { cabina: 'CABINA', capo: 'CAPÓ', fuera: 'PERSECUCIÓN', alta: 'PERSECUCIÓN ALTA' };
 // cámara alta: metros libres detrás del coche antes de tocar la fachada de un edificio (con tres rayos en abanico)
-function libreAtras(x, z, dx, dz, L) {
+function libreAtras(x, z, dx, dz, L, aire = 1.0, min = 1.6) {
   let m = L; const i0 = Math.floor((Math.min(x, x + dx * L) - 2 + HALF) / CELL), i1 = Math.floor((Math.max(x, x + dx * L) + 2 + HALF) / CELL), j0 = Math.floor((Math.min(z, z + dz * L) - 2 + HALF) / CELL), j1 = Math.floor((Math.max(z, z + dz * L) + 2 + HALF) / CELL);
   for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) for (const s of SEG.get(ck(i, j)) || []) { if (s.length > 4) continue; const ex = s[2] - s[0], ez = s[3] - s[1];
     for (const o of [-0.13, 0, 0.13]) { const ux = dx - dz * o, uz = dz + dx * o, D = ux * ez - uz * ex; if (Math.abs(D) < 1e-6) continue; const px = s[0] - x, pz = s[1] - z, t = (px * ez - pz * ex) / D, q = (px * uz - pz * ux) / D; if (t > 0 && t < m && q > -0.02 && q < 1.02) m = t; } }
-  return m < L ? Math.max(1.6, m - 1.0) : L;
+  return m < L ? Math.max(min, m - aire) : L;
 }
 // vista con el ratón: arrastrar para mirar; en marcha vuelve sola al frente y con doble clic, al momento
 const raton = { yaw: 0, pit: 0, ty: 0, tp: 0, on: false, x: 0, y: 0, quieto: 9 };
@@ -755,7 +756,7 @@ function frame(now) {
     else { drawSemaforo(3, true); snd.beep(880, 0.45); if (CINE) snd.di('¡ya!'); $('msg').textContent = '¡YA!'; st.phase = 'race'; st.t0 = performance.now() - (st.sigueT || 0) * 1000; st.sigueT = 0; st.luz = 0; setTimeout(() => { if (st.phase === 'race') { $('msg').textContent = ''; $('semaforo').style.display = 'none'; } }, 800); cd0 = 0; }
   }
   if (!st.paused && (st.phase === 'race' || st.phase === 'count' || st.phase === 'done')) step(dt);
-  if (flashT > 0) { flashT -= dt; if (flashT <= 0 && st.phase === 'race') $('sub').textContent = ''; }
+  if (flashT > 0) { flashT -= dt; if (flashT <= 0 && $('sub').textContent === flashX) $('sub').textContent = ''; } // también en el menú y en la salida: si no, el aviso se quedaba toda la carrera
   // coche: posición y orientación sobre el terreno
   const gy = ground(st.x, st.z), e = 2.2, suelo = sueloCoche(); vert(dt, gy); const y = st.vfly ? Math.max(gy, st.ya) : gy;
   tmpA.set(-(suelo(st.x + e, st.z) - suelo(st.x - e, st.z)) / (2 * e), 1, -(suelo(st.x, st.z + e) - suelo(st.x, st.z - e)) / (2 * e)).normalize();
@@ -784,7 +785,12 @@ function frame(now) {
     V.y = ground(V.x, V.z); const cxp = V.x + Math.cos(V.ang) * V.r, czp = V.z + Math.sin(V.ang) * V.r;
     camPos.set(cxp, Math.max(ground(cxp, czp) + 1.8, V.y + V.alt), czp); vistaLook.x = V.x; vistaLook.y = V.y + 1.5; vistaLook.z = V.z; st.camInit = true; car.visible = false;
   } else if (st.phase === 'ready') { const a = (window.__orbit !== undefined ? window.__orbit : now * 0.00035 + 0.6), rr = CINE ? COCHE3D.E.selector || 5.6 : REAL ? 11.5 : 9.2; camPos.set(st.x + Math.cos(a) * rr, y + (CINE ? 1.35 : 2.4) + Math.sin(now * 0.0007) * 0.3, st.z + Math.sin(a) * rr); st.camInit = true; }
-  cam.position.copy(camPos); if (fr.shake > 0) cam.position.add(tmpA.set((Math.random() - 0.5) * fr.shake, (Math.random() - 0.5) * fr.shake, (Math.random() - 0.5) * fr.shake)); if (VISTA) camLook.set(vistaLook.x, vistaLook.y, vistaLook.z); else if (VENTANA()) camLook.set(st.x, y + (CFG.id === 'raptor' ? 0.86 : 0.62), st.z); else if (st.phase === 'ready') { const rx = -(st.z - camPos.z), rz = st.x - camPos.x, rl = Math.hypot(rx, rz) || 1; camLook.set(st.x + (rx / rl) * (innerWidth > 700 ? (CINE ? 1.1 : 2.6) : 0), y + (innerWidth > 700 ? 0.8 : 1.9), st.z + (rz / rl) * (innerWidth > 700 ? (CINE ? 1.1 : 2.6) : 0)); } else camLook.set(st.x + Math.cos(st.th) * 7, y + (ALTA ? 0.4 : 1.4), st.z + Math.sin(st.th) * 7); if (!VISTA && st.phase !== 'ready') { alza += ((fuegos.activo ? 1 : 0) - alza) * Math.min(1, 2.2 * dt); camLook.y += alza * 6.5; const pc = $('pace'); if (pc) pc.style.opacity = (1 - 0.75 * alza).toFixed(2); } cam.lookAt(camLook);
+  cam.position.copy(camPos);
+  if (CINE && !VISTA && st.phase !== 'ready' && (CAMARA === 'fuera' || ALTA)) { // persecución: si entre el coche y la cámara hay una casa o un muro alto, se acerca por encima del techo en vez de meterse dentro
+    const ox = camPos.x - st.x, oz = camPos.z - st.z, l = Math.hypot(ox, oz) || 1, m = libreAtras(st.x, st.z, ox / l, oz / l, l, 0.9, 0.6); st.topeCam = Math.min(l, m, (st.topeCam || l) + 5 * dt);
+    if (st.topeCam < l - 0.01) { const q = st.topeCam / l, x = st.x + ox * q, z = st.z + oz * q; cam.position.set(x, Math.max(ground(x, z) + 0.9, camPos.y + (ALTA ? 0 : (1 - q) * 1.1)), z); }
+  }
+  if (fr.shake > 0) cam.position.add(tmpA.set((Math.random() - 0.5) * fr.shake, (Math.random() - 0.5) * fr.shake, (Math.random() - 0.5) * fr.shake)); if (VISTA) camLook.set(vistaLook.x, vistaLook.y, vistaLook.z); else if (VENTANA()) camLook.set(st.x, y + (CFG.id === 'raptor' ? 0.86 : 0.62), st.z); else if (st.phase === 'ready') { const rx = -(st.z - camPos.z), rz = st.x - camPos.x, rl = Math.hypot(rx, rz) || 1; camLook.set(st.x + (rx / rl) * (innerWidth > 700 ? (CINE ? 1.1 : 2.6) : 0), y + (innerWidth > 700 ? 0.8 : 1.9), st.z + (rz / rl) * (innerWidth > 700 ? (CINE ? 1.1 : 2.6) : 0)); } else camLook.set(st.x + Math.cos(st.th) * 7, y + (ALTA ? 0.4 : 1.4), st.z + Math.sin(st.th) * 7); if (!VISTA && st.phase !== 'ready') { alza += ((fuegos.activo ? 1 : 0) - alza) * Math.min(1, 2.2 * dt); camLook.y += alza * 6.5; const pc = $('pace'); if (pc) pc.style.opacity = (1 - 0.75 * alza).toFixed(2); } cam.lookAt(camLook);
   const DENTRO = CINE && CAMARA !== 'fuera' && CAMARA !== 'alta' && (st.phase === 'race' || st.phase === 'count' || st.phase === 'done'); if (CINE) { COCHE3D.camara(DENTRO && CAMARA === 'cabina', DENTRO); LLUVIA.material.uniforms.cerca.value = DENTRO && CAMARA === 'cabina' ? 2.7 : 0.6; LLUVIA.material.uniforms.vc.value.set(st.vx, 0, st.vz).multiplyScalar(st.paused || st.phase === 'ready' ? 0 : 1); if (DENTRO) { camaraDentro(dt, sp); if (fr.shake > 0) cam.position.y += (Math.random() - 0.5) * fr.shake * 0.12; if (alza > 0.01) cam.rotateX(alza * 0.12); } }
   if (CINE && st.phase !== 'ready' && !VISTA) { mueveGolpe(st.paused ? 0 : dt); if (st.vibra > 0.01 && !st.paused && st.phase === 'race') { const w = now * 0.001, a = st.vibra * (DENTRO ? 0.0062 : 0.016); cam.position.y += a * (Math.sin(w * 83) + 0.7 * Math.sin(w * 131 + 1)); cam.rotateZ(a * 0.30 * Math.sin(w * 71 + 2)); cam.rotateX(a * 0.28 * Math.sin(w * 97)); } cam.position.y += golpeCam.y * (DENTRO ? 0.35 : 1); cam.rotateZ(golpeCam.r * (DENTRO ? 0.6 : 1)); cam.rotateX(golpeCam.y * (DENTRO ? 0.35 : 0.10)); }
   if (!VISTA && st.phase !== 'ready' && miraRaton(dt, sp)) { // vista con el ratón: dentro se gira la cabeza; fuera, la cámara da la vuelta al coche
