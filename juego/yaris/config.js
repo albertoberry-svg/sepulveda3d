@@ -70,7 +70,7 @@ export const CONFIG = {
     ayuda: 0.70,                        // 0-1: dosifica el pedal del teclado cerca del bloqueo. 0 = bloquea
     freno_mano: 4300,                   // hidráulico; además desacopla el eje trasero
   },
-  traccion: { ayuda: 0.50 },            // 0-1: dosifica el gas del teclado cuando patina
+  traccion: { ayuda: 0.50, cruzado: 0.85 },            // 0-1: dosifica el gas del teclado cuando patina · cruzado: 0-1, cuánto se retira esa ayuda yendo de lado, para salir con fuerza de los derrapes
   direccion: { maximo: 35, rapidez: 6.0, contravolante: 0.90 },
   aero: { // Cz·S y Cx·S en m². La carga crece con el cuadrado de la velocidad
     cxA: 0.90, difusor: 0.62, faldones: 0.38, morro: 0.50, alerones: 1.15, // suma: 2,65 m² (unos 320 kg a 160 km/h)
