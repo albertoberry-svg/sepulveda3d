@@ -41,7 +41,7 @@ export const CONFIG = {
     freno_mano: 3600,             // hidráulico, solo eje trasero
   },
   traccion: { ayuda: 0.42, patinaje: 1.9 }, // cuánto dosifica el gas del teclado y a partir de qué patinaje (1 = agarre máximo)
-  derrape: { angulo: 30, sujeta: 0.70, anticipa: 0.16, frenaGiro: 3.2 }, // ayudas contra el trompo (0 = ninguna): grados desde los que levanta el pie y cuánto, contravolante anticipado y freno al giro
+  derrape: { angulo: 30, sujeta: 0.10, anticipa: 0.16, frenaGiro: 3.2 }, // ayudas contra el trompo (0 = ninguna): grados desde los que levanta el pie y cuánto, contravolante anticipado y freno al giro
   direccion: { maximo: 38, rapidez: 5.6, contravolante: 0.95 },
   aero: { cxA: 0.72, apoyoDelantero: 0.10, apoyoAleron: 0.78, resistenciaAleron: 0.10, pierdeDerrapando: 0.45 }, // Cz·S y Cx·S en m²
   suspension: { // delante McPherson, detrás brazos semiarrastrados. [delante, detrás]
