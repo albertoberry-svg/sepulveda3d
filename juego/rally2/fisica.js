@@ -1,6 +1,6 @@
 // Chasis del Rally2: junta motor, transmisión 4x4 sin diferencial central, ruedas y dirección.
-import { CONFIG } from './config.js?v=20';
-import { crearMotor } from './motor.js?v=8';
+import { CONFIG } from './config.js?v=26';
+import { crearMotor } from './motor.js?v=9';
 import { crearRuedas } from './ruedas.js?v=3';
 import { pisaFirme } from '../firme.js?v=6';
 import { crearFrenoMano } from '../frenomano.js?v=1';
@@ -28,7 +28,7 @@ export function crearRally2(f) { // f: el estado que lee el resto del juego (mar
       f.beta = v > 2.5 && vf > 0 ? Math.atan2(vl, vf) : 0; const pico = sup.picoY * RAD, tope = Math.min(C.direccion.maximo * RAD, Math.atan(g.batalla * sup.muY * 9.81 * 1.12 / Math.max(6, v * v)) + pico * 1.0), dq = c.str * tope + lim(Math.sign(f.beta) * Math.max(0, Math.abs(f.beta) - 0.06) * (c.mano ? 0.2 : C.direccion.contravolante), -0.5, 0.5); f.d += lim(dq - f.d, -C.direccion.rapidez * h, C.direccion.rapidez * h);
       // pedales: quien conduce con teclado solo sabe pisar a fondo; la ayuda dosifica cerca del límite
       const patM = Math.max(...W.map((q) => q.k * (atras ? -1 : 1))) / sup.picoX, bloM = Math.max(W[0].k, W[1].k, W[2].k, W[3].k, 0) < 9 ? Math.max(...W.map((q) => -q.k * Math.sign(vf || 1))) / sup.picoX : 0;
-      const gg = gas * (1 - C.traccion.ayuda * lim((patM - 1.1) * 0.9, 0, 1)), pf = pisa * (1 - C.frenos.ayuda * lim((bloM - 0.95) * 2.2, 0, 1)); X.gas = gg; X.freno += (pf - X.freno) * Math.min(1, h * 22);
+      const gg = gas * (1 - C.traccion.ayuda * (1 - C.traccion.cruzado * lim((Math.abs(f.beta) - 0.12) / 0.2, 0, 1)) * lim((patM - 1.1) * 0.9, 0, 1)), pf = pisa * (1 - C.frenos.ayuda * lim((bloM - 0.95) * 2.2, 0, 1)); X.gas = gg; X.freno += (pf - X.freno) * Math.min(1, h * 22);
       const wm = (W[0].w + W[1].w + W[2].w + W[3].w) / 4, wt = c.mano ? (W[0].w + W[1].w) / 2 : wm, Tm = M.paso(h, gg, wt, pisa && !atras, patM > 1.6 ? 1 : 0), In = C.neumaticos.inercia + (M.cambio > 0 || c.mano ? 0 : M.inerciaRueda()), Tw = c.mano ? [Tm / 2 * HM.tira, Tm / 2 * HM.tira, 0, 0] : [Tm / 4, Tm / 4, Tm / 4, Tm / 4], BT = C.frenos.par * disco / 355 * X.freno;
       let Fx = 0, Fy = 0, Mz = 0;
       for (const w of W) { const d = w.eje ? 0 : f.d, cd = Math.cos(d), sd = Math.sin(d), vx = vf - f.r * w.z, vy = vl + f.r * w.x, wx = vx * cd + vy * sd, wy = -vx * sd + vy * cd, B = BT * (w.eje ? 1 - C.frenos.reparto : C.frenos.reparto) / 2 + (c.mano && w.eje ? C.frenos.freno_mano / 2 : 0); w.freno = B;

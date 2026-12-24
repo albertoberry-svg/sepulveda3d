@@ -50,7 +50,7 @@ export const CONFIG = {
     ayuda: 0.80,           // 0-1: el teclado frena a fondo; esto dosifica el pedal cerca del bloqueo. 0 = bloquea ruedas
     freno_mano: 3600,      // Nm en el eje trasero; además lo desacopla de la transmisión
   },
-  traccion: { ayuda: 0.55 }, // 0-1: dosifica el gas del teclado cuando patina. 0 = sin ayuda
+  traccion: { ayuda: 0.55, cruzado: 0.85 }, // 0-1: dosifica el gas del teclado cuando patina. 0 = sin ayuda · cruzado: 0-1, cuánto se retira esa ayuda yendo de lado, para salir con fuerza de los derrapes
   direccion: { maximo: 33, rapidez: 5.4, contravolante: 0.90 }, // grados, rad/s, y cuánto corrige solo el derrape
   suspension: { // McPherson en las cuatro. [delante, detrás]
     muelle: [46000, 38000],      // N/m en rueda
