@@ -407,7 +407,7 @@ const POST = CINE ? CI.crearPost(renderer, Q) : null;
 // ---------------------------------------------------------------- estado de carrera
 const st = { x: 0, z: 0, th: 0, vx: 0, vz: 0, steer: 0, pitchUp: new THREE.Vector3(0, 1, 0), phase: 'load', t0: 0, time: 0, prog: 0, idx: 0, lap: 1, laps: [], wrong: 0, count: 0, camInit: false };
 const dicho = new Set(), RK = CINE ? '_cine' : '', base = () => ({ utilitario: '_rally2', sierra: '_grupoa', yaris: SIMS.yaris && SIMS.yaris.modo() === 'GRAVEL' ? '_rally1t' : '_rally1', raid: SIMS.raid && (SIMS.raid.modo() === 'DUNAS' ? '_dakard' : '_dakar'), raptor: '_quad', mini: { TARMAC: '_monte', GRAVEL: '_montet', SNOW_ICE_STUDS: '_monten' }[SIMS.mini && SIMS.mini.modo()] }[CINE ? CFG.id : ''] || RK), clas = () => { const t = conTerr() ? R2.cfg.superficiePrueba : ''; return base() + (t ? '_' + t + (t === 'duna' ? 3 : 2) : ''); }; // la física nueva lleva su propia clasificación
-const keys = {}, touch = { g: false, b: false, x: 0 }; const MANDO = crearMando({ fase: () => (!$('otra').hidden ? 'otra' : !$('top5').hidden ? 'top' : !$('nombre').hidden ? 'nombre' : st.phase === 'ready' && $('listo').hidden ? 'load' : st.phase), tecla: (k) => ['keydown', 'keyup'].forEach((t) => dispatchEvent(new KeyboardEvent(t, { key: k }))), pulsa: (k, si) => { keys[k] = si; }, mira: (x, y) => { raton.ty = x; raton.tp = y; raton.quieto = 0; }, avisa: (t) => flash(t) }); // x: joystick de dirección, de -1 (izquierda) a 1 (derecha)
+const keys = {}, touch = { g: false, b: false, x: 0, y: 0 }; const MANDO = crearMando({ fase: () => (!$('otra').hidden ? 'otra' : !$('top5').hidden ? 'top' : !$('nombre').hidden ? 'nombre' : st.phase === 'ready' && $('listo').hidden ? 'load' : st.phase), tecla: (k) => ['keydown', 'keyup'].forEach((t) => dispatchEvent(new KeyboardEvent(t, { key: k }))), pulsa: (k, si) => { keys[k] = si; }, mira: (x, y) => { raton.ty = x; raton.tp = y; raton.quieto = 0; }, avisa: (t) => flash(t) }); // x: joystick de dirección, de -1 (izquierda) a 1 (derecha)
 function gearInfo(sp, vf, thr) {
   if (CINE) return { gear: vf < -0.5 ? 'R' : sp < 0.6 && !thr ? 'N' : String(FIS.marcha), rpm: Math.min(1, FIS.rpm) };
   const seg = CFG.vmax / 5, g = Math.min(4, Math.floor(sp / seg)), fr = Math.max(0, Math.min(1, (sp - g * seg) / seg)), rpm = g === 0 ? 0.2 + 0.8 * fr : 0.45 + 0.55 * fr;
@@ -476,10 +476,10 @@ function pisaCampo(dt) {
   if (c > 0.12 && campo.antes <= 0.12 && v > 5) { snd.entraCampo(q); golpeCam.v -= 0.5 + 1.1 * q; golpeCam.g += (Math.random() - 0.5) * 0.12 * q; } campo.antes = c;
   if (c < 0.1 && v > 2 && FIRME.ok && !st.fly && R2) { // firme de pueblo: golpe de cámara y sonido cuando una rueda cae en un bache o salta una junta
     const W = R2.ruedas, G = W.golpe; let m = 0, w = 0; if (G) { for (let i = 0; i < 4; i++) { const a = Math.abs(G[i]); if (a > 0.008 && !W.dentro[i]) { W.dentro[i] = 1; if (a > Math.abs(m)) { m = G[i]; w = i; } } else if (a < 0.004) W.dentro[i] = 0; G[i] = 0; } st.tBache = (st.tBache || 0) - dt;
-      if (m && st.tBache <= 0) { const f = Math.min(1, Math.abs(m) / 0.065) * (0.30 + 0.70 * Math.min(1, v / 25)); st.tBache = 0.11; golpeCam.v += (m < 0 ? -1 : 0.8) * (0.08 + 1.0 * f); golpeCam.g += (w & 1 ? 1 : -1) * 0.10 * f; snd.bache(0.46 * f); st.baches = (st.baches || 0) + 1; if (touch.g && navigator.vibrate) navigator.vibrate(Math.round(6 + 24 * f)); } }
+      if (m && st.tBache <= 0) { const f = Math.min(1, Math.abs(m) / 0.065) * (0.30 + 0.70 * Math.min(1, v / 25)); st.tBache = 0.11; golpeCam.v += (m < 0 ? -1 : 0.8) * (0.08 + 1.0 * f); golpeCam.g += (w & 1 ? 1 : -1) * 0.10 * f; snd.bache(0.46 * f); st.baches = (st.baches || 0) + 1; if ((touch.g || touch.y > 0) && navigator.vibrate) navigator.vibrate(Math.round(6 + 24 * f)); } }
     st.vibra = q * (0.10 + 0.20 * FIRME.en(FIRME.S, FIRME.L).mal); return; }
   if (c < 0.1 || v < 1.5) { st.vibra = 0; return; } st.vibra = c * q; campo.dist += v * dt;
-  if (campo.dist > campo.sig) { campo.dist = 0; campo.sig = 1.6 + Math.random() * 5.5; const f = c * (0.25 + 0.75 * q) * (0.35 + Math.random() * 0.65); golpeCam.v += (Math.random() < 0.7 ? -1 : 0.7) * (0.35 + 1.5 * f); golpeCam.g += (Math.random() - 0.5) * 0.16 * f; snd.bache(f); if (touch.g && navigator.vibrate) navigator.vibrate(Math.round(12 + 30 * f)); }
+  if (campo.dist > campo.sig) { campo.dist = 0; campo.sig = 1.6 + Math.random() * 5.5; const f = c * (0.25 + 0.75 * q) * (0.35 + Math.random() * 0.65); golpeCam.v += (Math.random() < 0.7 ? -1 : 0.7) * (0.35 + 1.5 * f); golpeCam.g += (Math.random() - 0.5) * 0.16 * f; snd.bache(f); if ((touch.g || touch.y > 0) && navigator.vibrate) navigator.vibrate(Math.round(12 + 30 * f)); }
 }
 function vertCine(dt, gy) {
   const gv = (gy - st.gyp) / dt, v = Math.hypot(st.vx, st.vz); st.gyp = gy; st.tSuelo = (st.tSuelo || 0) + dt;
@@ -509,10 +509,11 @@ function sueloCoche() { // sobre la carretera, las pendientes se miden solo con 
   const p = PL.proj(st.x, st.z); if (!p || p.d > PL.PLANO) return ground;
   return (x, z) => { const q = PL.proj(x, z); return q ? q.h + altoMonton(q) : ground(x, z); };
 }
-const gasV = () => ((keys.ArrowUp || keys.w || touch.g) ? 1 : MANDO.g); // teclado y pantalla, todo o nada; el mando, progresivo
+const gasV = () => ((keys.ArrowUp || keys.w || touch.g) ? 1 : Math.max(MANDO.g, touch.b ? 0 : touch.y)); // teclado y botones, todo o nada; el mando y el joystick de la pantalla, progresivos
+const frenoV = () => ((keys.ArrowDown || keys.s || touch.b) ? 1 : Math.max(MANDO.b, touch.g ? 0 : -touch.y)); // con un botón pisado, el joystick no le lleva la contraria
 function step(dt) {
   const f = [Math.cos(st.th), Math.sin(st.th)], antes = [st.x, st.z];
-  let thr = gasV(), brk = (keys.ArrowDown || keys.s || touch.b) ? 1 : MANDO.b;
+  let thr = gasV(), brk = frenoV();
   let str = Math.max(-1, Math.min(1, ((keys.ArrowRight || keys.d) ? 1 : 0) - ((keys.ArrowLeft || keys.a) ? 1 : 0) + touch.x + MANDO.x)) * (st.fly ? 0.25 : 1);
   if (st.phase !== 'race' || st.fly) { thr = brk = 0; }
   if (st.phase === 'done' && !st.fly) { const v = Math.hypot(st.vx, st.vz), k = (st.idx + 2 + Math.round(v * 0.16)) % NC, e = Math.atan2(CIR[k * 2 + 1] - st.z, CIR[k * 2] - st.x) - st.th; str = Math.max(-1, Math.min(1, Math.atan2(Math.sin(e), Math.cos(e)) * 2.2)); brk = st.vx * f[0] + st.vz * f[1] > 1 ? 0.6 : 0; } // pasada la meta frena solo y sigue la calzada hasta pararse
@@ -865,11 +866,12 @@ const agarra = (el, id) => { try { el.setPointerCapture(id); } catch (e) { /* el
   for (const [el, k] of B) { sinGesto(el); el.addEventListener('pointerdown', (e) => { D.set(e.pointerId, [k, el]); pinta(); agarra(el, e.pointerId); }); el.addEventListener('pointermove', (e) => { const a = D.get(e.pointerId), q = a && cual(e); if (q && q !== a[0]) { a[0] = q; pinta(); } });
     for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(t, (e) => { if (D.delete(e.pointerId)) pinta(); });
     MANDOS.push({ el, suelta() { let c = false; for (const [id, q] of D) if (q[1] === el) { D.delete(id); c = true; } if (c) pinta(); } }); } }
-{ // joystick de dirección: el giro es proporcional a lo que se desplaza el dedo; zona muerta en el centro y suave al principio
+{ // joystick: a los lados gira, adelante acelera y atrás frena (Alberto, 24-12-2026: así el pulgar derecho queda para el freno de mano). Todo proporcional a lo que se desplaza el dedo.
+  // Los dos ejes van por separado: en diagonal se gira y se acelera a tope. Atrás hay más zona muerta que adelante, y crece con el giro (k): al llevar el pulgar a un lado tiende a caer y frenaría sin querer.
   const z = $('joy'), base = $('joyb'), pomo = $('joyp'); let id = null; sinGesto(z);
   const pon = (dx, dy, R) => { const l = Math.hypot(dx, dy), k = l > R ? R / l : 1; pomo.style.transform = `translate(${(dx * k).toFixed(1)}px,${(dy * k).toFixed(1)}px)`; };
-  const mueve = (e) => { const r = base.getBoundingClientRect(), R = r.width * 0.31, dx = e.clientX - r.left - r.width / 2, dy = e.clientY - r.top - r.height / 2, a = Math.max(0, Math.min(1, (Math.abs(dx) / R - 0.06) / 0.94)); touch.x = Math.sign(dx) * a ** 1.2; pon(dx, dy, R); };
-  const suelta = (e) => { if (id === null || (e && e.pointerId !== id)) return; id = null; touch.x = 0; z.classList.remove('on'); pomo.style.transform = ''; };
+  const mueve = (e) => { const r = base.getBoundingClientRect(), R = r.width * 0.31, dx = e.clientX - r.left - r.width / 2, dy = e.clientY - r.top - r.height / 2, a = Math.max(0, Math.min(1, (Math.abs(dx) / R - 0.06) / 0.94)); touch.x = Math.sign(dx) * a ** 1.2; const y = -dy / R, t = (u, v) => Math.max(0, Math.min(1, (Math.abs(y) - u) / (v - u))), k = 0.25 * Math.min(1, Math.abs(dx) / R); touch.y = y > 0 ? t(0.2, 0.7) : -t(0.4 + k, 0.95 + k * 0.4); z.classList.toggle('gas', touch.y > 0); z.classList.toggle('fre', touch.y < 0); pon(dx, dy, R); };
+  const suelta = (e) => { if (id === null || (e && e.pointerId !== id)) return; id = null; touch.x = touch.y = 0; z.classList.remove('on', 'gas', 'fre'); pomo.style.transform = ''; };
   z.addEventListener('pointerdown', (e) => { id = e.pointerId; z.classList.add('on'); mueve(e); agarra(z, id); }); // manda siempre el último dedo: si se perdió la despedida del anterior, no bloquea
   z.addEventListener('pointermove', (e) => { if (e.pointerId === id) mueve(e); });
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) z.addEventListener(t, suelta);
