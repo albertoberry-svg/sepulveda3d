@@ -55,7 +55,7 @@ export const CONFIG = {
     cruzar: { giro: 2.75, lento: 14, fuerza: 6.5, tope: 7.5, recoge: 7.5 }, // giro (rad/s) que busca el piloto con el eje bloqueado; por encima de «lento» (m/s) baja, porque hay más inercia
   },
   traccion: { ayuda: 0.38,              // 0-1: dosifica el gas del teclado cuando patina
-    cruzado: 0.80 },                    // 0-1: cuánto afloja el piloto el gas si el quad se cruza de más. 0 = trompo asegurado
+    cruzado: 0.20 },                    // 0-1: cuánto afloja el piloto el gas si el quad se cruza de más. con 0,80 se ahogaba al salir de los derrapes
   direccion: { maximo: 40, rapidez: 4.2, contravolante: 0.85,
     deriva: 0.30,                       // 0-1: cuánto deslizamiento de las ruedas delanteras se busca con el manillar a tope
     sujeta: 0.30,                       // s: lo que corrige el piloto con los brazos cuando el quad gira más deprisa de lo que pide. Batalla corta = muy nervioso con 0

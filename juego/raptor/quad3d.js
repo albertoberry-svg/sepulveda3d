@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from '../../vendor/jsm/GLTFLoader.js';
 import { leeGlb } from '../glb.js?v=3';
 import { COCHE_INV } from '../cine.js?v=17';
-import { CONFIG } from './config.js?v=10';
+import { CONFIG } from './config.js?v=16';
 import { reflejaCristal } from '../rally2/pegatinas.js?v=15';
 const V3 = THREE.Vector3, Q4 = THREE.Quaternion, M4 = THREE.Matrix4, lim = (x, a, b) => Math.max(a, Math.min(b, x));
 const CALCA = { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, alphaTest: 0.02, side: THREE.FrontSide, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };

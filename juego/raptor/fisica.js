@@ -1,6 +1,6 @@
 // Física del Raptor 700R del Dakar: tracción trasera 4x2 con eje rígido, sin diferencial, piloto que mueve su peso y suspensión de largo recorrido.
-import { CONFIG, velocidadA } from './config.js?v=10';
-import { crearMotor } from './motor.js?v=8';
+import { CONFIG, velocidadA } from './config.js?v=16';
+import { crearMotor } from './motor.js?v=9';
 import { montaSuspension } from './suspension.js?v=1';
 import { crearPiloto } from './piloto.js?v=1';
 import { crearSuelo } from '../raid/superficie.js?v=1';
