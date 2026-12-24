@@ -96,7 +96,7 @@ export const CONFIG = {
     giro: 0.55,                         // ayuda al giro con el teclado (0 = solo física)
     angulo: 24,                         // grados de derrape desde los que el piloto afloja el freno
   },
-  traccion: { ayuda: 0.45, patinaje: 1.5 }, // dosifica el gas del teclado cuando patinan las delanteras
+  traccion: { ayuda: 0.45, patinaje: 1.5, cruzado: 0.85 }, // dosifica el gas del teclado cuando patinan las delanteras · cruzado: 0-1, cuánto se retira esa ayuda yendo de lado, para salir con fuerza de los derrapes
   direccion: { maximo: 37, rapidez: 7.5, contravolante: 0.85 },
   derrape: { angulo: 28, frenaGiro: 2.6 }, // freno al trompo (0 = ninguno)
   aero: { cxA: 0.80 },                  // Cx·S en m², con faros y baca

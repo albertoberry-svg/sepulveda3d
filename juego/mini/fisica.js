@@ -1,7 +1,7 @@
 // Chasis del Mini: tracción delantera con autoblocante mecánico, frenos sin servo ni ABS y frenada con el pie izquierdo.
 // Motor (motor.js), suspensión Hydrolastic (suspension.js), pie izquierdo (frenada.js), neumático compartido (rally2/ruedas.js), valores (config.js).
-import { CONFIG } from './config.js?v=15';
-import { crearMotor } from './motor.js?v=8';
+import { CONFIG } from './config.js?v=21';
+import { crearMotor } from './motor.js?v=9';
 import { crearFrenada } from './frenada.js?v=1';
 import { montaSuspension } from './suspension.js?v=1';
 import { crearRuedas } from '../rally2/ruedas.js?v=3';
@@ -32,7 +32,7 @@ export function crearMini(f) { // f: el estado que lee el resto del juego (march
       f.beta = v > 2.5 && vf > 0 ? Math.atan2(vl, vf) : 0; const ab = Math.abs(f.beta), pi = P.paso(h, f.beta), pico = sup.picoY * RAD, tope = Math.min(C.direccion.maximo * RAD, Math.atan(g.batalla * sup.muY * 9.81 * 1.12 / Math.max(6, v * v)) + pico), dq = lim(c.str * tope + Math.sign(f.beta) * Math.max(0, ab - 0.06) * (c.mano ? 0.2 : C.direccion.contravolante * (1 - 0.6 * P.k)), -C.direccion.maximo * RAD, C.direccion.maximo * RAD); f.d += lim(dq - f.d, -C.direccion.rapidez * h, C.direccion.rapidez * h);
       // pedales: el teclado solo pisa a fondo; las ayudas (0 = ninguna) dosifican
       patM = 0; let bloM = 0; for (const j of [0, 1]) patM = Math.max(patM, W[j].k * (atras ? -1 : 1) / sup.picoX); for (const w of W) bloM = Math.max(bloM, -w.k * Math.sign(vf || 1) / sup.picoX);
-      const gg = gas * (1 - C.traccion.ayuda * lim((patM - C.traccion.patinaje) * 0.8, 0, 1)), pf = (pie ? pi.pedal : pisa) * (1 - C.frenos.ayuda * lim((bloM - 0.95) * 2.2, 0, 1)); X.gas = gg; X.freno += (pf - X.freno) * Math.min(1, h * C.frenos.pedal);
+      const gg = gas * (1 - C.traccion.ayuda * (1 - C.traccion.cruzado * lim((Math.abs(f.beta) - 0.12) / 0.2, 0, 1)) * lim((patM - C.traccion.patinaje) * 0.8, 0, 1)), pf = (pie ? pi.pedal : pisa) * (1 - C.frenos.ayuda * lim((bloM - 0.95) * 2.2, 0, 1)); X.gas = gg; X.freno += (pf - X.freno) * Math.min(1, h * C.frenos.pedal);
       const wt = (W[0].w + W[1].w) / 2, Tm = M.paso(h, gg, wt, pisa && !atras, patM > 2.4 ? 1 : 0), Im = C.neumaticos.inercia + (M.cambio > 0 ? 0 : M.inerciaRueda(2));
       let Fx = 0, Fy = 0, Mz = 0;
       for (const w of W) { const e = w.eje, d = e ? 0 : f.d, cd = Math.cos(d), sd = Math.sin(d), vx = vf - f.r * w.z, vy = vl + f.r * w.x, wx = vx * cd + vy * sd, wy = -vx * sd + vy * cd, B = C.frenos.par * X.freno * (e ? 1 - pi.reparto : pi.reparto) / 2 + (c.mano && e ? C.frenos.freno_mano / 2 : 0); w.freno = B;
