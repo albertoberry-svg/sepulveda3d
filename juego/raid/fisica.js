@@ -1,6 +1,6 @@
 // Chasis Grand Raid: junta motor central, 4x4 35/65 viscoso, suspensión de 320 mm, combustible y suelo de desierto.
-import { CONFIG } from './config.js?v=12';
-import { crearMotor } from './motor.js?v=8';
+import { CONFIG } from './config.js?v=18';
+import { crearMotor } from './motor.js?v=9';
 import { crearSuelo } from './superficie.js?v=1';
 import { crearMasas } from './masas.js?v=1';
 import { montaSuspension } from './suspension.js?v=1';
@@ -32,7 +32,7 @@ export function crearRaid(f) { // f: el estado que lee el resto del juego (march
       const pico = sup.picoY * RAD, tope = Math.min(C.direccion.maximo * RAD, Math.atan(g.batalla * sup.muY * 9.81 * 1.12 / Math.max(6, v * v)) + pico), dq = c.str * tope + lim(Math.sign(f.beta) * Math.max(0, Math.abs(f.beta) - 0.06) * (c.mano ? 0.2 : C.direccion.contravolante), -0.5, 0.5); f.d += lim(dq - f.d, -C.direccion.rapidez * h, C.direccion.rapidez * h);
       // pedales: el teclado solo pisa a fondo; las ayudas dosifican cerca del límite
       let patM = 0, bloM = 0; for (const q of W) { patM = Math.max(patM, q.k * (atras ? -1 : 1) / sup.picoX); bloM = Math.max(bloM, -q.k * Math.sign(vf || 1) / sup.picoX); }
-      const gg = gas * (1 - C.traccion.ayuda * lim((patM - 1.1) * 0.9, 0, 1)), pf = pisa * (1 - C.frenos.ayuda * lim((bloM - 0.95) * 2.2, 0, 1)); X.gas = gg; X.freno += (pf - X.freno) * Math.min(1, h * 22);
+      const gg = gas * (1 - C.traccion.ayuda * (1 - C.traccion.cruzado * lim((Math.abs(f.beta) - 0.12) / 0.2, 0, 1)) * lim((patM - 1.1) * 0.9, 0, 1)), pf = pisa * (1 - C.frenos.ayuda * lim((bloM - 0.95) * 2.2, 0, 1)); X.gas = gg; X.freno += (pf - X.freno) * Math.min(1, h * 22);
       const wd = (W[0].w + W[1].w) / 2, wt = (W[2].w + W[3].w) / 2, wm = c.mano ? wd : wd * T.repartoDelantero + wt * (1 - T.repartoDelantero), Tm = M.paso(h, gg, wm, pisa && !atras, patM > 1.8 ? 1 : 0), In = C.neumaticos.inercia + (M.cambio > 0 || c.mano ? 0 : M.inerciaRueda()); M.enfria(h, v); D.gasta(h, M.par * M.rpm / 9549);
       const visc = c.mano ? 0 : lim((wt - wd) * T.viscoso, -T.viscosoMax, T.viscosoMax), Td = c.mano ? Tm * T.repartoDelantero * HM.tira : Tm * T.repartoDelantero + visc, Tt = c.mano ? 0 : Tm * (1 - T.repartoDelantero) - visc; X.central = [Td, Tt];
       let Fx = 0, Fy = 0, Mz = 0, pat = 0;

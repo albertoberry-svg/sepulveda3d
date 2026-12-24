@@ -74,7 +74,7 @@ export const CONFIG = {
     ayuda: 0.62,                        // 0-1: dosifica el pedal del teclado cerca del bloqueo. 0 = bloquea
     freno_mano: 4000,                   // hidráulico
   },
-  traccion: { ayuda: 0.45 },            // 0-1: dosifica el gas del teclado cuando patina
+  traccion: { ayuda: 0.45, cruzado: 0.85 },            // 0-1: dosifica el gas del teclado cuando patina · cruzado: 0-1, cuánto se retira esa ayuda yendo de lado, para salir con fuerza de los derrapes
   direccion: { maximo: 36, rapidez: 4.8, contravolante: 0.90 },
   aero: { cxA: 0.98, morro: 0.05, aleron: 0.42 }, // m²
   suspension: { // doble horquilla y dos amortiguadores por rueda. [delante, detrás]
