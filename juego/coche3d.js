@@ -6,11 +6,11 @@ import { leeGlb } from './glb.js?v=3';
 import { une } from './mallas.js?v=2';
 import { T, COCHE_INV } from './cine.js?v=17';
 import { cargaLogo, encaja } from './rally2/logo.js?v=5';
-import { CONFIG } from './rally2/config.js?v=20';
-import { CONFIG as SIERRA } from './sierra/config.js?v=18';
-import { CONFIG as YARIS } from './yaris/config.js?v=18';
-import { CONFIG as RAID } from './raid/config.js?v=12';
-import { CONFIG as MINI } from './mini/config.js?v=15';
+import { CONFIG } from './rally2/config.js?v=26';
+import { CONFIG as SIERRA } from './sierra/config.js?v=24';
+import { CONFIG as YARIS } from './yaris/config.js?v=24';
+import { CONFIG as RAID } from './raid/config.js?v=18';
+import { CONFIG as MINI } from './mini/config.js?v=21';
 import { ponPegatinas, reflejaCristal, texAleron } from './rally2/pegatinas.js?v=15';
 // medidas de cada modelo: ejes, vía, radio de rueda, plano de la luna (punto y dirección), cristales de los espejos y salida del escape
 const MODELOS = {
@@ -26,7 +26,7 @@ MODELOS.raid = { glb: 'raid', v: 3, XF: 1.280, XR: -1.580, VIA: 0.775, RAD: 0.36
   sitios: { base: new URL('raid/patrocinador/', import.meta.url).href, marca: 'Peugeot', ovalos: [[1, 0.690, 0, 0.100]], placa: [1.045, -0.50], dorsal: [1.300, -0.44], bajas: 1.015, nombres: [-0.13, 1.045], verif: [-0.585, 1.045], luneta: 1.10, modelo: [0.826, 0.27, 0.200, 0.024], escudos: [[-0.570, 1.280, 0, 0.125, true]] } };
 // el quad no comparte nada con un coche: lleva su propio montaje (raptor/quad3d.js)
 MODELOS.raptor = { glb: 'raptor', jinete: 'raptor_piloto', v: 7, XF: 0.640, XR: -0.640, VD: 0.541, VT: 0.483, RAD: 0.279, L: 1.85, W: 1.18, luna: [0, 0, 1, 0], barrido: [0, 0, 0, 0], ejes: [0.64, -0.64], ojos: [-0.17, 1.585, 0], caida: 1.80, fov: 76, capo: [0.76, 1.06], corte: 8500, huella: [0.64, -0.64, 0.52, 0.64, 0.483], selector: 4.1, atras3: 3.6, altoFuera: 2.05,
-  monta: async (E) => (await import('./raptor/quad3d.js?v=9')).monta(E, { prepara, comun: { inv, lodo, fango, moja } }) };
+  monta: async (E) => (await import('./raptor/quad3d.js?v=10')).monta(E, { prepara, comun: { inv, lodo, fango, moja } }) };
 const inv = { value: new THREE.Matrix4() }, tiembla = { value: new THREE.Vector4() }, tono = { value: new THREE.Color(0x14307c) }, limpia = { value: 0 }, moja = { value: 0 }, seca = { value: 0 }, atras = { value: 0 }, lodo = { value: 0 }, fango = { value: 0 }, piso = { value: -9 }; // lodo: suciedad acumulada en la chapa; fango: barro recién caído en la luna
 const PER = 0.92, A0 = -86, A1 = 17; // barrido del limpiaparabrisas, en grados
 const plano = { value: new THREE.Vector4() }, barr = { value: new THREE.Vector4() }; // barr: eje y largo de cada escobilla
