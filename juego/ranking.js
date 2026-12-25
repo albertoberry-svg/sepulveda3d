@@ -15,8 +15,9 @@ const locales = () => { try { const a = JSON.parse(localStorage.getItem(KEY) || 
 const guardaLocal = (a) => { try { localStorage.setItem(KEY, JSON.stringify(a)); } catch (e) { /* sin almacenamiento */ } };
 // El quad tiene una sola tabla para todos sus terrenos. El terreno (c: 0 tramo, 1 arena, 2 dunas, 3 pedregal) viaja en el decimal de las centésimas: 21034.2 = 3:30.34 en dunas.
 // Así caben en Firebase con las reglas de siempre (n, t y f) y los récords antiguos, sin decimal, son del tramo.
-const sinC = (t) => Math.floor(t + 1e-3), conC = (t) => Math.round((t - sinC(t)) * 10);
-const normaliza = (v) => Object.values(v || {}).filter((r) => r && typeof r.n === 'string' && typeof r.t === 'number').map((r) => ({ n: r.n, t: sinC(r.t) / 100, f: r.f || '', c: conC(r.t) })).sort((a, b) => a.t - b.t).slice(0, 5);
+// Los daños (d) van en el decimal siguiente: 21034.21 = dunas CON daños. Los récords de antes no lo llevan, así que salen SIN DAÑOS sin tocarlos (Alberto, 25-12-2026); la versión anterior del juego los sigue leyendo bien.
+const sinC = (t) => Math.floor(t + 1e-3), deC = (t) => Math.round((t - sinC(t)) * 100), conC = (t) => Math.floor(deC(t) / 10), conD = (t) => (deC(t) % 10 ? 1 : 0);
+const normaliza = (v) => Object.values(v || {}).filter((r) => r && typeof r.n === 'string' && typeof r.t === 'number').map((r) => ({ n: r.n, t: sinC(r.t) / 100, f: r.f || '', c: conC(r.t), d: conD(r.t) })).sort((a, b) => a.t - b.t).slice(0, 5);
 const hoy = () => new Date().toISOString().slice(0, 10);
 
 export const rank = {
@@ -28,11 +29,12 @@ export const rank = {
   },
   // Cada coche tiene su propio ranking: el Rally conserva la ruta original; los demás usan juego/top5_<id>.
   async usa(id, var_ = '') { if (var_) { RUTA = 'juego/top5_' + id + var_; KEY = 'sep3d_top5_v1_' + id + var_; this.id = id; this.lista = locales(); this.modo = 'local'; return this.cargar(); } RUTA = id === 'rally' ? 'juego/top5' : 'juego/top5_' + id; KEY = id === 'rally' ? 'sep3d_top5_v1' : 'sep3d_top5_v1_' + id; this.id = id; this.lista = locales(); this.modo = 'local'; return this.cargar(); },
-  mejor() { return this.lista.length ? this.lista[0].t : 0; },
+  primero(d) { return this.lista.find((r) => d === undefined || (r.d || 0) === d); }, // d: 1 con daños, 0 sin daños; sin él, el mejor de todos
+  mejor(d) { const r = this.primero(d); return r ? r.t : 0; },
   califica(t) { return this.lista.length < 5 || t < this.lista[this.lista.length - 1].t; },
   // Guarda el tiempo; devuelve la posición (0-4) en la lista, o -1 si ya no entra.
-  async guarda(n, t, c = 0) {
-    const cs = Math.round(t * 100), reg = { n, t: +(cs + c / 10).toFixed(1), f: hoy() };
+  async guarda(n, t, c = 0, dn = 0) {
+    const cs = Math.round(t * 100), reg = { n, t: +(cs + c / 10 + dn / 100).toFixed(2), f: hoy() };
     if (this.modo === 'global') {
       try {
         const { m, d } = await db();
@@ -41,9 +43,9 @@ export const rank = {
           const o = {}; arr.slice(0, 5).forEach((x, i) => { o[i] = { n: x.n, t: x.t, f: x.f || hoy() }; }); return o;
         }), 8000);
         if (!r.committed) throw new Error('rechazado');
-        this.lista = normaliza(r.snapshot.val()); return this.lista.findIndex((x) => x.n === n && Math.round(x.t * 100) === cs && x.c === c);
+        this.lista = normaliza(r.snapshot.val()); return this.lista.findIndex((x) => x.n === n && Math.round(x.t * 100) === cs && x.c === c && x.d === dn);
       } catch (e) { this.modo = 'local'; this.error = String((e && e.message) || e); this.lista = locales(); }
     }
-    const a = locales(), loc = { n, t: +t.toFixed(2), f: reg.f, c }; a.push(loc); a.sort((x, y) => x.t - y.t); const b = a.slice(0, 5); guardaLocal(b); this.lista = b; return b.indexOf(loc);
+    const a = locales(), loc = { n, t: +t.toFixed(2), f: reg.f, c, d: dn }; a.push(loc); a.sort((x, y) => x.t - y.t); const b = a.slice(0, 5); guardaLocal(b); this.lista = b; return b.indexOf(loc);
   },
 };

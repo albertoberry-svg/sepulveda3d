@@ -1,6 +1,7 @@
 // El pueblo del rally, ya construido, para móviles y tabletas: es lo mismo que levanta pueblo.js, guardado en un archivo (mat/m/pueblo.bin.gz).
 // Construirlo en el teléfono gastaba más memoria que todo lo demás junto y paraba la página varios segundos: en Chrome de iPhone la carga no pasaba del 35 % (Alberto, 24-12-2026).
-// GENERADO con taller_blender/pueblo_movil/hornea.sh. SI CAMBIAN LAS CASAS, LOS MÓDULOS DEL MAPA, EL RELIEVE O EL TRAZADO HAY QUE REHACERLO. Para comparar en un móvil con el construido allí mismo: ?pueblovivo
+// GENERADO con taller_blender/pueblo_movil/hornea.sh. SI CAMBIAN LAS CASAS, LOS MÓDULOS DEL MAPA, EL RELIEVE O EL TRAZADO HAY QUE REHACERLO. Para comparar con el construido allí mismo: ?pueblovivo
+// Desde el 25-12-2026 también en el ordenador (Alberto pidió que cargara antes): mat/pueblo_cine, pueblo_alta (alta y media) y pueblo_baja (baja y mínima). Si se rehace uno hay que rehacer los cuatro.
 import * as THREE from '../vendor/three.module.js';
 
 const infla = async (b) => {
@@ -9,12 +10,13 @@ const infla = async (b) => {
 };
 const dibujo = (blob) => new Promise((ok, mal) => { const i = new Image(), u = URL.createObjectURL(blob); i.onload = () => { const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; c.getContext('2d').drawImage(i, 0, 0); URL.revokeObjectURL(u); i.src = ''; ok(c); }; i.onerror = () => { URL.revokeObjectURL(u); mal(new Error('imagen del pueblo')); }; i.src = u; });
 
-export async function traePueblo({ scene, firma, casas, avanza = () => new Promise((ok) => setTimeout(ok, 0)) }) {
-  const r = await fetch(new URL('mat/m/pueblo.bin.gz?v=1', import.meta.url)); if (!r.ok) throw new Error('pueblo ' + r.status);
+export async function traePueblo({ archivo = 'm/pueblo.bin.gz?v=1', fotos, scene, firma, casas, avanza = () => new Promise((ok) => setTimeout(ok, 0)) }) {
+  const pf = fotos && fetch(new URL('mat/' + fotos, import.meta.url)).then((q) => { if (!q.ok) throw new Error('fotos del pueblo ' + q.status); return q.arrayBuffer(); }); pf?.catch(() => {}); // en el ordenador las fotos van aparte (separa.py)
+  const r = await fetch(new URL('mat/' + archivo, import.meta.url)); if (!r.ok) throw new Error('pueblo ' + r.status);
   let B = new Uint8Array(await r.arrayBuffer()); if (B[0] === 0x1f && B[1] === 0x8b) B = await infla(B); // por si el servidor ya lo entrega descomprimido
   const n0 = B[0] | B[1] << 8 | B[2] << 16 | B[3] << 24, H = JSON.parse(new TextDecoder().decode(B.subarray(4, 4 + n0))), C0 = 4 + n0;
   if (H.firma !== firma || H.casas !== casas) throw new Error('el pueblo guardado es de otro trazado'); // juego.js lo construye como siempre
-  const imgs = []; for (const [i, q] of H.I.entries()) { imgs.push(await dibujo(new Blob([B.subarray(C0 + q[2], C0 + q[2] + q[3])], { type: 'image/webp' }))); if (i % 20 === 19) await avanza(0.3 * i / H.I.length); }
+  const W0 = H.fuera ? new Uint8Array(await pf) : B, D0 = H.fuera ? 0 : C0, imgs = []; for (const [i, q] of H.I.entries()) { imgs.push(await dibujo(new Blob([W0.subarray(D0 + q[2], D0 + q[2] + q[3])], { type: 'image/webp' }))); if (i % 20 === 19) await avanza(0.3 * i / H.I.length); }
   const fuentes = imgs.map((c) => new (THREE.TextureSource || THREE.Source)(c)), T = H.T.map((q) => { const t = new THREE.CanvasTexture(imgs[q.i]); t.source = fuentes[q.i]; t.wrapS = q.ws; t.wrapT = q.wt; t.repeat.fromArray(q.r); t.offset.fromArray(q.o); t.rotation = q.rot; t.center.fromArray(q.c); t.colorSpace = q.cs; t.flipY = q.fy; t.anisotropy = q.an; t.magFilter = q.mg; t.minFilter = q.mn; t.generateMipmaps = q.gm; t.needsUpdate = true;
     if (q.libera) t.onUpdate = () => { const c = t.image; t.onUpdate = null; if (c && c.getContext) c.width = c.height = 0; }; return t; }); // ya en la gráfica, el lienzo sobra
   const lee = new THREE.MaterialLoader(), M = H.M.map((j) => { const m = lee.parse(j); for (const k in j) if (k.startsWith('T_')) m[k.slice(2)] = T[j[k]]; return m; });

@@ -2,11 +2,11 @@
 import * as THREE from 'three';
 import { REAL, lamb } from './estilo.js?v=54';
 import { buildCar } from './cars.js?v=77';
-import { texturaDeImagen } from './extras.js?v=76';
+import { texturaDeImagen } from './extras.js?v=77';
 import { crearBiondas } from './senales.js?v=3';
 import { juntaQuietos } from './junta.js?v=1';
 
-export function buildAmbiente({ scene, CIR, NC, ground, hash, addSeg, X, onRoad, user, cine }) {
+export function buildAmbiente({ scene, CIR, NC, ground, hash, addSeg, X, onRoad, user, cine, enBox = () => null, boxXZ }) {
   const { dSeg, P, tan, idx, fencePts } = X, upd = [], info = {}, layout = { aparcados: [], guardia: [], personas: [], vallas: fencePts.map((f) => [f.x, f.z]), carteles: X.adPts, paja: X.hayPts, neumaticos: X.tirePts };
   const AUTO = (user && user.automaticos) || {}, on = (k) => AUTO[k] !== false, USR = (user && user.elementos) || [], OC = (user && user.ocultar) || {}, RAD = { personas: 1.2, aparcados: 4, guardia: 5, carteles: 5 }, oc = (k, x, z) => (OC[k] || []).some(([a, b, r]) => Math.hypot(a - x, b - z) <= (r || RAD[k] || 3));
   const nearest = (x, z) => { let bi = 0, bd = 1e18; for (let i = 0; i < NC; i++) { const d = (CIR[i * 2] - x) ** 2 + (CIR[i * 2 + 1] - z) ** 2; if (d < bd) { bd = d; bi = i; } } return bi; };
@@ -94,6 +94,7 @@ export function buildAmbiente({ scene, CIR, NC, ground, hash, addSeg, X, onRoad,
   // ---- elementos colocados con el editor (elementos.json)
   const userRest = [];
   USR.forEach((e) => {
+    if (e.tipo !== 'persona' && enBox(e.x, e.z, 2.5)) return; // en el BOX no se aparca
     let [tx, tz] = tan(nearest(e.x, e.z)), llano = false; const x = e.x, z = e.z, ni = nearest(x, z), rd = Math.atan2(CIR[ni * 2] - x, CIR[ni * 2 + 1] - z);
     if (e.tipo === 'persona') { const n = Math.max(1, Math.min(40, e.n || 5)); for (let j = 0; j < n; j++) { const a = hash(j, 200 + ni) * 6.283, r = Math.sqrt(hash(j, 201 + ni)) * (0.6 + n * 0.22); addP(x + Math.cos(a) * r, z + Math.sin(a) * r, rd + (hash(j, 202) - 0.5) * 0.7, { user: true, wave: e.saluda === false ? false : hash(j, 203) < 0.5 }); } }
     else if (e.tipo === 'guardia') { let [gx, gz] = libre(x, z, 7.2); if (cine && normalAt(gx, gz).y < 0.975) { let mj = 1e9; for (let q = -22; q <= 22; q++) for (const s of [-1, 1]) for (const d of [6.8, 7.8]) { const [a, b] = side(idx(ni + q), s, d), c = Math.acos(Math.min(1, normalAt(a, b).y)) * 57 + Math.abs(q) * 0.12 + Math.abs(ground(a, b) - ground(CIR[idx(ni + q) * 2], CIR[idx(ni + q) * 2 + 1])) * 4; if (c < mj && dSeg(a, b) > 2.4 && eje(a, b) > 6.4) { mj = c; [gx, gz] = [a, b]; } } if (mj < 1e9) { [tx, tz] = tan(nearest(gx, gz)); llano = true; } } const sd = ((CIR[ni * 2] - gx) * -tz + (CIR[ni * 2 + 1] - gz) * tx) > 0 ? -1 : 1; patrullaAt(gx, gz, e.rot !== undefined && !llano ? Math.cos(e.rot * Math.PI / 180) : tx, e.rot !== undefined && !llano ? Math.sin(e.rot * Math.PI / 180) : tz, sd, true); }
@@ -108,6 +109,7 @@ export function buildAmbiente({ scene, CIR, NC, ground, hash, addSeg, X, onRoad,
     const quietos = coches.map((g) => [g.position.x, g.position.z, g.matrix.elements[0], g.matrix.elements[2], sos3d.some((s) => s.tipo === 'samur' && Math.hypot(s.m.elements[12] - g.position.x, s.m.elements[14] - g.position.z) < 0.5) ? 3.4 : 2.5]);
     for (let i = PEOPLE.length - 1; i >= 0; i--) { const p = PEOPLE[i]; if (quiosco && (Math.abs((p.x - 90) * 0.948 + (p.z + 15.2) * 0.319) < 2.9 && Math.abs((p.z + 15.2) * 0.948 - (p.x - 90) * 0.319 - 3) < 5.2 || Math.hypot(p.x - 83.6, p.z + 19.4) < 2.6) || accidente && (Math.hypot(p.x - accidente.x, p.z - accidente.z) < 9.5 || Math.hypot(p.x - accidente.gente[0][1], p.z - accidente.gente[0][2]) < 6.5 || accidente.gente.some((g) => Math.hypot(p.x - g[1], p.z - g[2]) < 1.3)) || enGrava(p.x, p.z) && quietos.some(([x, z, a, b, l]) => { const dx = p.x - x, dz = p.z - z; return Math.abs(dx * a + dz * b) < l && Math.abs(dz * a - dx * b) < 1.45; }) || enGrava(p.x, p.z) && !p.sos && (hash(i, 829) < 0.6 || sos3d.some((s) => { const dx = p.x - s.m.elements[12], dz = p.z - s.m.elements[14]; return Math.hypot(dx, dz) < (s.tipo === 'samur' ? 7 : 5.5); }))) PEOPLE.splice(i, 1); } // nadie metido dentro de un coche
   }
+  PEOPLE.forEach((p, i) => { const v = enBox(p.x, p.z, 1.6); if (!v) return; const u = 874.5 + ((v.u - 866) * 1.9 + hash(i, 831) * 6) % 11, [x, z] = boxXZ(u, 13.6 + hash(i, 832) * 3.4), [a, b] = boxXZ(u, 7); p.x = x; p.z = z; p.rot = Math.atan2(a - x, b - z); }); // el público que caía dentro del BOX lo mira desde la ladera
   const N = PEOPLE.length; info.personas = N; let golpea = null; const deco = { hierba: [], rocas: [], gente: [] }; // lo que se puede quitar sin cambiar los choques
   if (N && !cine) {
     const mkI = (geo, n) => { const m = new THREE.InstancedMesh(geo, lamb(0xffffff, { r: 0.9 }), n); m.castShadow = REAL; scene.add(m); return m; };

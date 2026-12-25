@@ -68,7 +68,10 @@ export function crearPlataforma(natural, CIR, NC) {
     // delante del nº 38 de Sancho García: rellano a ras de calle, sin muro (tiene la puerta y la cochera)
     { U: [751.5, 757.6], lado: 1, T: 1.4, k0: 747, k1: 761, c: [-66, -22, 100, 134], F: [[751.5, 4.4], [752, 9], [753, 11.5], [754, 10], [755, 7.6], [756, 6.6], [757, 4.9], [757.6, 4.4]], suelo: [[751.75, 757.5, 'cemento']] },
     // el aparcamiento de grava, al pie del muro de contención de la calle de arriba
-    { U: [757.4, 768], lado: -1, T: 0.9, k0: 754, k1: 770, c: [-46, 6, 66, 120], F: [[757.4, 4.4], [758, 11.5], [758.5, 14.2], [759, 15.2], [760, 16.7], [761, 18.2], [762, 19.2], [763, 20.4], [764, 21.2], [764.6, 20], [765.2, 14], [766, 8], [768, 4.4]], suelo: [[757.5, 766.75, 'grava']], grava: true }] : [];
+    { U: [757.4, 768], lado: -1, T: 0.9, k0: 754, k1: 770, c: [-46, 6, 66, 120], F: [[757.4, 4.4], [758, 11.5], [758.5, 14.2], [759, 15.2], [760, 16.7], [761, 18.2], [762, 19.2], [763, 20.4], [764, 21.2], [764.6, 20], [765.2, 14], [766, 8], [768, 4.4]], suelo: [[757.5, 766.75, 'grava']], grava: true },
+    // BOX, a la izquierda antes de la meta (Alberto, 25-12-2026): apartadero llano de asfalto con su entrada y su salida (box.js lo viste)
+    { U: [866, 889], lado: -1, T: 6, k0: 862, k1: 890, F: [[866, 4.2], [870, 6.6], [874, 10.2], [876, 11.3], [883.5, 11.3], [885, 7.6], [887, 5.2], [889, 4.2]], suelo: [[866.25, 888.75, 'asfalto']], box: true }] : [];
+  const ZBOX = ZONAS.find((Z) => Z.box); if (ZBOX) { const c = ZBOX.c = [1e9, -1e9, 1e9, -1e9]; for (let k = 862; k <= 890; k++) { c[0] = Math.min(c[0], CIR[k * 2] - 19); c[1] = Math.max(c[1], CIR[k * 2] + 19); c[2] = Math.min(c[2], CIR[k * 2 + 1] - 19); c[3] = Math.max(c[3], CIR[k * 2 + 1] + 19); } }
   const BORDILLO = 0.06; // la acera, unos 5 cm sobre la calzada (Alberto, 23-12-2026)
   const fondo = (Z, u) => { const i = Math.max(1, Z.F.findIndex((f) => f[0] >= u)), [a, b] = [Z.F[i - 1], Z.F[i]]; return a[1] + (b[1] - a[1]) * (u - a[0]) / (b[0] - a[0]); };
   // el aparcamiento de grava queda dentro de la horquilla: por abajo lo cierra la carretera, por arriba el muro de contención y al fondo el talud
@@ -86,7 +89,7 @@ export function crearPlataforma(natural, CIR, NC) {
     for (const Z of ZONAS) {
       if (x < Z.c[0] || x > Z.c[1] || z < Z.c[2] || z > Z.c[3]) continue; if (Z.grava) { const g = grava(x, z); if (g) return g; continue; } let bd = 1e9, q = null;
       for (let k = Z.k0; k < Z.k1; k++) { const ax = CIR[k * 2], az = CIR[k * 2 + 1], ex = CIR[k * 2 + 2] - ax, ez = CIR[k * 2 + 3] - az, t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez))), dx = x - ax - ex * t, dz = z - az - ez * t, d = Math.hypot(dx, dz); if (d < bd) { bd = d; q = { u: k + t, d, h: H[k] + (H[k + 1] - H[k]) * t, lado: ex * dz - ez * dx >= 0 ? 1 : -1 }; } }
-      if (q.lado !== Z.lado || q.u < Z.U[0] || q.u > Z.U[1]) continue; if (Z.auto) { const p = proj(x, z); if (p && p.d < q.d - 0.3 && (p.k < Z.k0 || p.k > Z.k1)) continue; } q.f = fondo(Z, q.u); q.T = Z.T || 3; q.cem = Z.cem; q.nueva = !!Z.suelo; q.s = Z.sube ? Z.sube(q.u, q.d) : Z.auto ? BORDILLO : 0; if (q.d < q.f + q.T) return q;
+      if (q.lado !== Z.lado || q.u < Z.U[0] || q.u > Z.U[1]) continue; if (Z.auto) { const p = proj(x, z); if (p && p.d < q.d - 0.3 && (p.k < Z.k0 || p.k > Z.k1)) continue; } q.f = fondo(Z, q.u); q.T = Z.T || 3; q.cem = Z.cem; q.box = !!Z.box; q.nueva = !!Z.suelo; q.s = Z.sube ? Z.sube(q.u, q.d) : Z.auto ? BORDILLO : 0; if (q.d < q.f + q.T) return q;
     }
     return null;
   }
@@ -134,6 +137,10 @@ export function crearPlataforma(natural, CIR, NC) {
 
   const admite = (i, lado) => NC !== 891 || defensa(idx(i), lado) === 'campo' || (idx(i) > 600 && idx(i) < 790); // ¿caben vallas sueltas de curva?
 
+  // el BOX: ¿está dentro del asfalto (con margen m)?, su contorno para la máscara de calzada y el paso de «punto del circuito y metros al eje» a coordenadas
+  const enBox = (x, z, m = 0) => { const v = villa(x, z); return v && v.box && v.d <= v.f + m ? v : null; };
+  const boxXZ = (u, d) => { const m = M[Math.floor(u * 4)], n = M[Math.floor(u * 4) + 1], t = u * 4 - Math.floor(u * 4); return [m.x + (n.x - m.x) * t - m.nx * d, m.z + (n.z - m.z) * t - m.nz * d]; };
+  const boxPoly = () => { if (!ZBOX) return []; const P = []; for (let i = ZBOX.U[0] * 4; i <= ZBOX.U[1] * 4; i++) P.push(boxXZ(i / 4, 3)); for (let i = ZBOX.U[1] * 4; i >= ZBOX.U[0] * 4; i--) P.push(boxXZ(i / 4, fondo(ZBOX, i / 4) + 0.1)); return P; };
   // altura del suelo (física y objetos)
   function ground(x, z) {
     const p = proj(x, z), v = p && p.d <= PLANO ? null : villa(x, z); if (v) return relleno(v, natural(x, z));
@@ -156,7 +163,7 @@ export function crearPlataforma(natural, CIR, NC) {
     return ground(x, z);
   }
 
-  const enGravera = (x, z) => !!GRAVA && x > -52 && x < -4 && z > 64 && z < 122; // aquí, cuadrícula fina también lejos del eje: el escalón del muro no admite celdas grandes
+  const enGravera = (x, z) => (!!GRAVA && x > -52 && x < -4 && z > 64 && z < 122) || (!!ZBOX && x > ZBOX.c[0] && x < ZBOX.c[1] && z > ZBOX.c[2] && z < ZBOX.c[3]); // aquí, cuadrícula fina también lejos del eje: el escalón del muro no admite celdas grandes
   function malla(HALF, ST, sub, uvDe) {
     const fino = ST / sub, NC2 = Math.round(2 * HALF / ST), NF = NC2 * sub + 1;
     const esFina = (i, j) => { if (i < 0 || j < 0 || i >= NC2 || j >= NC2) return false; const X = -HALF + (i + 0.5) * ST, Z = -HALF + (j + 0.5) * ST, p = proj(X, Z); return (!!p && p.d < 12) || enGravera(X, Z); };
@@ -310,5 +317,5 @@ export function crearPlataforma(natural, CIR, NC) {
     return lista;
   }
 
-  return { MAT_MURO, H, proj, ground, malla, pintada, arcen, acera, conos: CONOS, muros, muro: porIndice, admite, villa, enGrava: (x, z) => !!GRAVA && grava(x, z)?.d === 0, PLANO };
+  return { MAT_MURO, H, proj, ground, malla, pintada, arcen, acera, conos: CONOS, muros, muro: porIndice, admite, villa, enBox, boxXZ, boxPoly, enGrava: (x, z) => !!GRAVA && grava(x, z)?.d === 0, PLANO };
 }

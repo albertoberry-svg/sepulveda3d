@@ -1,7 +1,7 @@
 // Manto de arena, dunas o pedregal que tapa la carretera cuando el quad elige ese terreno (Alberto, 23-12-2026).
 // La forma (ondas, roderas, montones de las orillas y piedras) sale de mantoEn() y piedraEn(), en firme.js: la misma cuenta mueve las ruedas y levanta esta malla.
 import * as THREE from 'three';
-import { MANTO, mantoEn, piedraEn, CELDA } from './firme.js?v=6';
+import { MANTO, mantoEn, piedraEn, CELDA } from './firme.js?v=7';
 const COLS = [-3.7, -3.52, -3.3, -3.05, -2.75, -2.3, -1.8, -1.35, -0.9, -0.45, 0, 0.45, 0.9, 1.35, 1.8, 2.3, 2.75, 3.05, 3.3, 3.52, 3.7];
 const TROZOS = 24, NUM = { '': 0, arena: 1, duna: 2, pedregal: 3 };
 export function crearManto(scene, rm, CIR, NC, H, RW, basto = false) { // rm: la malla lisa de la calzada; basto: menos detalle (móvil y niveles bajos)

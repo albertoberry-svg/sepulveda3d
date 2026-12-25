@@ -19,7 +19,7 @@ export function crearMegafonia({ snd, centro }) {
   function suena(ctx) { src = ctx.createBufferSource(); src.buffer = buf; src.loop = true; src.loopStart = SOLAPE; src.loopEnd = SOLAPE + COMPASES; src.connect(N.agacha); src.start(0, SOLAPE + Math.floor(Math.random() * 4) * COMPASES / 4); }
 
   // ---- speaker
-  const copiloto = () => { try { return !!window.speechSynthesis && speechSynthesis.speaking; } catch (e) { return false; } };
+  const copiloto = () => !!snd.habla?.();
   function habla(ctx, id, l) { // id: momento; l: frases posibles. Espera a que esté descargada y a que acabe la anterior
     if (hechas.has(id) || ctx.currentTime < fin) return; const c = cola && cola.id === id ? cola : (cola = { id, n: uno(l), t: ctx.currentTime }), b = trae(ctx, c.n); if (!b || (copiloto() && ctx.currentTime - c.t < 1.2)) return; // al copiloto se le espera como mucho 1,2 s: hay navegadores que dejan «hablando» encendido
     hechas.add(id); cola = null; voz = ctx.createBufferSource(); voz.buffer = b; voz.connect(N.voz.vol); voz.start(); fin = ctx.currentTime + b.duration + 0.25; M.dicho.push(c.n); if (M.dicho.length > 20) M.dicho.shift();

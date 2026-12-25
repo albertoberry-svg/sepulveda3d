@@ -1,5 +1,5 @@
 // Efectos: polvo, humo de neumáticos, chispas (partículas cuadradas, estilo pixel) y marcas de frenada.
-import { HUELLA } from './salpica.js?v=39';
+import { HUELLA } from './salpica.js?v=40';
 import * as THREE from 'three';
 
 export function crearFX(scene, ground, cine = false) {
@@ -15,6 +15,8 @@ export function crearFX(scene, ground, cine = false) {
     fragmentShader: 'varying float va; varying vec3 vc; void main(){ vec2 q = gl_PointCoord - 0.5; float d = length(q) * 2.0; if (d > 1.0) discard; gl_FragColor = vec4(vc, va * ' + (cine ? '0.42 * (1.0 - d) * (1.0 - d * 0.5)' : '(1.0 - d * d * 0.8)') + '); }',
   });
   const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; scene.add(pts);
+  // el humo espeso deja además su profundidad, punteada según lo tupido que está: si no, la bruma del fondo lo borraba delante de los montes
+  let espeso = 0, pD = null; if (cine) { const md = mat.clone(); md.uniforms = mat.uniforms; md.depthWrite = true; md.colorWrite = false; md.transparent = true; md.vertexShader = mat.vertexShader.replace('va = palpha;', 'va = palpha; if (palpha < 0.35 || psize < 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);'); md.fragmentShader = 'varying float va; varying vec3 vc; void main(){ vec2 q = gl_PointCoord - 0.5; float d = length(q) * 2.0; if (d > 1.0) discard; float k = va * 0.42 * (1.0 - d) * (1.0 - d * 0.5), n = fract(52.9829189 * fract(dot(gl_FragCoord.xy + floor(va * 911.0) * vec2(5.588, 3.17), vec2(0.06711056, 0.00583715)))); if (k < n * 0.42 + 0.02) discard; gl_FragColor = vec4(1.0); }'; pD = new THREE.Points(geo, md); pD.frustumCulled = false; pD.renderOrder = 9; pD.visible = false; scene.add(pD); }
   const c = new THREE.Color();
   function emit(x, y, z, vx, vy, vz, s0, s1, life, color, a = 0.6, g = 0) {
     const k = head, p = P[k]; head = (head + 1) % MAXP;
@@ -68,11 +70,13 @@ export function crearFX(scene, ground, cine = false) {
       pos[i * 3] = p.x; pos[i * 3 + 1] = p.y; pos[i * 3 + 2] = p.z; size[i] = p.s0 + (p.s1 - p.s0) * u; alpha[i] = p.a * (1 - u) * (1 - u * 0.3);
     }
     geo.attributes.position.needsUpdate = geo.attributes.psize.needsUpdate = geo.attributes.palpha.needsUpdate = geo.attributes.pcol.needsUpdate = true;
+    if (pD) { espeso = Math.max(0, espeso - dt); pD.visible = espeso > 0; }
     shakeT = Math.max(0, shakeT - dt);
     const off = fx.road === false && sp > 6 ? Math.min(0.06, sp * 0.003) : 0;
     return { shake: shakeT * 0.9 + off };
   }
   function puff(x, y, z) { for (let i = 0; i < 9; i++) emit(x, y + 0.5, z, (Math.random() - 0.5) * 3, 0.8 + Math.random() * 1.5, (Math.random() - 0.5) * 3, 0.8, 2.4, 0.8, '#d6cdb8', 0.45); }
   function chispas(s, f) { const c = Math.cos(s.th), e = Math.sin(s.th); for (let i = 0; i < 14 + 26 * f; i++) emit(s.x + c * (Math.random() * 2.6 - 1.5) - e * (Math.random() - 0.5), ground(s.x, s.z) + 0.12, s.z + e * (Math.random() * 2.6 - 1.5) + c * (Math.random() - 0.5), s.vx * (0.35 + Math.random() * 0.4) + (Math.random() - 0.5) * 5, 0.8 + Math.random() * 3.2, s.vz * (0.35 + Math.random() * 0.4) + (Math.random() - 0.5) * 5, 0.07, 0.03, 0.35 + Math.random() * 0.3, Math.random() < 0.5 ? '#ffc24a' : '#ff8a2a', 3, 12); } // los bajos rozan
-  return { update, puff, chispas, limpia };
+  const chispa = (x, y, z, vx, vy, vz) => emit(x, y, z, vx, vy, vz, 0.07, 0.03, 0.35 + Math.random() * 0.4, Math.random() < 0.5 ? '#ffc24a' : '#ff8a2a', 3, 12);
+  return { update, puff, chispas, chispa, limpia, humo(...q) { espeso = 3; emit(...q); } };
 }

@@ -71,6 +71,7 @@ export function crearRestos(scene, terreno, pista, manto = () => 0) { // manto: 
       const l = Math.hypot(vx, vz) || 1, n = Math.round(4 + f * 5), en = (q) => [x + vx / l * R() * q + (R() - 0.5) * q * 0.7, z + vz / l * R() * q + (R() - 0.5) * q * 0.7];
       for (let i = 0; i < n; i++) bulto(...en(2.5 + f * 0.4), 0.04 + R() * R() * 0.20, [0x9a8a70, 0x857660, 0xb0a088][R() * 3 | 0], 0.75); for (let i = 0; i < n * 0.8; i++) bulto(...en(3.5 + f * 0.5), 0.06 + R() * 0.15, R() < 0.55 ? color : 0x17181b, 0.10); for (let i = 0; i < n * 1.2; i++) bulto(...en(2 + f * 0.4), 0.012 + R() * 0.02, R() < 0.8 ? 0xcfdde2 : 0xe07a1c, 0.5);
       for (let i = 0; i < 2 + f * 0.6; i++) calca(i & 1 ? 5 : 6, ...en(2), 0.8 + R() * 0.9, 0.8 + R() * 0.9, 0.85, 1.25); },
+    surco(x, z, f, duro) { calca(duro ? 5 : R() < 0.5 ? 0 : 6, x, z, 0.7 + f * 1.1 + R() * 0.4, 0.7 + f * 1.1 + R() * 0.4, duro ? 0.7 : 0.95, duro ? 1 : 0.75); if (!duro) for (let i = 0; i < 2 + 6 * f; i++) bulto(x + (R() - 0.5) * (0.8 + f), z + (R() - 0.5) * (0.8 + f), 0.03 + R() * R() * 0.13, TIERRA[R() * 4 | 0]); }, // hoyo que deja el coche al volcar
     sube() { ROD.sube(aqui[0], aqui[1]); CAL.sube(); BUL.sube(); }, limpia() { ROD.limpia(); CAL.limpia(); BUL.limpia(); ult.forEach((u) => { u.on = false; u.dentro = false; u.r = null; }); }, get cuenta() { return [ROD.n, CAL.n, BUL.n]; },
   };
 }
