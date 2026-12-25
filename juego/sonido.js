@@ -1,5 +1,5 @@
 // Sonido del nivel «Cine», todo generado aquí: motor turbo de cinco cilindros en bucles por régimen, cambio, soplado del turbo, neumáticos en mojado, lluvia en la chapa, gravilla, golpes y copiloto hablado.
-import { crearRadio } from './radio.js?v=15';
+import { crearRadio } from './radio.js?v=17';
 import { rumor, crujido, piedras, bache as hoyo } from './suelo.js?v=1';
 export function crearSonidoCine() {
   let radio = null, calmo = null, ctx = null, ok = false, muted = false, out, cab, N = {}, motor = [], gM, ant = {}, voz = null, sinVoz = false; try { muted = localStorage.getItem('sep3d_juego_mute') === '1'; } catch (e) { /* sin almacenamiento */ }
