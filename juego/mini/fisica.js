@@ -6,7 +6,7 @@ import { crearFrenada } from './frenada.js?v=1';
 import { montaSuspension } from './suspension.js?v=1';
 import { crearRuedas } from '../rally2/ruedas.js?v=3';
 import { crearSuelo } from '../raid/superficie.js?v=1';
-import { pisaFirme } from '../firme.js?v=6';
+import { pisaFirme } from '../firme.js?v=7';
 import { crearFrenoMano } from '../frenomano.js?v=1';
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)), RAD = Math.PI / 180, NOMBRE = { asfalto: 'asfalto seco', humedo: 'asfalto húmedo', tierra: 'tierra / grava', barro: 'barro', nieve: 'nieve', hielo: 'hielo', arena: 'arena blanda', duna: 'dunas', pedregal: 'pedregal' };
 export function crearMini(f) { // f: el estado que lee el resto del juego (marcha, rpm, turbo, derrape…)
