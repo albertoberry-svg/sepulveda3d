@@ -1,10 +1,12 @@
 // Yamaha Raptor 700R del Dakar en 3D: ruedas, trapecios, basculante, amortiguadores y manillar articulados; piloto que se mueve de verdad (cinemática inversa) y pantallas vivas.
+import { marca } from '../piezas.js?v=3';
 import * as THREE from 'three';
 import { GLTFLoader } from '../../vendor/jsm/GLTFLoader.js';
 import { leeGlb } from '../glb.js?v=3';
 import { COCHE_INV } from '../cine.js?v=17';
 import { CONFIG } from './config.js?v=16';
 import { reflejaCristal } from '../rally2/pegatinas.js?v=15';
+import { crearCaida } from './caida.js?v=2';
 const V3 = THREE.Vector3, Q4 = THREE.Quaternion, M4 = THREE.Matrix4, lim = (x, a, b) => Math.max(a, Math.min(b, x));
 const CALCA = { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, alphaTest: 0.02, side: THREE.FrontSide, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
 const limpio = (m) => m.name.replace(/\.\d+$/, '');
@@ -31,9 +33,11 @@ export async function monta(E, { prepara, comun }) {
     if (n === 'ropa') { m.color.setRGB(0.40, 0.43, 0.50); m.roughness = 0.95; } if (n === 'casco') m.color.setScalar(0.74); if (n === 'mochila') m.color.setScalar(0.80); if (n === 'p_logo') m.side = THREE.DoubleSide;
     if (n.startsWith('pintura')) { m.name = 'pintura' + n.slice(7); m.clearcoat = 1; m.clearcoatRoughness = 0.08; }
     return prepara(m, false, false, 'liso', E.ejes); };
+  // piezas que se rompen: aletas delanteras (morro), carenado (capó), colín (zaga), aletas traseras (alerón) y faros
+  const PZ = (o, g) => { let n = ''; for (let q = o; q && q.name !== 'cuerpo'; q = q.parent) n = q.name + ' ' + n; g.computeBoundingBox(); const z = (g.boundingBox.min.z + g.boundingBox.max.z) / 2; return /aletaD/.test(n) ? 'morro' : /carenado|cupula|morro/.test(n) ? 'capo' : /colin/.test(n) ? 'zaga' : /aletaT|aletin/.test(n) ? 'aleron' : /(^| )(faro|led)/.test(n) ? (z < 0 ? 'faroI' : 'faroD') : ''; };
   const nodo = (n) => S.getObjectByName(n), MOV = ['manillar', 'basculante', 'amorT', 'vastT', 'mueT', ...['trapInf', 'trapSup', 'amor', 'vast', 'mue'].flatMap((n) => [n + 'I', n + 'D'])];
-  const junta = (raiz, destino, salta = [], pre = null) => { const lot = new Map(), i0 = new M4().copy(raiz.matrixWorld).invert(); if (pre) i0.premultiply(pre); (function rec(o) { if (o !== raiz && salta.includes(o.name)) return; if (o.isMesh) { const m = mat(o.material), g = o.geometry.clone().applyMatrix4(new M4().multiplyMatrices(i0, o.matrixWorld)); (lot.get(m) || lot.set(m, []).get(m)).push({ g, m: o.material }); } o.children.forEach(rec); })(raiz);
-    lot.forEach((ps, m) => { const x = new THREE.Mesh(cose(ps, m === lisoM || m === lisoP), m); x.castShadow = !m.userData.calca; x.receiveShadow = true; if (m.userData.calca) x.renderOrder = m.name === 'cristal' ? 2 : 1; destino.add(x); }); return destino; };
+  const junta = (raiz, destino, salta = [], pre = null) => { const lot = new Map(), i0 = new M4().copy(raiz.matrixWorld).invert(); if (pre) i0.premultiply(pre); (function rec(o) { if (o !== raiz && salta.includes(o.name)) return; if (o.isMesh) { const m = mat(o.material), g = o.geometry.clone().applyMatrix4(new M4().multiplyMatrices(i0, o.matrixWorld)); (lot.get(m) || lot.set(m, []).get(m)).push({ g, m: o.material, p: raiz === nodo('cuerpo') ? PZ(o, g) : '' }); } o.children.forEach(rec); })(raiz);
+    lot.forEach((ps, m) => { const x = new THREE.Mesh(cose(ps, m === lisoM || m === lisoP), m); if (destino === cuerpo) marca(x.geometry, ps.map((p) => [p.g, p.p])); x.castShadow = !m.userData.calca; x.receiveShadow = true; if (m.userData.calca) x.renderOrder = m.name === 'cristal' ? 2 : 1; destino.add(x); }); return destino; };
   junta(nodo('cuerpo'), cuerpo, MOV); const mv = {}, Yv = new V3(0, 1, 0);
   for (const n of MOV) { const g = mv[n] = new THREE.Group(), o = nodo(n); g.position.copy(o.position); if (n.startsWith('mue')) { const lado = n[3], A = nodo('amor' + lado).position; g.userData.q0 = new Q4().setFromUnitVectors(Yv, o.position.clone().sub(A).normalize()); junta(o, g, [], new M4().makeRotationFromQuaternion(g.userData.q0.clone().invert())); } else junta(o, g); cuerpo.add(g); }
   // ruedas y manguetas: la mangueta gira con la dirección pero no rueda
@@ -97,5 +101,9 @@ export async function monta(E, { prepara, comun }) {
       const rum = e.rumbo === undefined ? 0 : ((Math.round(e.rumbo * 180 / Math.PI) % 360) + 360) % 360; pinta(PC, rum + '|' + Math.floor(e.metros / 10), (c) => { c.fillStyle = '#7fe0ff'; c.font = '700 62px ' + LT; c.fillText(String(rum).padStart(3, '0') + '°', 128, 62); c.fillStyle = '#eef4f6'; c.font = '600 44px ' + LT; c.fillText((e.metros / 1000).toFixed(2) + ' km', 128, 114); });
     },
     situa(car) { car.updateMatrixWorld(true); inv.value.copy(cuerpo.matrixWorld).invert(); COCHE_INV.value.copy(grupo.matrixWorld).invert().premultiply(tA.makeScale(1.94, 1, 1.54)); } }; // la sombra de contacto del suelo está hecha para un coche: se encoge al tamaño del quad
+  // en el aire, el barro del piloto se queda donde estaba (si no, cambiaba de sitio según se alejaba del quad)
+  const suelto = { value: 0 }, ya = new Set(); pi.traverse((o) => { const m = o.isSkinnedMesh && o.material; if (!m || ya.has(m)) return; ya.add(m); const f0 = m.onBeforeCompile, k0 = m.customProgramCacheKey; m.onBeforeCompile = (sh, r) => { f0.call(m, sh, r); sh.uniforms.suelto = suelto; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float suelto;').replace('vCo = (inv * modelMatrix * vec4(transformed, 1.0)).xyz;', 'vCo = (inv * modelMatrix * vec4(transformed, 1.0)).xyz;\n#ifdef USE_SKINNING\nif (suelto > 0.5) vCo = (bindMatrix * vec4(position, 1.0)).xyz;\n#endif'); }; m.customProgramCacheKey = () => k0.call(m) + 'suelto'; });
+  const caida = crearCaida({ hu, HU, reposo, p0, pos, giroDe, gira, cuerpo, esc }); let volando = false;
+  Object.assign(base, { accidente(si) { volando = si; suelto.value = 0; }, expulsa(S, ground, muros) { caida.graba(S, ground, muros); }, jinetea(t) { const v = volando && caida.pon(t); suelto.value = v ? 1 : 0; return v; }, rastro: (S) => caida.rastro(S) }); // en un vuelco el piloto sale despedido
   return base;
 }

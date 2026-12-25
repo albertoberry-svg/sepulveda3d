@@ -1,12 +1,12 @@
 // Física del Raptor 700R del Dakar: tracción trasera 4x2 con eje rígido, sin diferencial, piloto que mueve su peso y suspensión de largo recorrido.
 import { CONFIG, velocidadA } from './config.js?v=16';
-import { crearMotor } from './motor.js?v=9';
-import { montaSuspension } from './suspension.js?v=1';
+import { crearMotor } from './motor.js?v=10';
+import { montaSuspension } from './suspension.js?v=3';
 import { crearPiloto } from './piloto.js?v=1';
 import { crearSuelo } from '../raid/superficie.js?v=1';
 import { crearMasas } from '../raid/masas.js?v=1';
 import { crearRuedas } from '../rally2/ruedas.js?v=3';
-import { pisaFirme } from '../firme.js?v=6';
+import { pisaFirme } from '../firme.js?v=7';
 import { crearFrenos } from './frenos.js?v=1';
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)), RAD = Math.PI / 180;
 export function crearRaptor(f) { // f: el estado que lee el resto del juego (marcha, rpm, derrape…)
