@@ -6,7 +6,7 @@ import { crearAero } from './aero.js?v=1';
 import { montaSuspension } from './suspension.js?v=3';
 import { crearRuedas } from '../rally2/ruedas.js?v=3';
 import { crearSuelo } from '../raid/superficie.js?v=1';
-import { pisaFirme } from '../firme.js?v=6';
+import { pisaFirme } from '../firme.js?v=7';
 import { crearFrenoMano } from '../frenomano.js?v=1';
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)), RAD = Math.PI / 180;
 export function crearRally1(f) { // f: el estado que lee el resto del juego (marcha, rpm, turbo, derrape…)
