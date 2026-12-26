@@ -84,14 +84,14 @@ export const CONFIG = {
   },
   frenos: { // sin servo ni ABS
     delanteros: 'discos de 190 mm', traseros: 'tambores',
-    par: 2650, reparto: 0.66,           // Nm en total a fondo; 66 % delante
-    ayuda: 0.55,                        // 0-1: dosifica el pedal del teclado cerca del bloqueo. 0 = bloquea
+    par: 3450, reparto: 0.78, agarre: 0.42, // Nm en total a fondo; 78 % delante
+    ayuda: 0.80,                        // 0-1: dosifica el pedal del teclado cerca del bloqueo. 0 = bloquea
     pedal: 15,                          // 1/s: lo que tarda en hacer fuerza (sin servo, algo más lento)
     freno_mano: 1250,                   // mecánico, eje trasero
   },
   frenadaPieIzquierdo: { // gas a fondo + freno a la vez: las delanteras siguen tirando y la zaga desliza
     activo: true, velMin: 3.5,          // m/s
-    pedal: 0.55,                        // fuerza del pie izquierdo (0-1)
+    pedal: 0.42,                        // fuerza del pie izquierdo (0-1)
     reparto: 0.40,                      // parte que frena delante: el motor la compensa
     giro: 0.55,                         // ayuda al giro con el teclado (0 = solo física)
     angulo: 24,                         // grados de derrape desde los que el piloto afloja el freno
