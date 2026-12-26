@@ -3,7 +3,7 @@
 // Unidades: metros, kilos, segundos, Newton. Ángulos en grados donde se indica.
 export const CONFIG = {
   imagen: {
-    aleron: 'RALLY SEPÚLVEDA', luneta: 'RALLY SEPÚLVEDA', dorsal: '06',
+    aleron: 'RALLY SEPÚLVEDA', luneta: 'RALLYSEPULVEDA.COM', dorsal: '06',
     tripulacion: ['SEBASTIÁN GIL', 'COPILOTO'], // nombres en los cristales laterales
     escudo: 'escudo_sepulveda.png', // cantos del alerón, archivo en rally2/patrocinador/ ('' = sin escudo)
     emblema: true,          // emblema de la marca en capó y portón (false = sin marca)
