@@ -48,9 +48,9 @@ export const CONFIG = {
     tiempoCambio: 0.06, automatica: true, // secuencial de cinco marchas; false = E sube y Q baja
   },
   frenos: { // dos circuitos independientes, sin ABS (raptor/frenos.js)
-    maneta: { par: 490, sube: 0.09, suelta: 0.07 },   // freno delantero: Nm entre las dos ruedas, y segundos en llegar a fondo y en soltar
+    maneta: { par: 650, sube: 0.09, suelta: 0.07 },   // freno delantero: Nm entre las dos ruedas, y segundos en llegar a fondo y en soltar
     pedal: { par: 560, sube: 0.12, suelta: 0.09, acompana: 0.26 }, // freno trasero: un disco en el eje rígido. acompana: cuánto pedal da el piloto al frenar normal
-    ayuda: 0.75,                        // 0-1: dosifica el freno normal cerca del bloqueo, cada eje por su lado. El pedal a fondo siempre bloquea
+    agarre: 0.42, ayuda: 0.75,          // 0-1: dosifica el freno normal cerca del bloqueo, cada eje por su lado. El pedal a fondo siempre bloquea
     encoge: 0.45,                       // 0-1: la pinza trasera tira del basculante y agacha la zaga: con el pedal el morro se hunde menos
     cruzar: { giro: 2.75, lento: 14, fuerza: 6.5, tope: 7.5, recoge: 7.5 }, // giro (rad/s) que busca el piloto con el eje bloqueado; por encima de «lento» (m/s) baja, porque hay más inercia
   },

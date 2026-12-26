@@ -1,5 +1,5 @@
 // Panel de pruebas del quad (tecla F): velocidad, marcha, temperatura, peso del piloto, superficie, compresión de cada rueda y detector de vuelo.
-import { crearTelemetria as panel } from '../raid/telemetria.js?v=3';
+import { crearTelemetria as panel } from '../raid/telemetria.js?v=7';
 export function crearTelemetria(X) {
   const C = X.cfg, V = Object.create(X, { ajuste: { value: { nombre: 'DAKAR' } }, cfg: { value: Object.create(C, { suspension: { value: { recorrido: (C.suspension.recorrido[0] + C.suspension.recorrido[1]) / 2 } } }) } }); // aprovecha el panel del Grand Raid y cambia lo que no tiene un monocilíndrico 4x2
   const T = panel(V), d = document.body.lastElementChild; d.id = 'telemG'; const A = d.children[0], p0 = T.pinta; let ult = 0;
