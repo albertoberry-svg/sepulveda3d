@@ -2,12 +2,14 @@
 import * as THREE from 'three';
 import { pixText, textW } from './font.js?v=54';
 import { lamb as lambE, REAL } from './estilo.js?v=54';
-import { crearSenales, crearHitos, crearBiondas, metalGalv, crearIndicadores } from './senales.js?v=3';
+import { crearCartel } from './lamas.js?v=3';
+import { crearNotas } from './notas.js?v=2';
+import { crearSenales, crearHitos, crearBiondas, metalGalv, crearIndicadores } from './senales.js?v=16';
 
 const RAD = { personas: 1.2, aparcados: 4, guardia: 5, vallas: 3.5, carteles: 5, senales: 3.5, chevrones: 3, paja: 3.5, neumaticos: 3 };
 // imagen subida desde el editor -> textura 1024x384
 export function texturaDeImagen(url, w = 1024, h = 384, contain = false) { const c = document.createElement('canvas'); c.width = w; c.height = h; const g0 = c.getContext('2d'); g0.fillStyle = '#ffffff'; g0.fillRect(0, 0, w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const im = new Image(); im.onload = () => { if (contain) { const k = Math.min(w * 0.96 / im.width, h * 0.96 / im.height), iw = im.width * k, ih = im.height * k; g0.imageSmoothingQuality = 'high'; g0.drawImage(im, (w - iw) / 2, (h - ih) / 2, iw, ih); } else g0.drawImage(im, 0, 0, w, h); t.needsUpdate = true; }; im.src = url; return t; }
-export function buildExtras({ scene, CIR, NC, ground, hash, SEG, CELL, ck, addSeg, user, PL, cine }) {
+export function buildExtras({ scene, CIR, NC, ground, hash, SEG, CELL, ck, addSeg, user, PL, cine, alSentido }) {
   const galv = REAL ? metalGalv() : null, paneles = [], avisos = [], hitos = [];
   const OC = (user && user.ocultar) || {}, oc = (k, x, z) => (OC[k] || []).some(([a, b, r]) => Math.hypot(a - x, b - z) <= (r || RAD[k] || 3));
   const idx = (i) => ((i % NC) + NC) % NC, P = (i) => [CIR[idx(i) * 2], CIR[idx(i) * 2 + 1]];
@@ -31,7 +33,7 @@ export function buildExtras({ scene, CIR, NC, ground, hash, SEG, CELL, ck, addSe
     scene.add(im); return im;
   };
   const yaw = (tx, tz) => -Math.atan2(tz, tx);
-  const poste = (x, z, alto, ancho, mat, cima) => { const y0 = ground(x, z), h = cima - y0, p = new THREE.Mesh(new THREE.BoxGeometry(ancho, h, ancho), mat); p.position.set(x, y0 + h / 2, z); scene.add(p); };
+  const poste = (x, z, alto, ancho, mat, cima, giro = 0) => { const y0 = ground(x, z), h = cima - y0, p = new THREE.Mesh(new THREE.BoxGeometry(ancho, h, ancho * 0.8), mat); p.rotation.y = giro; p.position.set(x, y0 + h / 2, z); scene.add(p); };
 
   // ---- curvas: ápices cerrados (giro > ~52° en 40 m) y zonas curvas
   const apex = [];
@@ -93,7 +95,7 @@ export function buildExtras({ scene, CIR, NC, ground, hash, SEG, CELL, ck, addSe
     }
     const prev = apex[(n + apex.length - 1) % apex.length], gap = idx(a - prev); if (gap < 22) return; // curvas encadenadas: solo avisa la primera
     if (REAL) { // un solo triángulo de aviso (P-13), a unos 100 m; si ahí no cabe, se busca sitio cerca
-      for (const k of [25, 23, 27, 21, 29, 19]) { const [sx, sz] = P(a - k), [ux, uz] = tan(a - k), ox = sx - uz * 5.0, oz = sz + ux * 5.0; if (dSeg(ox, oz) < 0.7 || oc('senales', ox, oz)) continue; const g0 = ground(ox, oz), y = Math.max(g0, PL.H[idx(a - k)]), [vx, vz] = P(a - k - 12); avisos.push([ox, y + 1.95, oz, Math.atan2(vx - ox, vz - oz), dir, g0]); break; }
+      for (const k of [25, 23, 27, 21, 29, 19]) { const [sx, sz] = P(a - k), [ux, uz] = tan(a - k), ox = sx - uz * 5.0, oz = sz + ux * 5.0; if (dSeg(ox, oz) < 0.7 || oc('senales', ox, oz) || (NC === 891 && ox > 143.9 && ox < 158 && oz > 16 && oz < 28.5)) continue; /* ahí va el edificio de los soportales */ const g0 = ground(ox, oz), y = Math.max(g0, PL.H[idx(a - k)]), [vx, vz] = P(a - k - 12); avisos.push([ox, y + 1.95, oz, Math.atan2(vx - ox, vz - oz), dir, g0]); break; }
     } else for (const [m, k] of [[150, 38], [100, 25], [50, 13]]) {
       const [sx, sz] = P(a - k), [ux, uz] = tan(a - k), ox = sx - uz * 5.2, oz = sz + ux * 5.2; if (dSeg(ox, oz) < 1.4 || oc('senales', ox, oz)) continue;
       const y = Math.max(ground(ox, oz), PL.H[idx(a - k)]), b = board(5, 2.9, curvaSign(m, dir)); b.position.set(ox, y + 3.4, oz); b.lookAt(ox - ux * 10, b.position.y, oz - uz * 10); scene.add(b);
@@ -101,8 +103,17 @@ export function buildExtras({ scene, CIR, NC, ground, hash, SEG, CELL, ck, addSe
     }
   });
 
+  // el otro sentido lleva sus propios paneles y triángulos, además de los de siempre: en cada uno se ven los de cara y el dorso de los demás, como en una carretera de verdad
+  const P2 = (k) => P(-k), tan2 = (k) => { const [a, b] = tan(-k); return [-a, -b]; }, NOT2 = REAL && NC === 891 ? crearNotas(CIR.map((_, i) => CIR[((NC - (i >> 1)) % NC) * 2 + (i & 1)]), NC).notas : [], np = paneles.length, na = avisos.length;
+  NOT2.forEach((n, q) => { const a = n.i, dir = n.dir, lejosDe = (L, x, z, m) => L.every((p) => Math.hypot(p[0] - x, p[2] - z) > m);
+    for (let k = -6; k <= 8; k += 2) for (const j of [0, 0.5]) { const m = Math.floor(a + k + j), [ax, az] = P2(m), [bx, bz] = P2(m + 1), [ux, uz] = tan2(m), cx = ax + (bx - ax) * j, cz = az + (bz - az) * j, ox = cx + dir * uz * 5.45, oz = cz - dir * ux * 5.45; if (dSeg(ox, oz) < 0.5 || oc('chevrones', ox, oz) || (NC === 891 && ox > 143.9 && ox < 158 && oz > 16 && oz < 28.5) || !lejosDe(paneles, ox, oz, 0.95)) continue;
+      let mn = 1e9; for (let c = -14; c <= 14; c++) { const [qx, qz] = P2(m + c); mn = Math.min(mn, Math.hypot(qx - ox, qz - oz)); } if (mn < 4.4) continue; const [vx, vz] = P2(m - 6), g0 = ground(ox, oz), yc = Math.max(g0, PL.H[idx(-m)]); paneles.push([ox, yc + 1.12, oz, Math.atan2(vx - ox, vz - oz), dir, g0]); break; }
+    if (idx(a - NOT2[(q + NOT2.length - 1) % NOT2.length].i) < 22) return;
+    for (const k of [25, 23, 27, 21, 29, 19, 17]) { const [sx, sz] = P2(a - k), [ux, uz] = tan2(a - k), ox = sx - uz * 5.0, oz = sz + ux * 5.0; if (dSeg(ox, oz) < 0.7 || oc('senales', ox, oz) || (NC === 891 && ox > 143.9 && ox < 158 && oz > 16 && oz < 28.5) || !lejosDe(avisos, ox, oz, 1.2) || !lejosDe(paneles, ox, oz, 1.5)) continue; const g0 = ground(ox, oz), y = Math.max(g0, PL.H[idx(k - a)]), [vx, vz] = P2(a - k - 12); avisos.push([ox, y + 1.95, oz, Math.atan2(vx - ox, vz - oz), dir, g0]); break; } });
+  if (NOT2.length) console.log('señales del otro sentido: paneles', paneles.length - np, 'triángulos', avisos.length - na, 'de', NOT2.length, 'curvas');
   if (REAL) crearSenales(scene, { paneles, avisos }, galv);
-  if (REAL && NC === 891) crearIndicadores(scene, (k, lado, fuera) => { const i = Math.floor(k), t = k - i, [ax, az] = P(i), [bx, bz] = P(i + 1), [ux, uz] = tan(i), x = ax + (bx - ax) * t - lado * uz * fuera, z = az + (bz - az) * t + lado * ux * fuera, [vx, vz] = P(i - 7); return { p: [x, z], mira: Math.atan2(vx - x, vz - z), suelo: ground(x, z), via: PL.H[idx(i)] }; }, galv);
+  const enSentido2 = !NOT2.length ? null : (k, lado, fuera) => { const i = Math.floor(k), t = k - i, [ax, az] = P2(i), [bx, bz] = P2(i + 1), [ux, uz] = tan2(i), x = ax + (bx - ax) * t - lado * uz * fuera, z = az + (bz - az) * t + lado * ux * fuera, [vx, vz] = P2(i - 7); return { p: [x, z], mira: Math.atan2(vx - x, vz - z), suelo: ground(x, z), via: PL.H[idx(-i)], libre: Math.min(dSeg(x, z), ...paneles.concat(avisos).map((p) => Math.hypot(p[0] - x, p[2] - z) - 0.6)) }; };
+  if (REAL && NC === 891) crearIndicadores(scene, (k, lado, fuera) => { const i = Math.floor(k), t = k - i, [ax, az] = P(i), [bx, bz] = P(i + 1), [ux, uz] = tan(i), x = ax + (bx - ax) * t - lado * uz * fuera, z = az + (bz - az) * t + lado * ux * fuera, [vx, vz] = P(i - 7); return { p: [x, z], mira: Math.atan2(vx - x, vz - z), suelo: ground(x, z), via: PL.H[idx(i)] }; }, galv, enSentido2);
   // ---- publicidad del estudio (en rectas, a un lado u otro, de cara al piloto)
   let adTex = tex(256, 96, (g, w, h) => {
     g.fillStyle = '#efeae2'; g.fillRect(0, 0, w, h); g.fillStyle = '#a98a5b'; g.fillRect(0, 0, w, 5); g.fillRect(0, h - 5, w, 5);
@@ -119,8 +130,8 @@ export function buildExtras({ scene, CIR, NC, ground, hash, SEG, CELL, ck, addSe
     for (const s of [lastAd % 2 ? 1 : -1, lastAd % 2 ? -1 : 1]) {
       const ox = x - s * tz * 8.5, oz = z + s * tx * 8.5; if (dSeg(ox, oz) < 5 || dSeg(x - s * tz * 5.5, z + s * tx * 5.5) < 1.2) continue;
       if (oc('carteles', ox, oz)) { ok = true; lastAd = i; break; }
-      const y = Math.max(ground(ox, oz), PL.H[i]), b = board(adW, adH, adTex); b.position.set(ox, y + 2.4 + adH / 2, oz); b.lookAt(ox - tx * 10, b.position.y, oz - tz * 10); scene.add(b); adPts.push([ox, oz]);
-      for (const d of [-(adW / 2 - 0.5), adW / 2 - 0.5]) { const qx = ox - tz * d + tx * 0.22, qz = oz + tx * d + tz * 0.22, cima = y + 2.4 + adH; poste(qx, qz, 0, 0.25, lamb(0x4a4a4a), cima); }
+      const y = Math.max(ground(ox, oz), PL.H[i]), ty = tx * 0.22, tw = tz * 0.22; if (REAL) crearCartel({ scene, w: adW, h: adH, mat: board(1, 1, adTex).material, x: ox + ty, y: y + 2.4 + adH / 2, z: oz + tw, hacia: [-tx, -tz], alSentido }); else { const b = board(adW, adH, adTex); b.position.set(ox, y + 2.4 + adH / 2, oz); b.lookAt(ox - tx * 10, b.position.y, oz - tz * 10); scene.add(b); } adPts.push([ox, oz]);
+      for (const d of [-(adW / 2 - 0.5), adW / 2 - 0.5]) { const qx = ox - tz * d + tx * 0.22, qz = oz + tx * d + tz * 0.22, cima = y + 2.4 + adH; poste(qx, qz, 0, 0.25, lamb(0x4a4a4a), cima - 0.04, Math.atan2(tx, tz)); }
       ok = true; lastAd = i; used.push(i); break;
     }
   }
@@ -147,5 +158,5 @@ export function buildExtras({ scene, CIR, NC, ground, hash, SEG, CELL, ck, addSe
     const tri = new THREE.ConeGeometry(0.34, 0.8, 3); tri.rotateX(Math.PI); inst(tri, new THREE.MeshBasicMaterial({ color: 0xffffff }), fl, fl.map((_, n) => cols[n % 4]));
     for (const d of [-14, 14]) for (const s of [-1, 1]) { const px = x0 - tz * s * 4.6 + tx * d, pz = z0 + tx * s * 4.6 + tz * d, p = new THREE.Mesh(new THREE.BoxGeometry(0.22, 6.4, 0.22), mast); p.position.set(px, ground(px, pz) + 3.2, pz); scene.add(p); } }
   for (const [x, z] of (cine && PL.conos) || []) { const p = PL.proj(x, z); if (p && p.d > 4.1 && dSeg(x, z) > 0.45 && !conos.some((c) => Math.hypot(c[0] - x, c[1] - z) < 1.5)) conos.push([x, z]); }
-  return { conos, adTex, adRatio, adPts, hayPts: hay.map((h) => [h[0], h[2]]), tirePts: tires.map((h) => [h[0], h[2]]), galv, pajaMat: REAL ? pajaMat() : null, notes, paneles, avisos, dSeg, P, tan, AA, idx, fencePts, apexIdx: apex, apex: apex.length, fences: fence.length, ads: used.length, hay: hay.length, tires: tires.length };
+  return { crearCartel, conos, adTex, adRatio, adPts, hayPts: hay.map((h) => [h[0], h[2]]), tirePts: tires.map((h) => [h[0], h[2]]), galv, pajaMat: REAL ? pajaMat() : null, notes, paneles, avisos, dSeg, P, tan, AA, idx, fencePts, apexIdx: apex, apex: apex.length, fences: fence.length, ads: used.length, hay: hay.length, tires: tires.length };
 }

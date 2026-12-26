@@ -1684,17 +1684,6 @@
    "saluda": true
   },
   {
-   "id": 214,
-   "tipo": "coche",
-   "x": -36.8,
-   "z": 159.9,
-   "s": 3157,
-   "lado": "der",
-   "off": 7.2,
-   "modelo": "hatch",
-   "color": "#e9e9ec"
-  },
-  {
    "id": 215,
    "tipo": "coche",
    "x": -1.8,
@@ -1702,17 +1691,6 @@
    "s": 3069,
    "lado": "der",
    "off": 8.1,
-   "modelo": "hatch",
-   "color": "#e9e9ec"
-  },
-  {
-   "id": 216,
-   "tipo": "coche",
-   "x": -26.8,
-   "z": 154.7,
-   "s": 2288,
-   "lado": "der",
-   "off": 8.5,
    "modelo": "hatch",
    "color": "#e9e9ec"
   },
@@ -4425,17 +4403,6 @@
    "saluda": true
   },
   {
-   "id": 465,
-   "tipo": "coche",
-   "x": -809.2,
-   "z": -85.7,
-   "s": 1515,
-   "lado": "izq",
-   "off": 6.2,
-   "modelo": "hatch",
-   "color": "#e9e9ec"
-  },
-  {
    "id": 466,
    "tipo": "guardia",
    "x": -317.5,
@@ -4483,17 +4450,6 @@
    "s": 1280,
    "lado": "der",
    "off": 9.5
-  },
-  {
-   "id": 471,
-   "tipo": "coche",
-   "x": -815.9,
-   "z": -90.6,
-   "s": 1515,
-   "lado": "der",
-   "off": 14.5,
-   "modelo": "auto",
-   "color": "auto"
   }
  ],
  "ocultar": {

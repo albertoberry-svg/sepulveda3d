@@ -108,10 +108,10 @@ void main(){ vec3 a = texture2D(i, vec2(q.x, 1.0 - q.y), lejos * 2.2).rgb; float
 
   // ---- cada cuadro: devuelve si ha pintado la señal
   const API = { centro, luz, bruma, grupo: G, led, M, cT, tv, PLANOS, tele: true, fuerza: null,
-    paso({ dt, ahora, cam, car, cuerpo, k, v, D, nivel, corre, largo = 4, fuera, visto, repon, di }) {
+    paso({ dt, ahora, cam, car, cuerpo, k, kl = k, v, D, nivel, corre, largo = 4, fuera, visto, repon, di }) {
       const d = cam.position.distanceTo(centro), cerca = d < VER; if (corre && dt > 0 && (recT += dt) > 0.033) { recT = 0; REC.push([car.position.x, car.position.y, car.position.z, ...car.quaternion.toArray(), k, cuerpo.rotation.x, cuerpo.rotation.z, v]); if (REC.length > 200) REC.shift(); }
-      if (corre && !M.dicho && D.lap === 1 && k > 232 && k < 248 && v > 8 && di) { M.dicho = true; di('¡Sonríe, que salimos en la tele!'); } // se ve a lo lejos, antes de que empiece el speaker
-      if (!cerca) { M.modo = 'vivo'; M.para = 0; if (k < 200 || k > 400) M.dicho = false; M.corte = mL.uniforms.corte.value = 0; if (d > LEJOS) return false; } lejos.value = suave(100, 600, d);
+      if (corre && !M.dicho && D.lap === 1 && kl > 232 && kl < 248 && v > 8 && di) { M.dicho = true; di('¡Sonríe, que salimos en la tele!'); } // se ve a lo lejos, antes de que empiece el speaker
+      if (!cerca) { M.modo = 'vivo'; M.para = 0; if (kl < 200 || kl > 400) M.dicho = false; M.corte = mL.uniforms.corte.value = 0; if (d > LEJOS) return false; } lejos.value = suave(100, 600, d);
       aux.copy(cam.position).sub(centro); if (aux.dot(nor) < 2) return false; cam.updateMatrixWorld(); fr.setFromProjectionMatrix(mv.multiplyMatrices(cam.projectionMatrix, mv.copy(cam.matrixWorld).invert())); const [w0, cada, hz0] = PLAN[nivel] || PLAN.media, hz = cerca ? hz0 : 1.5; let si = fr.intersectsSphere(bola);
       if (si && d > 120) { if (ahora - (M.tT || -9) > 0.4 || ahora < M.tT) { M.tT = ahora; M.tapa = oculta(cam.position); } si = !M.tapa; } // detrás de una loma no se pinta
             M.t += dt; M.tm += dt; M.corte = M.corte > 0 ? (M.corte + dt * 1.5 >= 1 ? 0 : M.corte + dt * 1.5) : 0; mL.uniforms.corte.value = M.corte;

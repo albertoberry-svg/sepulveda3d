@@ -64,7 +64,7 @@ export function crearPlataforma(natural, CIR, NC) {
   const ZONAS = VILLA ? [{ U: VILLA, F: FONDO_V, lado: 1, k0: 630, k1: 654, c: [2, 62, -16, 32] }, { U: VIOL, F: FONDO_L, lado: -1, k0: 688, k1: 706, c: [100, 140, 88, 124], cem: true },
     // acera izquierda de los Fueros y la plaza del Trigo: el relieve subía 2 m a cinco metros del eje y todo eso es llano (Alberto, 23-12-2026)
     { U: [597.5, 615.5], lado: -1, T: 2, k0: 592, k1: 620, c: [-150, -50, -6, 56], F: [[597.5, 4.2], [599, 6.5], [600, 8.5], [601, 7.3], [605.6, 7.5], [606, 21.4], [610.7, 21.6], [611.1, 9], [612, 8], [613.4, 8], [614, 6], [615.5, 4.2]], sube: (u, d) => (u > 605.7 && u < 611 ? 0.11 * Math.max(0, d - 6.5) : 0), suelo: [[598.5, 605.75, 'losa'], [605.75, 611, 'asfalto'], [611, 615.25, 'losa']] },
-    { U: [625.6, 649], lado: -1, k0: 621, k1: 653, c: [-36, 58, -26, 26], T: 4, pretil: [626.75, 630], F: [[625.6, 4.2], [626.6, 5], [627, 7], [628, 6.3], [630, 6.2], [631, 7.6], [631.2, 11.4], [633.2, 11.4], [633.4, 7.2], [634, 6], [635, 5], [635.6, 4.2], [637, 4.2], [638, 6.4], [639, 8.4], [640, 9.6], [641, 10.8], [642, 11.8], [642.8, 8], [643.8, 5], [645, 4.8], [649, 4.2]], sube: (u, d) => (u > 631 && u < 633.4 ? Math.min(2.04, 0.51 * Math.max(0, d - 7.4)) : 0), pav: 7.6, suelo: [[626, 638, 'losa'], [638, 643.25, 'cantos', 20], [643.25, 648.5, 'losa']] },
+    { U: [625.6, 649], lado: -1, k0: 621, k1: 653, c: [-36, 58, -26, 26], T: 4, pretil: [626.75, 632.75], F: [[625.6, 4.2], [626.6, 5], [627, 7], [628, 6.3], [630, 6.2], [631, 7.6], [631.2, 11.4], [633.2, 11.4], [633.4, 7.2], [634, 6], [635, 5], [635.6, 4.2], [637, 4.2], [638, 6.4], [639, 8.4], [640, 9.6], [641, 10.8], [642, 11.8], [642.8, 8], [643.8, 5], [645, 4.8], [649, 4.2]], sube: (u, d) => (u > 631 && u < 633.4 ? Math.min(2.04, 0.51 * Math.max(0, d - 7.4)) : 0), pav: 7.6, suelo: [[626, 638, 'losa'], [638, 643.25, 'cantos', 20], [643.25, 648.5, 'losa']] },
     // delante del nº 38 de Sancho García: rellano a ras de calle, sin muro (tiene la puerta y la cochera)
     { U: [751.5, 757.6], lado: 1, T: 1.4, k0: 747, k1: 761, c: [-66, -22, 100, 134], F: [[751.5, 4.4], [752, 9], [753, 11.5], [754, 10], [755, 7.6], [756, 6.6], [757, 4.9], [757.6, 4.4]], suelo: [[751.75, 757.5, 'cemento']] },
     // el aparcamiento de grava, al pie del muro de contención de la calle de arriba
@@ -72,6 +72,10 @@ export function crearPlataforma(natural, CIR, NC) {
     // BOX, a la izquierda antes de la meta (Alberto, 25-12-2026): apartadero llano de asfalto con su entrada y su salida (box.js lo viste)
     { U: [866, 889], lado: -1, T: 6, k0: 862, k1: 890, F: [[866, 4.2], [870, 6.6], [874, 10.2], [876, 11.3], [883.5, 11.3], [885, 7.6], [887, 5.2], [889, 4.2]], suelo: [[866.25, 888.75, 'asfalto']], box: true }] : [];
   const ZBOX = ZONAS.find((Z) => Z.box); if (ZBOX) { const c = ZBOX.c = [1e9, -1e9, 1e9, -1e9]; for (let k = 862; k <= 890; k++) { c[0] = Math.min(c[0], CIR[k * 2] - 19); c[1] = Math.max(c[1], CIR[k * 2] + 19); c[2] = Math.min(c[2], CIR[k * 2 + 1] - 19); c[3] = Math.max(c[3], CIR[k * 2 + 1] + 19); } }
+  // aparcamiento de Correos (plaza de los Gorrinos): el piso que dibuja gorrinos.js va por encima del relieve; aquí, la misma cuenta, para que coches y ruedas lo pisen
+  const PATIO = NC === 891 ? [[119.3, 88.2], [118.5, 85.2], [117.5, 81.6], [116.6, 78.6], [115.7, 75.6], [114.8, 72.6], [113.1, 68.5], [115.6, 67.7], [133.5, 67.7], [132.7, 72.6], [131.8, 78.6], [131.3, 84.0], [132.1, 85.2], [132.3, 88.2]] : null, NIVEL = PATIO ? natural(124.4, 76.6) + 2.0 : 0;
+  function enPatio(x, z) { if (!PATIO || x < 113 || x > 134 || z < 67.6 || z > 88.3) return false; let den = false; for (let i = 0, j = PATIO.length - 1; i < PATIO.length; j = i++) { const [ax, az] = PATIO[i], [bx, bz] = PATIO[j]; if ((az > z) !== (bz > z) && x < (bx - ax) * (z - az) / (bz - az) + ax) den = !den; } return den; }
+  const altoPatio = (x, z) => Math.max(natural(x, z) + 0.14, NIVEL - Math.max(0, 66.1 - z) * 0.24);
   const BORDILLO = 0.06; // la acera, unos 5 cm sobre la calzada (Alberto, 23-12-2026)
   const fondo = (Z, u) => { const i = Math.max(1, Z.F.findIndex((f) => f[0] >= u)), [a, b] = [Z.F[i - 1], Z.F[i]]; return a[1] + (b[1] - a[1]) * (u - a[0]) / (b[0] - a[0]); };
   // el aparcamiento de grava queda dentro de la horquilla: por abajo lo cierra la carretera, por arriba el muro de contención y al fondo el talud
@@ -120,6 +124,7 @@ export function crearPlataforma(natural, CIR, NC) {
     }
     if (NC === 891 && lado < 0) for (let i = 776.25 * 4; i < 781.75 * 4; i++) w[i] = muro[i] = true; // antes del molino: el pretil del mapa era hueco; aquí sigue el muro macizo
     for (const Z of ZONAS) if (Z.lado === lado) for (let i = Math.round(Z.U[0] * 4); i < Z.U[1] * 4; i++) w[i] = muro[i] = !!Z.pretil && i >= Z.pretil[0] * 4 && i < Z.pretil[1] * 4;
+    if (PATIO && lado > 0) for (let i = 690 * 4; i <= 690.75 * 4; i++) w[i] = muro[i] = false; // entrada al aparcamiento de Correos, entre el pilar de la copa y la fachada (Alberto, 26-12-2026)
     if (NC === 891) for (let i = 600 * 4; i < 790 * 4; i++) if (w[i] && !muro[i]) { w[i] = false; if (i % 2 === 0 && !(PUENTE && i >= TRAMO[0] * 4 && i < TRAMO[1] * 4)) CONOS.push([M[i].x + M[i].nx * 4.35 * lado, M[i].z + M[i].nz * 4.35 * lado]); } // casco antiguo: conos en vez de quitamiedos (Alberto, 23-12-2026)
     MURO[lado] = { w, muro, baja: f.map((d) => d < 0) };
   }
@@ -143,10 +148,13 @@ export function crearPlataforma(natural, CIR, NC) {
   const boxPoly = () => { if (!ZBOX) return []; const P = []; for (let i = ZBOX.U[0] * 4; i <= ZBOX.U[1] * 4; i++) P.push(boxXZ(i / 4, 3)); for (let i = ZBOX.U[1] * 4; i >= ZBOX.U[0] * 4; i--) P.push(boxXZ(i / 4, fondo(ZBOX, i / 4) + 0.1)); return P; };
   // altura del suelo (física y objetos)
   function ground(x, z) {
-    const p = proj(x, z), v = p && p.d <= PLANO ? null : villa(x, z); if (v) return relleno(v, natural(x, z));
-    if (!p || p.d >= RADIO) return natural(x, z);
+    if (enPatio(x, z)) { const p = proj(x, z); if (!p || p.d > PLANO) { const h = altoPatio(x, z); if (!p || z < 84.9 || x < 125.5) return h; const t = Math.max(0, Math.min(1, (131.1 - x) / 5.4)), s = t * t * (3 - 2 * t); return p.h * (1 - s) + h * s; } } // rampa de entrada (correos.js)
+    return suelo(x, z, natural(x, z));
+  }
+  function suelo(x, z, n) {
+    const p = proj(x, z), v = p && p.d <= PLANO ? null : villa(x, z); if (v) return relleno(v, n);
+    if (!p || p.d >= RADIO) return n;
     if (p.d <= PLANO) return p.h;
-    const n = natural(x, z);
     if (n < p.h && MURO[p.lado].w[p.k * 4 + Math.round(p.t * 3)]) return n;
     return p.h + (n - p.h) * Math.min(1, (p.d - PLANO) / 2.5);
   }
@@ -160,7 +168,7 @@ export function crearPlataforma(natural, CIR, NC) {
     const n = natural(x, z), muro = MURO[p.lado].w[p.k * 4 + Math.round(p.t * 3)];
     if (n < p.h && muro) return p.d <= 3.6 ? p.h - 0.2 : n;
     if (p.d <= PLANO + 0.6) return p.h - 0.12;
-    return ground(x, z);
+    return suelo(x, z, n);
   }
 
   const enGravera = (x, z) => (!!GRAVA && x > -52 && x < -4 && z > 64 && z < 122) || (!!ZBOX && x > ZBOX.c[0] && x < ZBOX.c[1] && z > ZBOX.c[2] && z < ZBOX.c[3]); // aquí, cuadrícula fina también lejos del eje: el escalón del muro no admite celdas grandes

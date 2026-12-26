@@ -1,7 +1,7 @@
 // Avisos de avería (Alberto, 26-12-2026): cuando algo se estropea sale unos segundos una ficha con su icono, el color del daño y qué se nota en el coche, y la lee el copiloto.
 // Los textos dicen lo que de verdad cambia en danos.js: si allí se toca un efecto, hay que cambiarlo aquí.
 import { NOMBRE, MECANICA } from './danos.js?v=5';
-import { ICO, color } from './panel-danos.js?v=7';
+import { ICO, color } from './panel-danos.js?v=8';
 const NIVEL = [0.18, 0.40, 0.70, 0.90], ESTADO = [['tocado', 'tocada', 'tocados'], ['dañado', 'dañada', 'dañados'], ['muy dañado', 'muy dañada', 'muy dañados'], ['roto', 'rota', 'rotos']];
 const GENERO = { motor: 0, radiador: 0, cambio: 0, direccion: 1, frenos: 2, rueda0: 1, rueda1: 1, rueda2: 1, rueda3: 1 }, IGUAL = 'Aguanta: de momento va igual';
 const EFECTO = {

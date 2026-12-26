@@ -1,7 +1,7 @@
 // El recorrido del récord publicado, para que la liebre sea la del récord en las mismas condiciones, la haya corrido quien la haya corrido (Alberto, 26-12-2026).
 // Firebase, juego/liebres/<condiciones>: m = { n, t (centésimas), f } y s = recorrido comprimido. Las condiciones son las de condic() en juego.js: coche, terreno y «_d» si es con daños.
 // Las reglas solo dejan escribir si el tiempo mejora el que hay. En local no se toca la base: para probar, window.__liebres = {} hace de base de datos.
-import { db, conTiempo, PRUEBAS } from './ranking.js?v=74';
+import { db, conTiempo, PRUEBAS } from './ranking.js?v=75';
 const RUTA = 'juego/liebres/', CADA = 60000, M = new Map(), PIDE = new Map();
 const puede = () => typeof CompressionStream !== 'undefined' && typeof DecompressionStream !== 'undefined';
 const pasa = async (b, S) => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(S)).arrayBuffer());

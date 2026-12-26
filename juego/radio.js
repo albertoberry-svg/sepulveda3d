@@ -1,6 +1,6 @@
 // Copiloto por la radio del casco: frases grabadas con voz clara (taller_blender/copiloto/) en una sola tira, mat/copiloto.m4a, con sus tiempos en copiloto-datos.js.
 // Aquí solo se buscan y se encadenan: chasquido al abrir, frases, chasquido al cerrar. La radio (ligera, para que se entienda) ya va en la grabación.
-import { FRASES, MARCA, VERSION } from './copiloto-datos.js?v=17';
+import { FRASES, MARCA, VERSION } from './copiloto-datos.js?v=19';
 export const norma = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9ñ ]+/g, ' ').replace(/\s+/g, ' ').trim();
 export const trozos = (t) => t.split(/[.!?¡¿]+/).map(norma).filter(Boolean);
 export function crearRadio({ ctx, salida, agacha }) {
