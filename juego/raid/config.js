@@ -70,7 +70,7 @@ export const CONFIG = {
     rampaGas: [0.28, 0.48], rampaRetencion: [0.18, 0.34],
   },
   frenos: { // discos ventilados de 300 mm, sin ABS
-    par: 5900, reparto: 0.58,           // 58 % delante / 42 % detrás
+    par: 7700, reparto: 0.66, agarre: 0.36, // 66 % delante / 34 % detrás
     ayuda: 0.62,                        // 0-1: dosifica el pedal del teclado cerca del bloqueo. 0 = bloquea
     freno_mano: 4000,                   // hidráulico
   },
