@@ -5,7 +5,7 @@ export const CONFIG = {
   isSapphire4x4Version: false, // true = evolución Sierra Cosworth 4x4 de 1990 (34 % delante / 66 % detrás, 1.220 kg)
   imagen: {
     dorsal: '87', tripulacion: ['SEBASTIÁN GIL', 'COPILOTO'], // nombres en los cristales
-    aleron: 'RALLY SEPÚLVEDA', luneta: 'RALLY SEPÚLVEDA',
+    aleron: 'RALLY SEPÚLVEDA', luneta: 'RALLYSEPULVEDA.COM',
     escudo: 'escudo_sepulveda.png', // costados del alerón y aletas, archivo en sierra/patrocinador/ ('' = sin escudo)
     emblema: true, modelo: 'RS COSWORTH', // óvalo de la marca e insignia trasera (false y '' = sin marca)
   },
