@@ -2,9 +2,9 @@
 // mesa alta y ocho vecinos bebiendo y animando. La gente se modela en taller_blender/bar/. Sustituye a las dos sombrillas cerradas del pueblo dibujado.
 import * as THREE from 'three';
 import { LIGERO } from './ligero.js?v=2';
-import { cuadrilla } from './fiesta.js?v=4';
-import { sueltos } from './mesas.js?v=2';
-import { vacia } from './reloj.js?v=2';
+import { cuadrilla } from './fiesta.js?v=5';
+import { sueltos } from './mesas.js?v=3';
+import { vacia } from './reloj.js?v=3';
 const PI = Math.PI, X0 = -70, MURO = 23.66, MESA = [-72.25, 24.72], CERRADA = [-73.95, 24.12]; // la pared va casi recta en x; la calle queda hacia +z
 // [modelo, x, z, giro (0 mira a la calle), ritmo, lo que lleva: caña, vino o bandeja]
 const GENTE = [['apoya', -72.93, 24.52, PI / 2 + 0.05, 0.8, 'caña'], ['brinda', -71.55, 24.48, -PI / 2 + 0.35, 1.1, 'vino'], ['anima1', -72.45, 24.05, 0.1, 5.6, 'caña'], ['anima2', -71.85, 24.02, 0.25, 4.9, 'vino'], ['bebe1', -70.75, 24.08, 0.75, 0.7, 'caña'], ['bebe2', -70.05, 24.42, -1.25, 0.62, 'vino'], ['charla', -70.25, 24.0, 0.35, 1.5, 'caña'], ['camarera', -69.1, 24.06, 0.15, 0.9, 'bandeja']];
@@ -32,7 +32,7 @@ export async function crearBar({ scene, ground, dSeg, onRoad, mesas }) {
   x.textAlign = 'center'; x.textBaseline = 'middle'; marco(0, 1024, 270); copa(120, 135, 1.35); x.fillStyle = '#e9c878'; x.font = '700 62px Georgia, serif'; x.fillText('BAR', 268, 142); x.fillStyle = '#fbf4e2'; x.font = letra(170, '700'); x.fillText('DeCanto', 660, 140, 590);
   marco(280, 420, 370); copa(210, 375, 1.0); x.fillStyle = '#e9c878'; x.font = '700 46px Georgia, serif'; x.fillText('BAR', 210, 474); x.fillStyle = '#fbf4e2'; x.font = letra(112, '700'); x.fillText('DeCanto', 210, 560, 350);
   x.fillStyle = '#efe9da'; x.fillRect(0, 660, 1024, 108); x.fillStyle = '#1f4a38'; x.fillRect(0, 752, 1024, 16); x.font = letra(84, '700'); x.fillText('DeCanto', 270, 706, 420); x.fillText('DeCanto', 754, 706, 420);
-  const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; const P = [], U = [], cara = (c, w, h, giro, [u0, v0, u1, v1]) => { const co = Math.cos(giro), se = Math.sin(giro); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) { P.push(c[0] + a * w / 2 * co, c[1] + b * h / 2, c[2] - a * w / 2 * se); U.push(a < 0 ? u0 : u1, b < 0 ? 1 - v1 : 1 - v0); } };
+  const tx = new THREE.CanvasTexture(cv); tx.userData.tope = 0.4e6; tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; const P = [], U = [], cara = (c, w, h, giro, [u0, v0, u1, v1]) => { const co = Math.cos(giro), se = Math.sin(giro); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) { P.push(c[0] + a * w / 2 * co, c[1] + b * h / 2, c[2] - a * w / 2 * se); U.push(a < 0 ? u0 : u1, b < 0 ? 1 - v1 : 1 - v0); } };
   const RX = -68.55, RZ = MURO + 0.06, yr = ground(RX, 24.2) + 3.22; junta(caja(2.74, 0.76, 0.10), '#131d19', RX, yr, RZ + 0.05); cara([RX, yr, RZ + 0.115], 2.68, 0.70, 0, [0, 0, 1, 270 / 768]); // pared
   { const bx = -73.62, by = ground(bx, 24.2) + 3.36, bz = MURO + 0.62; junta(caja(0.05, 0.64, 0.72), '#131d19', bx, by, bz); for (const s of [1, -1]) cara([bx + s * 0.05, by, bz], 0.70, 0.62, s * PI / 2, [0, 280 / 768, 420 / 1024, 650 / 768]); junta(caja(0.03, 0.03, 1.02), '#1b1c1e', bx, by + 0.37, MURO + 0.51); junta(cil(0.012, 0.62, 6), '#1b1c1e', bx, by + 0.38, MURO + 0.52, { rx: -PI / 2 - 0.5 }); } // banderola
   const nFal = P.length / 3; { const [mx, mz] = MESA, y = acera(mx, mz) + 2.21, R = 0.985; for (let l = 0; l < 4; l++) { const g = l * PI / 2; cara([mx + Math.sin(g) * R, y, mz + Math.cos(g) * R], R * 2, 0.20, g, [0, 660 / 768, 1, 1]); } } // faldones

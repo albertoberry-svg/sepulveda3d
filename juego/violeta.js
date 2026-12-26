@@ -1,7 +1,7 @@
 // La Violeta, C/ Sancho García 17-19: modelada en Blender mirando las fotos de Alberto (taller_blender/violeta/). El modelo ya viene en metros y orientado; su origen es (120, -9, 108).
 import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/jsm/GLTFLoader.js';
-import { leeGlb } from './glb.js?v=3';
+import { leeGlb } from './glb.js?v=4';
 
 export const RC = '7421804VL3772S';
 const O = [120, -9, 108], PLANTA = [[129.7, 112.6], [127.9, 111.7], [124.75, 112.18], [124.65, 111.25], [124.15, 111.35], [124.2, 112.2], [121.7, 112.6], [121.3, 111.7], [120.85, 111.85], [120.6, 112.1], [113.1, 103.2], [111.05, 100.65], [111.55, 100.2], [110.75, 99.25], [110.1, 99.5]];

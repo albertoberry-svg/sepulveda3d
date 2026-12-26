@@ -3,7 +3,7 @@ import { rebaja, allana } from './suelo-plaza.js?v=2';
 import { crearPanelMeta } from './panelmeta.js?v=4';
 import * as THREE from 'three';
 import { pixText, textW } from './font.js?v=54';
-import { buildExtras } from './extras.js?v=94';
+import { buildExtras } from './extras.js?v=95';
 import { crearPlataforma } from './plataforma.js?v=85';
 import { rank } from './ranking.js?v=75';
 import { RECO } from './recorrido.js?v=4';
@@ -12,9 +12,10 @@ import { crearFuegos } from './fuegos.js?v=54';
 import { crearSonido } from './sound.js?v=55';
 import { CARS, STAT_NAMES, buildCar } from './cars.js?v=77';
 import { REAL, lamb, filtros } from './estilo.js?v=54';
-import { buildAmbiente } from './ambiente.js?v=122';
+import { buildAmbiente } from './ambiente.js?v=123';
 import { cajaDe, mueve } from './choque.js?v=1';
-import { LIGERO, CAIDA, apunta, sueltaMallas, encoge } from './ligero.js?v=2';
+import { LIGERO, CAIDA, apunta, sueltaMallas } from './ligero.js?v=2';
+import { encoge } from './encoge.js?v=1';
 import { crearCalidad, NOMBRE, ORDEN, AJUSTES, QUITA, PERDIDA, apuntaPerdida } from './calidad.js?v=14';
 import * as CI from './cine.js?v=17';
 import * as MA from './materiales.js?v=41';
@@ -27,7 +28,7 @@ import { crearSalpica, HUELLA } from './salpica.js?v=45';
 import { crearCosas } from './cosas.js?v=2';
 import { crearVuelco, PENA } from './vuelco.js?v=7';
 import { crearDanos, AJUSTE as AJ } from './danos.js?v=6';
-import { crearDestrozo } from './destrozo.js?v=4';
+import { crearDestrozo } from './destrozo.js?v=5';
 import { crearPanel } from './panel-danos.js?v=10';
 import { crearAverias } from './averias.js?v=10';
 import { crearRestos } from './restos.js?v=5';
@@ -53,7 +54,7 @@ import { crearManto } from './manto.js?v=4';
 import { crearLiebre } from './liebre.js?v=5';
 import { crearRocas } from './rocas.js?v=5';
 import { adelanta } from './adelanta.js?v=5';
-import { CADA as COCHES_CADA, cargaCoche, crearAparcados, archivoCoche } from './coche3d.js?v=93';
+import { CADA as COCHES_CADA, cargaCoche, crearAparcados, archivoCoche } from './coche3d.js?v=94';
 document.body.classList.add(REAL ? 'real' : 'pixel');
 
 const $ = (id) => document.getElementById(id);
@@ -182,7 +183,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); 
   };
   return m;
 }
-const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; filtros(tex, renderer.capabilities.getMaxAnisotropy()); tex.flipY = false;
+const tex = new THREE.CanvasTexture(cv); tex.userData.tope = 5e6; tex.colorSpace = THREE.SRGBColorSpace; filtros(tex, renderer.capabilities.getMaxAnisotropy()); tex.flipY = false;
 { // terreno (estilo realista: malla más fina y normales suaves)
   const geo = PL.malla(HALF, REAL ? 5 : STEP, 4, (x, z) => [(x + HALF) / (2 * HALF), (z + HALF) / (2 * HALF)]);
   const mascTex = CINE ? new THREE.CanvasTexture(mk) : null; if (mascTex) mascTex.flipY = false;
@@ -217,20 +218,20 @@ if (REAL) { // asfalto del circuito: malla en cinta con textura propia (nítida 
 PL.arcen(scene, CINE ? MA.matArcen() : undefined); PL.acera(scene, CINE ? MA.matSolado : undefined);
 await window.__carga?.(34, 'Construyendo Sepúlveda');
 // los edificios de la web se cargan si el nivel gráfico los usa; si fallan, quedan las cajas de siempre
-let PUEBLO = null, VIOLETA = null; const viol = REAL && NC === 891 ? await import('./violeta.js?v=1') : null; if (viol) try { VIOLETA = await viol.cargaVioleta(); } catch (e) { console.error('violeta', e); } // si no llega, queda la fachada de siempre
+let PUEBLO = null, VIOLETA = null; const viol = REAL && NC === 891 ? await import('./violeta.js?v=2') : null; if (viol) try { VIOLETA = await viol.cargaVioleta(); } catch (e) { console.error('violeta', e); } // si no llega, queda la fachada de siempre
 const firmaCir = () => { let a = 0; for (let i = 0; i < CIR.length; i++) a = (a * 31 + Math.round(CIR[i] * 10)) | 0; return a; };
-if (CINE && VIOLETA && !/sinpueblo|pueblovivo|hornea/.test(location.search)) try { const t0 = performance.now(); PUEBLO = await (await import('./pueblo-hecho.js?v=3')).traePueblo({ archivo: PUEBLO_ARCHIVO, fotos: PUEBLO_FOTOS, scene, firma: firmaCir(), casas: D.b.length, avanza: (f) => window.__carga?.(34 + 17 * f, 'Construyendo Sepúlveda') }); window.__pueblo = { ...PUEBLO.stats, ms: Math.round(performance.now() - t0) }; } catch (e) { console.error('pueblo hecho', e); PUEBLO = null; } // ya construido (en el móvil y en el ordenador); si algo falla, se construye aquí
+if (CINE && VIOLETA && !/sinpueblo|pueblovivo|hornea/.test(location.search)) try { const t0 = performance.now(); PUEBLO = await (await import('./pueblo-hecho.js?v=4')).traePueblo({ archivo: PUEBLO_ARCHIVO, fotos: PUEBLO_FOTOS, scene, firma: firmaCir(), casas: D.b.length, avanza: (f) => window.__carga?.(34 + 17 * f, 'Construyendo Sepúlveda') }); window.__pueblo = { ...PUEBLO.stats, ms: Math.round(performance.now() - t0) }; } catch (e) { console.error('pueblo hecho', e); PUEBLO = null; } // ya construido (en el móvil y en el ordenador); si algo falla, se construye aquí
 if (!PUEBLO && REAL && !/sinpueblo/.test(location.search)) { try { const t0 = performance.now(); PUEBLO = await (await import('./pueblo.js?v=21')).crearPueblo({ scene, ground, pl: PL, pintada: PL.pintada(HALF, 5, 4), CIR, NC, casas: D.b, fino: CINE ? Q.fino : 26, sin: VIOLETA ? [viol.RC] : [] }); window.__pueblo = { ...PUEBLO.stats, ms: Math.round(performance.now() - t0) }; if (/hornea/.test(location.search)) { window.__crudo = PUEBLO; window.__firma = firmaCir(); window.__nb = D.b.length; await new Promise(() => {}); } } catch (e) { console.error('pueblo', e); } }
 if (CINE && PUEBLO) PUEBLO.objetos.forEach((o) => { if (o.material.isMeshLambertMaterial) o.material = /^casa-/.test(o.material.name) ? MA.matCasa(o.material.name.slice(5)) : o.material.name === 'solado' ? MA.matSolado(o.material) : MA.matEdificio(o.material); });
 if (CINE && PUEBLO) PUEBLO.objetos = MA.fundeEdificios(scene, PUEBLO.objetos);
 const OCULTAS = CINE && PUEBLO && NC === 891 && !/todo=1/.test(location.search) ? (await import('./ocultas.js?v=3')).crearOcultas(PUEBLO.objetos, CIR, NC, ground) : null;
 if (CINE && PUEBLO && NC === 891) console.log('plaza llana', allana(PUEBLO.objetos, relieve));
 let ESQ = null; if (CINE && PUEBLO && NC === 891) try { ESQ = await import('./esquinas.js?v=3'); console.log('esquinas', ESQ.redondea(PUEBLO.objetos), 'seto', ESQ.apartaSeto(PUEBLO.objetos, CIR, ground)); } catch (e) { console.error('esquinas', e); } // la punta de una casa, redondeada
-let ARCADAS = null; if (CINE && PUEBLO && NC === 891) try { const A = await import('./arcadas.js?v=2'); await A.crearArcadas(scene, Q.fino); console.log('arcadas', A.despeja(PUEBLO.objetos)); ARCADAS = A; } catch (e) { console.error('arcadas', e); } // la esquina de los soportales, a la línea del vecino
-let PLAZUELA = null; if (CINE && PUEBLO && NC === 891) try { const Z = await import('./plazuela.js?v=3'); await Z.crearPlazuela(scene, Q.fino); console.log('plazuela', Z.despeja(PUEBLO.objetos)); PLAZUELA = Z; } catch (e) { console.error('plazuela', e); } // la fuente y las casas que la rodean
-let QUEDA = null; if (PLAZUELA) try { QUEDA = await import('./queda.js?v=3'); console.log('queda', QUEDA.despeja(PUEBLO.objetos)); } catch (e) { console.error('queda', e); } // La Queda y El Castillo: la fachada de la plaza
-let RELOJ = null; if (CINE && PUEBLO && NC === 891) try { const R = await import('./reloj.js?v=2'); await R.crearReloj(scene, Q.fino); console.log('reloj', R.despeja(PUEBLO.objetos)); RELOJ = R; } catch (e) { console.error('reloj', e); } // el edificio del reloj de la plaza, modelado aparte: si no carga, se queda el dibujado
-let PERI = null, BAR = null, JUAN = null; if (CINE && PUEBLO && NC === 891) try { const B = await import('./bar.js?v=4'); console.log('bar', B.quitaSombrillas(PUEBLO.objetos, ground)); BAR = B; } catch (e) { console.error('bar', e); } // Bar DeCanto
+let ARCADAS = null; if (CINE && PUEBLO && NC === 891) try { const A = await import('./arcadas.js?v=3'); await A.crearArcadas(scene, Q.fino); console.log('arcadas', A.despeja(PUEBLO.objetos)); ARCADAS = A; } catch (e) { console.error('arcadas', e); } // la esquina de los soportales, a la línea del vecino
+let PLAZUELA = null; if (CINE && PUEBLO && NC === 891) try { const Z = await import('./plazuela.js?v=4'); await Z.crearPlazuela(scene, Q.fino); console.log('plazuela', Z.despeja(PUEBLO.objetos)); PLAZUELA = Z; } catch (e) { console.error('plazuela', e); } // la fuente y las casas que la rodean
+let QUEDA = null; if (PLAZUELA) try { QUEDA = await import('./queda.js?v=4'); console.log('queda', QUEDA.despeja(PUEBLO.objetos)); } catch (e) { console.error('queda', e); } // La Queda y El Castillo: la fachada de la plaza
+let RELOJ = null; if (CINE && PUEBLO && NC === 891) try { const R = await import('./reloj.js?v=3'); await R.crearReloj(scene, Q.fino); console.log('reloj', R.despeja(PUEBLO.objetos)); RELOJ = R; } catch (e) { console.error('reloj', e); } // el edificio del reloj de la plaza, modelado aparte: si no carga, se queda el dibujado
+let PERI = null, BAR = null, JUAN = null; if (CINE && PUEBLO && NC === 891) try { const B = await import('./bar.js?v=5'); console.log('bar', B.quitaSombrillas(PUEBLO.objetos, ground)); BAR = B; } catch (e) { console.error('bar', e); } // Bar DeCanto
 const MINIS = CINE && PUEBLO ? PUEBLO.objetos.filter((m) => m.userData.mini) : []; // carpintería menuda: solo se dibuja de cerca
 const RESERVA = []; // cajas sencillas de las casas que dibuja PUEBLO: se ven si hay que quitarlo
 // edificios (una sola malla con colores por vértice) + segmentos para colisiones
@@ -410,26 +411,26 @@ if (CINE) {
   scene.traverse((o) => { if (o.isMesh && o.material?.map && MUROS_MAT.includes(o.material)) o.material = MA.matMuro(o.material.map); });
   CINE_ARB.push(...AMB.arbolesUsr); // en lo pavimentado no crece nada (plaza, aceras y delante del Ayuntamiento)
   const limpio = LIMPIO;
-  var SOS = await (await import('./emergencias.js?v=1')).crearEmergencias(scene, AMB.sos3d, true).catch((e) => { console.error('emergencias', e); return null; });
-  var CASTILLO = null; if (CINE && NC === 891) try { CASTILLO = await (await import('./castillo.js?v=2')).crearCastillo({ scene, ground, CIR, addSeg, fino: Q.fino }); } catch (e) { console.error('castillo', e); } // el castillo hinchable de las fiestas
+  var SOS = await (await import('./emergencias.js?v=2')).crearEmergencias(scene, AMB.sos3d, true).catch((e) => { console.error('emergencias', e); return null; });
+  var CASTILLO = null; if (CINE && NC === 891) try { CASTILLO = await (await import('./castillo.js?v=3')).crearCastillo({ scene, ground, CIR, addSeg, fino: Q.fino }); } catch (e) { console.error('castillo', e); } // el castillo hinchable de las fiestas
   if (PUEBLO && NC === 891) try { (await import('./correos.js?v=2')).crearRampa({ scene, PL, ground }); } catch (e) { console.error('rampa', e); }
 var MESAS = []; // las terrazas de los bares: mesas, sillas y vasos sueltos
-if (CINE && PUEBLO && NC === 891) PERI = await import('./peri.js?v=4').then((m) => m.crearPeri({ scene, ground, addSeg, dSeg: EXTRAS.dSeg, onRoad, mesas: MESAS })).catch((e) => { console.error('peri', e); return null; }); // la Taberna del Peri, de fiesta
-if (PUEBLO && NC === 891) JUAN = await import('./juan.js?v=2').then((m) => m.crearJuan(scene)).catch((e) => { console.error('juan', e); return null; }); // Juan, grabando el rally
+if (CINE && PUEBLO && NC === 891) PERI = await import('./peri.js?v=5').then((m) => m.crearPeri({ scene, ground, addSeg, dSeg: EXTRAS.dSeg, onRoad, mesas: MESAS })).catch((e) => { console.error('peri', e); return null; }); // la Taberna del Peri, de fiesta
+if (PUEBLO && NC === 891) JUAN = await import('./juan.js?v=3').then((m) => m.crearJuan(scene)).catch((e) => { console.error('juan', e); return null; }); // Juan, grabando el rally
 if (BAR) BAR = await BAR.crearBar({ scene, ground, addSeg, dSeg: EXTRAS.dSeg, onRoad, mesas: MESAS }).catch((e) => { console.error('bar', e); return null; }); // cartel, sombrilla, mesa alta y gente
-var RINCON = []; if (CINE && PUEBLO && NC === 891) for (const [f, crea] of [['aficionados.js?v=2', 'crearAficionados'], ['lona.js?v=3', 'crearLona'], ...(PLAZUELA ? [['fidelia.js?v=3', 'crearFidelia']] : []), ...(QUEDA ? [['queda.js?v=3', 'crearQueda']] : []), ...(RELOJ ? [['sanza.js?v=2', 'crearSanza']] : [])]) try { RINCON.push(await (await import('./' + f))[crea]({ scene, ground, addSeg, dSeg: EXTRAS.dSeg, onRoad, mesas: MESAS, PUEBLO, fino: Q.fino })); } catch (e) { console.error(f, e); } // rincones con su gente
-var ENSERES = null; if (PLAZUELA && ARCADAS) try { ENSERES = await (await import('./enseres.js?v=3')).crearEnseres({ scene, ground: (x, z) => ground(x, z), dSeg: EXTRAS.dSeg }); RINCON.push(ENSERES); } catch (e) { console.error('enseres', e); } // las dos tiendas de barro, con el género en la calle
-  var ACC = AMB.accidente && await (await import('./accidente.js?v=3')).crearAccidente(scene, AMB.accidente, ground).catch((e) => { console.error('accidente', e); return null; });
-  if (AMB.quiosco) await (await import('./quiosco.js?v=1')).crearQuiosco(scene, AMB.quiosco, ground).catch((e) => console.error('quiosco', e));
+var RINCON = []; if (CINE && PUEBLO && NC === 891) for (const [f, crea] of [['aficionados.js?v=3', 'crearAficionados'], ['lona.js?v=3', 'crearLona'], ...(PLAZUELA ? [['fidelia.js?v=4', 'crearFidelia']] : []), ...(QUEDA ? [['queda.js?v=4', 'crearQueda']] : []), ...(RELOJ ? [['sanza.js?v=3', 'crearSanza']] : [])]) try { RINCON.push(await (await import('./' + f))[crea]({ scene, ground, addSeg, dSeg: EXTRAS.dSeg, onRoad, mesas: MESAS, PUEBLO, fino: Q.fino })); } catch (e) { console.error(f, e); } // rincones con su gente
+var ENSERES = null; if (PLAZUELA && ARCADAS) try { ENSERES = await (await import('./enseres.js?v=4')).crearEnseres({ scene, ground: (x, z) => ground(x, z), dSeg: EXTRAS.dSeg }); RINCON.push(ENSERES); } catch (e) { console.error('enseres', e); } // las dos tiendas de barro, con el género en la calle
+  var ACC = AMB.accidente && await (await import('./accidente.js?v=4')).crearAccidente(scene, AMB.accidente, ground).catch((e) => { console.error('accidente', e); return null; });
+  if (AMB.quiosco) await (await import('./quiosco.js?v=2')).crearQuiosco(scene, AMB.quiosco, ground).catch((e) => console.error('quiosco', e));
   var NAVI = null; if (NC === 891) try { const nv = await import('./navidad.js?v=4'); if (nv.ES_NAVIDAD) NAVI = nv.crearNavidad({ alSentido, scene, CIR, NC, ground, addSeg }); } catch (e) { console.error('navidad', e); } // luces de la plaza, solo en Navidad
-  var CRUCES = null; if (CINE && NC === 891) try { CRUCES = (await import('./cruces.js?v=5')).crearCruces({ scene, ground, CIR, NC, alSentido }); } catch (e) { console.error('cruces', e); } // barreras que cierran las dos calles por las que no va la carrera
+  var CRUCES = null; if (CINE && NC === 891) try { CRUCES = (await import('./cruces.js?v=6')).crearCruces({ scene, ground, CIR, NC, alSentido }); } catch (e) { console.error('cruces', e); } // barreras que cierran las dos calles por las que no va la carrera
   var BARR = null; if (CINE && NC === 891) try { const curva = []; for (let k = 768; k <= 797; k++) { const x = CIR[k * 2 + 2] - CIR[k * 2 - 2], z = CIR[k * 2 + 3] - CIR[k * 2 - 1], l = Math.hypot(x, z); curva.push([CIR[k * 2] - z / l * 4.14, CIR[k * 2 + 1] + x / l * 4.14]); } BARR = (await import('./barreras.js?v=3')).crearBarreras({ scene, ground, addSeg, SEG, HALF, CELL, ck, filas: [...(CRUCES?.filas || []), { pts: curva, via: null }] }); alSentido((v) => BARR.sentido(v)); BARR.sentido(INV); } catch (e) { console.error('barreras', e); } // de agua, rojas y blancas: las de los cruces y todo el exterior de la curva que sube del Caslilla
-  var META = null, libreArco = () => true; if (NC === 891) try { const mt = await import('./meta.js?v=3'); META = await mt.crearMeta({ scene, CIR, H: PL.H, addSeg }); libreArco = mt.libreMeta; } catch (e) { console.error('meta', e); } // arco de salida y meta
-  var BOX = null; if (CINE && NC === 891) try { BOX = await (await import('./box.js?v=19')).crearBox({ alSentido, scene, PL, ground: PL.ground, addSeg }); } catch (e) { console.error('box', e); } // zona de asistencia antes de la meta
+  var META = null, libreArco = () => true; if (NC === 891) try { const mt = await import('./meta.js?v=4'); META = await mt.crearMeta({ scene, CIR, H: PL.H, addSeg }); libreArco = mt.libreMeta; } catch (e) { console.error('meta', e); } // arco de salida y meta
+  var BOX = null; if (CINE && NC === 891) try { BOX = await (await import('./box.js?v=20')).crearBox({ alSentido, scene, PL, ground: PL.ground, addSeg }); } catch (e) { console.error('box', e); } // zona de asistencia antes de la meta
   var SEMF = null; if (CINE && !VISTA) try { SEMF = (await import('./semaforo.js?v=2')).crearSemaforo(); } catch (e) { console.error('semáforo', e); } // el de cinco focos, arriba, en la salida
   var SALIDA = null, SALIDAS = null; if (NC === 891) try { const { crearSalida: crearS } = await import('./salida.js?v=4'); SALIDA = crearS({ scene, CIR, NC, ground: PL.ground }); SALIDAS = [SALIDA, crearS({ scene, CIR: CRI, NC, ground: PL.ground })]; SALIDAS[1].grupo.visible = false; } catch (e) { console.error('salida', e); } // línea de salida: el piloto se coloca y pide la cuenta atrás
   posaTodo(); var ONL = null; // juego en línea: se crea al final de la carga
-  var TELE = null, MEGA = null, libreTele = () => true; if (NC === 891) try { const tl = await import('./pantalla.js?v=4'); TELE = await tl.crearPantalla({ scene, ground, renderer, CIR, NC, H: PL.H, addSeg }); libreTele = tl.librePantalla; if (CINE) MEGA = (await import('./megafonia.js?v=4')).crearMegafonia({ snd, centro: TELE.centro }); } catch (e) { console.error('pantalla', e); } // pantalla gigante de la horquilla
+  var TELE = null, MEGA = null, libreTele = () => true; if (NC === 891) try { const tl = await import('./pantalla.js?v=5'); TELE = await tl.crearPantalla({ scene, ground, renderer, CIR, NC, H: PL.H, addSeg }); libreTele = tl.librePantalla; if (CINE) MEGA = (await import('./megafonia.js?v=4')).crearMegafonia({ snd, centro: TELE.centro }); } catch (e) { console.error('pantalla', e); } // pantalla gigante de la horquilla
   var APARC = await crearAparcados(scene, AMB.aparcados3d); var ROCAS = null; const M2 = [], libre = (x, z, d) => !onRoad(x, z) && EXTRAS.dSeg(x, z) > d;
   for (let i = 0; i < NC; i++) { const k2 = (i + 1) % NC, tx = CIR[k2 * 2] - CIR[i * 2], tz = CIR[k2 * 2 + 1] - CIR[i * 2 + 1], l = Math.hypot(tx, tz) || 1, nx = -tz / l, nz = tx / l;
     for (const s of [-1, 1]) {
@@ -450,6 +451,8 @@ var ENSERES = null; if (PLAZUELA && ARCADAS) try { ENSERES = await (await import
   const altos = CINE_ARB.filter((q) => q[3] >= 4), bajos = CINE_ARB.filter((q) => q[3] < 4); CINE_ARB = [...CI.poda(altos, 0.55 + 0.45 * Q.plantas, 3), ...CI.poda(bajos, Q.plantas, 4)]; const orla = await BO.crearOrla(scene, CI.poda(O2.filter((q) => !limpio(q[0], q[2], 0.8)), Q.plantas, 5), Q.alcance); await BO.crearBosque(scene, CINE_ARB, Q.sombra > 0); if (FLORA.length) await BO.crearBosque(scene, FLORA, Q.sombra > 0); const mat3 = await BO.crearMatas(scene, CI.poda(M2, Q.plantas, 6), Q.alcance); MATAS = { mira(x, z) { mat3.mira(x, z); orla.mira(x, z); } }; console.log('orla', O2.length); console.log('cine', CINE_ARB.length, 'árboles', M2.length, 'matas');
 }
 const POST = CINE ? CI.crearPost(renderer, Q) : null;
+// los sombreadores se preparan para el lienzo donde de verdad se pinta: hechos para la pantalla no servían y había que compilarlos todos dos veces (321 en vez de 160; en el iPhone la carga se atascaba en el 91 %)
+if (POST) for (const k of ['compile', 'compileAsync']) { const f = renderer[k].bind(renderer); renderer[k] = (...a) => { const r = renderer.getRenderTarget(); if (r) return f(...a); renderer.setRenderTarget(POST.objetivo); try { return f(...a); } finally { renderer.setRenderTarget(null); } }; }
 // ---------------------------------------------------------------- estado de carrera
 const st = { x: 0, z: 0, th: 0, vx: 0, vz: 0, steer: 0, pitchUp: new THREE.Vector3(0, 1, 0), phase: 'load', t0: 0, time: 0, prog: 0, idx: 0, lap: 1, laps: [], wrong: 0, count: 0, camInit: false };
 let VUELCO = null; // accidentes: se crea al final de la carga
@@ -1061,7 +1064,7 @@ function aplicaCalidad(q) {
   RESERVA.forEach((m) => { m.visible = !PUEBLO; });
   if (CINE) { AMB.deco.hierba.forEach((m) => { m.visible = false; }); scene.environment = entorno; cloudsRef.visible = false; aplicaVivo(q); } else { renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); resize(); }
   pintaNiveles();
-  renderer.compile(scene, cam); // los sombreadores, de una vez y no al llegar a cada zona
+  if (!POST || st.phase !== 'load') renderer.compile(scene, cam); // los sombreadores, de una vez y no al llegar a cada zona (al cargar se hacen más tarde, en el 86 %)
 }
 if (REAL && !VISTA) {
   $('niv').hidden = false; $('niv').querySelector('.ns').onclick = (e) => { const n = e.target.closest('button')?.dataset.n; if (!n || n === CAL.nivel) return; CAL.elige(n); const u = new URL(location.href); if (u.searchParams.has('calidad')) { u.searchParams.delete('calidad'); history.replaceState(null, '', u); } location.reload(); }; // cada nivel se prepara al cargar
@@ -1069,11 +1072,12 @@ if (REAL && !VISTA) {
 CAL.alCambiar(aplicaCalidad);
 // todo lo pesado para la gráfica (texturas, sombreadores y mallas) se prepara por tandas con la barra a la vista: al 100 % el juego ya está listo para pintar
 let SOBRAN = null; const respira = (n, t) => window.__carga?.(n, t) ?? new Promise((ok) => setTimeout(ok, 0));
-{ const T = new Set(), mete = (v) => { if (v && v.isTexture && v.image && !v.isRenderTargetTexture && !v.isVideoTexture) T.add(v); };
-  scene.traverse((o) => { for (const m of [].concat(o.material || [])) { Object.values(m).forEach(mete); if (m.uniforms) Object.values(m.uniforms).forEach((u) => mete(u && u.value)); } });
+const subeTexturas = async (dentro, a, b, txt) => { const T = new Set(), mete = (v) => { if (v && v.isTexture && v.image && !v.isRenderTargetTexture && !v.isVideoTexture) T.add(v); };
+  scene.traverse((o) => { for (const m of [].concat(o.material || [])) { Object.values(m).forEach(mete); if (m.uniforms) Object.values(m.uniforms).forEach((u) => mete(u && u.value)); if (dentro) Object.values(renderer.properties.get(m).uniforms || {}).forEach((u) => mete(u && u.value)); } });
   if (CINE && MA.TX) Object.values(MA.TX).forEach(mete);
-  if (LIGERO) { const K = new Map([...T].map((t) => [t, ''])); scene.traverse((o) => { for (const m of [].concat(o.material || [])) { const k = String(m.customProgramCacheKey?.()), c = /^cine-edift/.test(k) ? 'cartel' : k === 'cine-mata' ? 'mata' : k === 'cine-campo' ? 'fija' : ''; if (c) for (const v of Object.values(m)) if (K.has(v)) K.set(v, c); } }); SOBRAN = encoge(K); console.log('texturas reducidas', SOBRAN.n); }
-  const L = [...T]; let t0 = performance.now(); await respira(80, 'Subiendo texturas'); for (let i = 0; i < L.length; i++) { try { renderer.initTexture(L[i]); } catch (e) { /* textura sin datos todavía */ } if (performance.now() - t0 > 60) { await respira(80 + 5 * i / L.length, 'Subiendo texturas'); t0 = performance.now(); } } }
+  if (LIGERO) { const K = new Map([...T].map((t) => [t, ''])); scene.traverse((o) => { for (const m of [].concat(o.material || [])) { const k = String(m.customProgramCacheKey?.()), c = /^cine-edift/.test(k) ? 'cartel' : k === 'cine-mata' ? 'mata' : /^cine-(campo|calzada|arcen)/.test(k) ? 'fija' : /^coche3d/.test(k) ? 'coche' : ''; if (c) for (const v of Object.values(m)) if (K.has(v)) K.set(v, c); } }); SOBRAN = encoge(K); console.log('texturas reducidas', SOBRAN.n, 'de', T.size); }
+  const L = [...T]; let t0 = performance.now(); await respira(a, txt); for (let i = 0; i < L.length; i++) { try { renderer.initTexture(L[i]); } catch (e) { /* textura sin datos todavía */ } if (performance.now() - t0 > 60) { await respira(a + b * i / L.length, txt); t0 = performance.now(); } } SOBRAN?.suelta(); };
+await subeTexturas(false, 80, 5, 'Subiendo texturas'); // en la gráfica ya hay copia: se sueltan antes de montar el paisaje, que es el momento de más memoria
 const SUSTOS = crearSustos((t) => { if (st.phase === 'race' && !st.paused) snd.di(t, true); }, () => !!VUELCO?.activo); // el copiloto chilla al volcar y luego le echa la bronca al piloto
 if (CINE && !VISTA) VUELCO = crearVuelco({ scene, ground, onRoad, SEG, CELL, ck, HALF, COCHE3D, RESTOS, snd, chispa: fx.chispa, MANDO, SOL: SUNDIR, arboles: [...CINE_ARB], rocas: AMB.rocas, gente: AMB.PEOPLE, cuanta: LIGERO ? 0.45 : 0.4 + 0.6 * Q.plantas, id: () => CFG.id, color: () => ({ sierra: '#f1f0ea', raid: '#f0aa14', raptor: '#123a9c', mini: '#9b1218' }[CFG.id] || '#8d9094'),
   toca: (E, vx, vy, vz, dt, i, ax, az) => { if (BARR) for (const e of E) BARR.rueda(e.x, e.z, ax, az, CFG.id); return tocaDano(E, vx, vy, vz, i); },
@@ -1083,15 +1087,19 @@ if (CINE) { try { reset(); } catch (e) { console.warn(e); } }
 if (CINE) scene.traverse((o) => { const m = [].concat(o.material || [])[0]; if (m && /^cine-(campo|calzada|arcen|solado)$/.test(String(m.customProgramCacheKey?.()))) o.renderOrder = 2; }); // el suelo, lo más caro, después de lo que lo tapa
 if (CINE && PUEBLO) sueltaMallas([...PUEBLO.objetos, ...RESERVA]); // la gráfica ya tendrá su copia
 await respira(86, 'Preparando los materiales');
-try { if (POST) renderer.setRenderTarget(POST.objetivo); await renderer.compileAsync(scene, cam); } catch (e) { console.warn(e); } finally { renderer.setRenderTarget(null); }
+try {
+  if (LIGERO) { const luz = (o) => { let l = false; o.traverse((q) => { if (q.isLight) l = true; }); return l; }, C = scene.children.filter((o) => !luz(o)), YA = new Set(); let P = []; // en el móvil, por tandas: todos a la vez es un pico que el teléfono puede no aguantar
+    for (let i = 0; i < C.length; i++) { let nuevo = false; C[i].traverse((o) => { for (const m of [].concat(o.material || [])) if (!YA.has(m)) { YA.add(m); nuevo = true; } }); if (nuevo) P.push(renderer.compileAsync(C[i], cam, scene)); if (P.length >= 10) { await Promise.all(P); P = []; await respira(86 + 4.9 * i / C.length, 'Preparando los materiales'); } } await Promise.all(P); }
+  await renderer.compileAsync(scene, cam); if (LIGERO) await subeTexturas(true, 90.5, 0.4, 'Preparando los materiales'); // las que solo se conocen con los materiales hechos: si no, entraban todas de golpe en el 91 %
+} catch (e) { console.warn(e); }
 { // primera pasada por grupos: cada tanda sube sus mallas sin parar la página
   let conLuz = (o) => { let l = false; o.traverse((q) => { if (q.isLight) l = true; }); return l; }; const H = scene.children.filter((o) => o.visible && !o.isLight && !conLuz(o)), F = []; H.forEach((o) => { o.visible = false; }); scene.traverse((o) => { if (o.isMesh && o.frustumCulled) { o.frustumCulled = false; F.push(o); } });
   const pinta = () => { if (POST) { renderer.setRenderTarget(POST.objetivo); renderer.render(scene, cam); renderer.setRenderTarget(null); } else renderer.render(scene, cam); };
-  try { let t0 = performance.now(); await respira(91, 'Montando el paisaje'); for (let i = 0; i < H.length; i++) { H[i].visible = true; if (i % 12 === 11 || i === H.length - 1) { pinta(); if (performance.now() - t0 > 50) { await respira(91 + 6 * i / H.length, 'Montando el paisaje'); t0 = performance.now(); } H.slice(Math.max(0, i - 11), i + 1).forEach((o) => { o.visible = false; }); } } } catch (e) { console.warn(e); }
+  const TANDA = LIGERO ? 4 : 12; try { let t0 = performance.now(); await respira(91, 'Montando el paisaje'); for (let i = 0; i < H.length; i++) { H[i].visible = true; if (i % TANDA === TANDA - 1 || i === H.length - 1) { pinta(); if (performance.now() - t0 > 50) { await respira(91 + 6 * i / H.length, 'Montando el paisaje'); t0 = performance.now(); } H.slice(Math.max(0, i - TANDA + 1), i + 1).forEach((o) => { o.visible = false; }); } } } catch (e) { console.warn(e); }
   H.forEach((o) => { o.visible = true; }); F.forEach((o) => { o.frustumCulled = true; }); }
 await respira(97, 'Encendiendo motores');
 try { reset(); frame.solo = true; for (let i = 0; i < 3; i++) { frame(performance.now()); await respira(97 + i, 'Encendiendo motores'); } renderer.getContext().finish(); } catch (e) { console.warn(e); } finally { frame.solo = false; }
-SOBRAN?.suelta(); await respira(100, 'Listo'); setTimeout(() => apunta(null), 8000);
+await respira(100, 'Listo'); setTimeout(() => apunta(null), 8000);
 $('load').remove(); reset(); if (VISTA) $('listo').hidden = true;
 if (CINE && !VISTA && PERDIDA) { const n = ORDEN[Math.min(ORDEN.length - 1, ORDEN.indexOf(CAL.nivel) + 1)]; if (n !== CAL.nivel) cambiaVivo(n, 1); FLU.tocado = true; FLU.espera = 45000; if (PERDIDA.carrera) try { await sigueCarrera(PERDIDA.carrera); } catch (e) { console.error('seguir carrera', e); reset(); } flash(`Sigues en calidad ${NOMBRE[vivo]}; si va estable, la subo`); }
 last = performance.now(); requestAnimationFrame(frame);

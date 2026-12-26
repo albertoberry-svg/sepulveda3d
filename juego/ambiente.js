@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import { REAL, lamb } from './estilo.js?v=54';
 import { buildCar } from './cars.js?v=77';
-import { texturaDeImagen } from './extras.js?v=94';
-import { crearBiondas } from './senales.js?v=16';
+import { texturaDeImagen } from './extras.js?v=95';
+import { crearBiondas } from './senales.js?v=17';
 import { juntaQuietos } from './junta.js?v=1';
 
 export function buildAmbiente({ scene, CIR, NC, ground, hash, addSeg, X, onRoad, user, cine, enBox = () => null, boxXZ, alSentido }) {

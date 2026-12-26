@@ -2,7 +2,7 @@
 // parpadear sus luces (materiales mA y mB); aquí se cargan y se ponen. Vienen en metros, con el morro hacia +x y los colores en los vértices.
 import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/jsm/GLTFLoader.js';
-import { leeGlb } from './glb.js?v=3';
+import { leeGlb } from './glb.js?v=4';
 
 export async function crearEmergencias(scene, lista, cine) { // lista: {tipo: 'guardia' | 'samur', m: Matrix4, mA, mB}
   const L = new GLTFLoader(), MAT = {}, sitios = [];

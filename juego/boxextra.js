@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/jsm/GLTFLoader.js';
 import { MAT, LIGERO } from './ligero.js?v=2';
-import { leeGlb } from './glb.js?v=3';
+import { leeGlb } from './glb.js?v=4';
 const PI = Math.PI, lim = (v, a, b) => Math.max(a, Math.min(b, v)), liso = (t) => { t = lim(t, 0, 1); return t * t * (3 - 2 * t); };
 const MANOS = [[0.484, 1.155], [0.572, 1.036], [0.572, 1.036], [0.622, 1.371], [0.609, 0.799]], EJE = [1.36, 0.17], PLATO = 2.22; // manos del gatista en cada postura (delante, alto), eje de la palanca y plato del gato
 export const MESA = [0.78, 9.97];

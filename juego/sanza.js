@@ -2,10 +2,10 @@
 // El género no es geometría: cada hueco pinta varios planos a distinta profundidad (se mueven al pasar) y cuesta lo que ocupa en pantalla.
 import * as THREE from 'three';
 import { LIGERO } from './ligero.js?v=2';
-import { SITIO, alli } from './reloj.js?v=2';
+import { SITIO, alli } from './reloj.js?v=3';
 const K = 1.05, A1 = 17 * Math.PI / 180, CAM = [[0, 0, 0]]; for (let i = 0; i < 1500; i++) { const t = Math.min(1, i * 0.01 / 2.8), q = A1 * (t * t * (3 - 2 * t)), [a, b] = CAM[i]; CAM[i][2] = q; CAM.push([a - 0.01 * Math.cos(q), b + 0.01 * Math.sin(q), q]); }
 const mundo = (x, y, z) => { let X = x, Y = y; if (x < 0) { const [a, b, q] = CAM[Math.min(1499, Math.floor(-x * 100))], r = (-x * 100 % 1) * 0.01; X = a - r * Math.cos(q) + y * Math.sin(q); Y = b + r * Math.sin(q) + y * Math.cos(q); } const [wx, wz] = alli(X * K, -Y * K); return [wx, z * K + SITIO.y, wz]; }; // de las cotas del taller (reloj/modela.py) al juego: x a lo largo, y hacia dentro, z hacia arriba
-const lienzo = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; }, tex = (c) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+const lienzo = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; }, tex = (c) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.userData.tope = 0.4e6; return t; };
 let s = 41; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647), de = (l) => l[r() * l.length | 0], VIVOS = ['#d8342c', '#2f72c8', '#f0b820', '#2f9a4c', '#e06a9a', '#7a4ab0', '#f07a24', '#f2efe6'];
 const caja = (x, a, b, w, h, c) => { x.fillStyle = c; x.fillRect(a, b - h, w, h); x.fillStyle = 'rgba(255,255,255,.22)'; x.fillRect(a, b - h, w, h * 0.08); x.fillStyle = 'rgba(0,0,0,.22)'; x.fillRect(a + w * 0.86, b - h, w * 0.14, h); x.fillStyle = de(VIVOS); x.fillRect(a + w * 0.14, b - h * 0.72, w * 0.55, h * 0.34); };
 const bola = (x, a, b, q, c) => { const g = x.createRadialGradient(a - q * 0.3, b - q * 0.4, q * 0.1, a, b, q); g.addColorStop(0, '#fff'); g.addColorStop(0.25, c); g.addColorStop(1, '#222'); x.fillStyle = g; x.beginPath(); x.arc(a, b, q, 0, 7); x.fill(); };

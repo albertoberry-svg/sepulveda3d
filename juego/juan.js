@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/jsm/GLTFLoader.js';
 import { MAT, LIGERO } from './ligero.js?v=2';
-import { leeGlb } from './glb.js?v=3';
+import { leeGlb } from './glb.js?v=4';
 import { T } from './cine.js?v=17';
 export const SITIO = [110.93, -10.33, 100.39], FRENTE = Math.atan2(0.777, -0.63), K = 698; // en el rellano (medido en violeta.glb), al lado de la puerta y contra la pared clara; hacia la calle, y punto del circuito
 export async function crearJuan(scene) {

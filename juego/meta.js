@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/jsm/GLTFLoader.js';
 import { MAT, LIGERO } from './ligero.js?v=2';
-import { leeGlb } from './glb.js?v=3';
+import { leeGlb } from './glb.js?v=4';
 
 let M0 = null; // sitio, para apartar árboles y público
 export function libreMeta(x, z, m = 0) { if (!M0) return true; const dx = x - M0.x, dz = z - M0.z, a = Math.abs(dx * M0.nx + dz * M0.nz), f = -(dx * M0.tx + dz * M0.tz); // a: a lo ancho; f: hacia el que llega

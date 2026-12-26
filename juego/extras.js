@@ -4,7 +4,7 @@ import { pixText, textW } from './font.js?v=54';
 import { lamb as lambE, REAL } from './estilo.js?v=54';
 import { crearCartel } from './lamas.js?v=3';
 import { crearNotas } from './notas.js?v=3';
-import { crearSenales, crearHitos, crearBiondas, metalGalv, crearIndicadores } from './senales.js?v=16';
+import { crearSenales, crearHitos, crearBiondas, metalGalv, crearIndicadores } from './senales.js?v=17';
 
 const RAD = { personas: 1.2, aparcados: 4, guardia: 5, vallas: 3.5, carteles: 5, senales: 3.5, chevrones: 3, paja: 3.5, neumaticos: 3 };
 // imagen subida desde el editor -> textura 1024x384

@@ -3,9 +3,9 @@
 import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/jsm/GLTFLoader.js';
 import { MAT, LIGERO } from './ligero.js?v=2';
-import { leeGlb } from './glb.js?v=3';
+import { leeGlb } from './glb.js?v=4';
 import { crearSenales, rotula } from './boxsenal.js?v=10';
-import { crearExtra, MESA } from './boxextra.js?v=2';
+import { crearExtra, MESA } from './boxextra.js?v=3';
 
 export const SITIO = { u: 880, d: 7.25, entra: 866, largo: 9.4, ancho: 4.7 }; // punto del circuito, metros a la izquierda del eje y tamaño de la marca
 const lim = (v, a, b) => Math.max(a, Math.min(b, v)), liso = (t) => { t = lim(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -32,7 +32,7 @@ export async function crearBox({ scene, PL, ground, addSeg, alSentido, MECAS = L
   // ---- pintura del suelo: se amolda al terreno
   const alfombra = (cx, cz, giro, W, H, mat, nx = 8, ny = 12, alto = 0.02) => { const ge1 = new THREE.PlaneGeometry(W, H, nx, ny), p = ge1.attributes.position, c = Math.cos(giro), s = Math.sin(giro); // el lado «arriba» del dibujo, hacia delante
     for (let i = 0; i < p.count; i++) { const a = p.getX(i), b = p.getY(i), x = cx + c * b - s * a, z = cz + s * b + c * a; p.setXYZ(i, x, ground(x, z) + alto, z); } ge1.computeVertexNormals(); const m = new THREE.Mesh(ge1, mat); m.receiveShadow = true; m.renderOrder = 2; m.userData.pinta = true; G.add(m); return m; };
-  const lienzo = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const q = new THREE.CanvasTexture(c); q.colorSpace = THREE.SRGBColorSpace; q.anisotropy = LIGERO ? 4 : 16; return q; };
+  const lienzo = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const q = new THREE.CanvasTexture(c); q.colorSpace = THREE.SRGBColorSpace; q.anisotropy = LIGERO ? 4 : 16; q.userData.tope = 0.3e6; return q; };
   const letra = "'Arial Black','Avenir Next Condensed',Arial,sans-serif", gasta = (x, w, h, n) => { x.globalCompositeOperation = 'destination-out'; for (let i = 0; i < n; i++) { x.globalAlpha = 0.12 + Math.random() * 0.35; x.beginPath(); x.ellipse(Math.random() * w, Math.random() * h, 1 + Math.random() * 5, 1 + Math.random() * 3, Math.random() * 3, 0, 7); x.fill(); } x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; };
   const pinta = { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -60, roughness: 0.7 };
   const tMarca = lienzo(LIGERO ? 256 : 512, LIGERO ? 512 : 1024, (x, w, h) => { const b = w * 0.085; x.fillStyle = '#fff'; x.fillRect(0, 0, w, b); x.fillRect(0, h - b, w, b); x.fillRect(0, 0, b, h); x.fillRect(w - b, 0, b, h); x.globalAlpha = 0.16; x.fillRect(b, b, w - 2 * b, h - 2 * b); x.globalAlpha = 1; rotula(x, letra, w / 2, h * 0.5, w * 0.78, h * 0.42, 1.9); });

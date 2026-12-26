@@ -7,5 +7,5 @@ const infla = async (b) => {
 export async function leeGlb(L, url) {
   const u = url.replace('/mat/', '/' + MAT).replace('.glb?', '.glb.gz?'), r = await fetch(u); if (!r.ok) throw new Error('modelo ' + r.status + ' ' + u);
   let b = await r.arrayBuffer(); const m = new Uint8Array(b, 0, 2); if (m[0] === 0x1f && m[1] === 0x8b) b = await infla(b); // por si el servidor ya lo entrega descomprimido
-  return L.parseAsync(b, u.slice(0, u.lastIndexOf('/') + 1));
+  const g = await L.parseAsync(b, u.slice(0, u.lastIndexOf('/') + 1)), p = g.parser; p.cache?.removeAll?.(); p.extensions = {}; return g; // el archivo leído ya no hace falta: sin esto se quedaba en memoria
 }
