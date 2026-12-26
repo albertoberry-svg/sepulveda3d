@@ -1,11 +1,11 @@
 // Yamaha Raptor 700R del Dakar en 3D: ruedas, trapecios, basculante, amortiguadores y manillar articulados; piloto que se mueve de verdad (cinemática inversa) y pantallas vivas.
-import { marca } from '../piezas.js?v=3';
+import { marca } from '../piezas.js?v=4';
 import * as THREE from 'three';
 import { GLTFLoader } from '../../vendor/jsm/GLTFLoader.js';
 import { leeGlb } from '../glb.js?v=3';
 import { COCHE_INV } from '../cine.js?v=17';
 import { CONFIG } from './config.js?v=18';
-import { reflejaCristal } from '../rally2/pegatinas.js?v=17';
+import { reflejaCristal } from '../rally2/pegatinas.js?v=18';
 import { crearCaida } from './caida.js?v=2';
 const V3 = THREE.Vector3, Q4 = THREE.Quaternion, M4 = THREE.Matrix4, lim = (x, a, b) => Math.max(a, Math.min(b, x));
 const CALCA = { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, alphaTest: 0.02, side: THREE.FrontSide, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
