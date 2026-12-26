@@ -169,6 +169,23 @@ body.enmeta:has(#top5:not([hidden])) #msg,body.enmeta:has(#top5:not([hidden])) #
 @media(max-width:700px){#wam{display:none!important}#listo #wap{display:flex;justify-content:center;font-size:16px;margin:0 0 12px;padding:5px 14px 5px 7px}#listo #wap svg{width:29px;height:29px}}
 @media(max-height:560px){#load .dom{font-size:16px;margin-bottom:0}#load .com{margin-top:6px}#load .wa{font-size:15px;padding:3px 14px 3px 5px;gap:8px}#load .wa svg{width:25px;height:25px}}
 @media(max-height:400px) and (min-width:561px){#load .dom{font-size:14px;line-height:1.05}#load .com{margin-top:3px}#load .wa{font-size:13px;padding:2px 12px 2px 4px}#load .wa svg{width:21px;height:21px}}
+/* MÓVIL: todo lo que sale encima de la carretera va semitransparente (Alberto, 26-12-2026). El fondo se aclara; letras, números y flechas siguen nítidos, con sombra para leerse sobre el cielo. Los menús y la pausa no se tocan. */
+@media(pointer:coarse){
+body.touch{--velo:rgba(8,11,15,.34);--som:0 1px 2px rgba(0,0,0,.95),0 0 7px rgba(0,0,0,.7)}
+body.touch #hud .placa{background:var(--velo);box-shadow:none;text-shadow:var(--som)}body.touch #hud .map.placa{background:rgba(8,11,15,.24)}
+body.touch #hud .tie .tv b,body.touch #hud .tr div,body.touch #hud .tr small,body.touch #hud .tie .re{color:#e3e9ed}body.touch #hud .n0 .ba,body.touch #hud .tie .vu i{background:rgba(255,255,255,.28)}body.touch #hud .tr div{border-top-color:rgba(255,255,255,.32)}
+body.touch #hud .rel{opacity:.66}
+body.touch #averia{background:var(--velo);box-shadow:none;text-shadow:var(--som)}body.touch #averia .ic{opacity:.8}body.touch #averia .e,body.touch #averia .o{color:#fff}
+body.touch #boxn{background:var(--velo);color:#ffd021;box-shadow:0 0 0 2px rgba(255,200,0,.7);text-shadow:var(--som);opacity:1}body.touch #boxn.ya{animation-name:boxyam}@keyframes boxyam{to{background:rgba(255,200,0,.34);color:#fff}}
+body.touch #sale{background:var(--velo);text-shadow:var(--som)}body.touch #sale:not(.ok){color:#ffd021;box-shadow:0 0 0 2px rgba(255,200,0,.7);animation-name:salepm}@keyframes salepm{from{background:rgba(255,200,0,.32);color:#fff}to{background:rgba(8,11,15,.34);color:#ffd021}}
+/* al verse a través, dos avisos no pueden compartir sitio: el de la salida esconde lo de debajo; el de avería manda sobre el de asistencia, salvo al llegar a la entrada (.ya) */
+body.touch:has(#sale:not([hidden])) #hud .cur{opacity:0}@media(orientation:portrait){body.touch:has(#sale:not([hidden])) #hud .tie,body.touch:has(#sale:not([hidden])) #hud .map{opacity:0}}
+@media(orientation:landscape){body.touch:has(#averia:not([hidden])) #boxn:not(.ya){visibility:hidden}body.touch:has(#boxn.ya:not([hidden])) #averia{visibility:hidden}}
+body.touch #dlie,body.touch #onlt,body.touch.enmeta #sub{background:var(--velo);text-shadow:var(--som)}body.touch #onlt .a{color:#ffe9ad}body.touch #onl.fase .v{background:rgba(16,21,26,.6)}
+body.touch #joyb{border-color:rgba(255,255,255,.6);background:rgba(12,16,19,.16)}body.touch #joyp{background:rgba(255,255,255,.5);box-shadow:none}body.touch #joy.on #joyp{background:rgba(255,138,31,.75)}
+body.touch .tb{border-color:rgba(255,255,255,.65);background:rgba(255,255,255,.12)}body.touch #tfm{border-color:rgba(255,90,74,.8);background:rgba(190,24,14,.28)}body.touch #tfm.on{background:rgba(224,42,26,.75)}body.touch #tg.on,body.touch #tbk.on{background:rgba(255,255,255,.38)}
+body.touch.cine #x,body.touch.cine #amenu,body.touch #pausab{background:rgba(12,16,19,.32);text-shadow:var(--som)}
+}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="dlie" hidden></div><div id="tele"><div class="f"><span id="tm">N</span><span id="tv">0</span><small>km/h</small></div><div class="r"><i id="trb"></i></div></div><canvas id="gauge" width="460" height="460"></canvas><div id="rclock"><span id="rlap">VUELTA 1/3</span><b id="rtime">0:00.00</b></div><div id="pace"><div class="card" id="pn0"><canvas width="64" height="64"></canvas><div><b></b><small></small></div><div class="bar"><i></i></div></div><div class="card sm" id="pn1"><canvas width="40" height="40"></canvas><div><b></b><small></small></div></div><div class="card sm" id="pn2"><canvas width="40" height="40"></canvas><div><b></b><small></small></div></div></div><canvas id="speed" width="480" height="270"></canvas><div id="flash" style="position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;mix-blend-mode:screen"></div><canvas id="semaforo" width="22" height="48"></canvas><canvas id="clock" width="140" height="46"></canvas><div class="hud" id="tl"></div><canvas id="dash" width="150" height="60"></canvas><div id="vig"></div><canvas class="hud" id="mini" width="150" height="150"></canvas>
