@@ -36,7 +36,7 @@ export const CONFIG = {
     },
   },
   imagen: {
-    dorsal: '17', tripulacion: ['SEBASTIÁN GIL', 'COPILOTO'], // nombres en los cristales
+    web: 'RALLYSEPULVEDA.COM', dorsal: '17', tripulacion: ['SEBASTIÁN GIL', 'COPILOTO'], // nombres en los cristales
     aleron: 'RALLY SEPÚLVEDA',          // rótulo de la barra frontal
     luneta: 'RALLY SEPÚLVEDA', escudo: 'escudo_sepulveda.png', // archivo en yaris/patrocinador/ ('' = sin escudo)
     taberna: 'La Taberna del Peri',     // pegatinas negras con calavera ('' = sin ellas)
