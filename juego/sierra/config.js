@@ -36,8 +36,8 @@ export const CONFIG = {
     delantero4x4: { precarga: 40, gas: 0.25, retencion: 0.15 }, viscoso4x4: 26, // solo en la versión 4x4
   },
   frenos: { // AP Racing ventilados, sin ABS
-    discos: [330, 280], par: 5900, reparto: 0.65,
-    ayuda: 0.55,                  // 0-1: dosifica el pedal del teclado cerca del bloqueo. 0 = bloquea
+    discos: [330, 280], par: 7700, agarre: 0.42, reparto: 0.75,
+    ayuda: 0.80,                  // 0-1: dosifica el pedal del teclado cerca del bloqueo. 0 = bloquea
     freno_mano: 3600,             // hidráulico, solo eje trasero
   },
   traccion: { ayuda: 0.42, patinaje: 1.9 }, // cuánto dosifica el gas del teclado y a partir de qué patinaje (1 = agarre máximo)
