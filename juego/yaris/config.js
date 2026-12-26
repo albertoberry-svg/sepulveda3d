@@ -14,8 +14,8 @@ export const CONFIG = {
       nombre: 'ASFALTO', altura: 0, recorrido: 0.190, disco: 370, llanta: 18,
       muelle: [54000, 50000], estabilizadora: [21000, 26000],
       neumaticos: {
-        asfalto: { muX: 1.40, muY: 1.24, picoX: 0.10, picoY: 6.8, C: 1.42, rodadura: 0 },
-        tierra:  { muX: 0.70, muY: 0.66, picoX: 0.25, picoY: 14, C: 1.20, rodadura: 0.036 },
+        asfalto: { muX: 1.52, muY: 1.38, picoX: 0.11, picoY: 7.4, C: 1.36, rodadura: 0 },
+        tierra:  { muX: 0.78, muY: 0.74, picoX: 0.25, picoY: 14, C: 1.18, rodadura: 0.036 },
         barro:   { muX: 0.44, muY: 0.41, picoX: 0.38, picoY: 20, C: 1.10, rodadura: 0.090 },
         pedregal: { muX: 0.68, muY: 0.64, picoX: 0.26, picoY: 15, C: 1.18, rodadura: 0.045 },
         arena:    { muX: 0.62, muY: 0.58, picoX: 0.34, picoY: 16, C: 1.14, rodadura: 0.080, hunde: 1.1, flota: 12, cava: 0.10 },
@@ -26,8 +26,8 @@ export const CONFIG = {
       nombre: 'TIERRA', altura: 0.055, recorrido: 0.270, disco: 300, llanta: 15,
       muelle: [38000, 35000], estabilizadora: [11000, 15000],
       neumaticos: {
-        asfalto: { muX: 1.10, muY: 1.00, picoX: 0.13, picoY: 9.0, C: 1.34, rodadura: 0.004 },
-        tierra:  { muX: 0.92, muY: 0.87, picoX: 0.24, picoY: 14, C: 1.18, rodadura: 0.030 },
+        asfalto: { muX: 1.19, muY: 1.10, picoX: 0.13, picoY: 9.4, C: 1.30, rodadura: 0.004 },
+        tierra:  { muX: 1.00, muY: 0.95, picoX: 0.24, picoY: 14, C: 1.16, rodadura: 0.030 },
         barro:   { muX: 0.62, muY: 0.58, picoX: 0.36, picoY: 19, C: 1.10, rodadura: 0.078 },
         pedregal: { muX: 0.96, muY: 0.91, picoX: 0.22, picoY: 13, C: 1.20, rodadura: 0.032 },
         arena:    { muX: 0.86, muY: 0.80, picoX: 0.32, picoY: 15, C: 1.15, rodadura: 0.058, hunde: 0.8, flota: 10, cava: 0.07 },
@@ -46,7 +46,7 @@ export const CONFIG = {
     masa: 1180, tripulacion: 160,       // kg; piloto, copiloto y equipo
     repartoDelantero: 0.52,             // 52 % delante / 48 % detrás
     alturaCG: 0.39, batalla: 2.63, via: 1.60,
-    inerciaGiro: 1.18,                  // k² (m²): más bajo = cambia antes de dirección
+    inerciaGiro: 1.26,                  // k² (m²): más bajo = cambia antes de dirección
     inerciaCabeceo: 1.00, inerciaBalanceo: 0.30, rodadura: 0.015,
   },
   motor: { // 1.6 turbo, brida de 35 mm
@@ -66,11 +66,11 @@ export const CONFIG = {
     unionEjes: 170,                     // rigidez con la que giran juntos los dos ejes (0 = sueltos)
   },
   frenos: { // ventilados, sin ABS; el diámetro del disco lo pone el preajuste
-    par: 6900, discoRef: 370, reparto: 0.60, // 60 % delante / 40 % detrás
+    par: 8900, discoRef: 370, reparto: 0.60, // 60 % delante / 40 % detrás
     ayuda: 0.70,                        // 0-1: dosifica el pedal del teclado cerca del bloqueo. 0 = bloquea
     freno_mano: 4300,                   // hidráulico; además desacopla el eje trasero
   },
-  traccion: { ayuda: 0.50, cruzado: 0.85 },            // 0-1: dosifica el gas del teclado cuando patina · cruzado: 0-1, cuánto se retira esa ayuda yendo de lado, para salir con fuerza de los derrapes
+  traccion: { ayuda: 0.62, cruzado: 0.70 },            // 0-1: dosifica el gas del teclado cuando patina · cruzado: 0-1, cuánto se retira esa ayuda yendo de lado, para salir con fuerza de los derrapes
   direccion: { maximo: 35, rapidez: 6.0, contravolante: 0.90 },
   aero: { // Cz·S y Cx·S en m². La carga crece con el cuadrado de la velocidad
     cxA: 0.90, difusor: 0.62, faldones: 0.38, morro: 0.50, alerones: 1.15, // suma: 2,65 m² (unos 320 kg a 160 km/h)
@@ -84,8 +84,8 @@ export const CONFIG = {
     tope: 210000, topeProgresivo: 0.030, // N/m del tope de goma y m antes del final en que empieza
   },
   neumaticos: {
-    radio: 0.325, inercia: 1.0, sensibilidadCarga: 0.07,
-    temperatura: { ideal: 80, ancho: 72, minimo: 0.91, calienta: 0.0011, enfria: 0.055, ambiente: 14 },
+    radio: 0.325, inercia: 1.0, sensibilidadCarga: 0.06,
+    temperatura: { ideal: 76, ancho: 76, minimo: 0.95, calienta: 0.0011, enfria: 0.055, ambiente: 14 },
     bordeTierra: 3.2,                   // m junto a la calzada que son tierra; más lejos, barro
     aguaMenos: 0.20,                    // agarre que se pierde en un charco a velocidad alta
   },
