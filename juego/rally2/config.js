@@ -45,7 +45,7 @@ export const CONFIG = {
   },
   frenos: {
     discos: { asfalto: 355, tierra: 300 }, // mm
-    par: 6100,             // Nm totales a fondo con disco de 355 mm
+    par: 7900,             // Nm totales a fondo con disco de 355 mm
     reparto: 0.62,         // 62 % delante / 38 % detrás
     ayuda: 0.80,           // 0-1: el teclado frena a fondo; esto dosifica el pedal cerca del bloqueo. 0 = bloquea ruedas
     freno_mano: 3600,      // Nm en el eje trasero; además lo desacopla de la transmisión

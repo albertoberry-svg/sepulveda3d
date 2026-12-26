@@ -20,10 +20,11 @@ export function crearRuedas(C) { // orden: delantera izq., delantera dcha., tras
   // fuerzas de una rueda; vx, vy: velocidad del suelo en ejes de la rueda. T: par motor, B: par de freno disponible, I: inercia
   R.neumatico = (w, h, vx, vy, T, B, I, sup, moja) => {
     const n = C.neumaticos, t = n.temperatura, r = n.radio, F0 = M() * 9.81 / 4, u = Math.max(Math.abs(vx), 1.6), ter = lim(1 - ((w.temp - t.ideal) / t.ancho) ** 2 * 0.10, t.minimo, 1), car = lim(1 - n.sensibilidadCarga * (w.N / F0 - 1), 0.75, 1.15), Bk = Math.tan(Math.PI / 2 / sup.C), py = Math.tan(sup.picoY * RAD);
-    const al = -vy / u, k = lim((w.w * r - vx) / u, -3, 3), s = Math.hypot(k / sup.picoX, al / py) + 1e-6, f = Math.sin(sup.C * Math.atan(Bk * s)) * w.N * car * ter * moja; let Fx = sup.muX * f * (k / sup.picoX) / s; const Fy = sup.muY * f * (al / py) / s;
+    const al = -vy / u, k = lim((w.w * r - vx) / u, -3, 3), muX = sup.muX * (B > 0 && k * vx < 0 ? 1 + (C.frenos.agarre ?? 0.30) * lim(2.6 - Math.abs(k) / sup.picoX, 0, 1) : 1), // al frenar la goma agarra más que al acelerar (Alberto e Iván, 26-12-2026: «frenan poco»); con la rueda bloqueada, no: el freno de mano sigue igual
+      s = Math.hypot(k / sup.picoX, al / py) + 1e-6, f = Math.sin(sup.C * Math.atan(Bk * s)) * w.N * car * ter * moja; let Fx = muX * f * (k / sup.picoX) / s; const Fy = sup.muY * f * (al / py) / s;
     // giro de la rueda, implícito para que no vibre
-    const dF = sup.muX * (f / s) / sup.picoX * r / u; let wn = (w.w * I + h * (T - Fx * r + dF * r * w.w)) / (I + h * dF * r); if (B > 0) { const fr = B * h / (I + h * dF * r); wn = Math.abs(wn) <= fr ? 0 : wn - Math.sign(wn) * fr; }
-    Fx = lim(Fx + dF * (wn - w.w), -sup.muX * w.N * 1.2, sup.muX * w.N * 1.2); w.w = wn; w.k = k; w.alfa = al; w.s = s; w.desl = lim(s - 0.9, 0, 3); w.Fx = Fx; w.Fy = Fy;
+    const dF = muX * (f / s) / sup.picoX * r / u; let wn = (w.w * I + h * (T - Fx * r + dF * r * w.w)) / (I + h * dF * r); if (B > 0) { const fr = B * h / (I + h * dF * r); wn = Math.abs(wn) <= fr ? 0 : wn - Math.sign(wn) * fr; }
+    Fx = lim(Fx + dF * (wn - w.w), -muX * w.N * 1.2, muX * w.N * 1.2); w.w = wn; w.k = k; w.alfa = al; w.s = s; w.desl = lim(s - 0.9, 0, 3); w.Fx = Fx; w.Fy = Fy;
     const pot = Math.abs(Fx * (wn * r - vx)) + Math.abs(Fy * vy); w.temp += (pot * t.calienta - (w.temp - t.ambiente) * t.enfria * (1 + Math.abs(vx) * 0.02)) * h; w.temp = lim(w.temp, t.ambiente, 160); return w;
   };
   return R;

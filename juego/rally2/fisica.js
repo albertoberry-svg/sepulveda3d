@@ -1,7 +1,7 @@
 // Chasis del Rally2: junta motor, transmisión 4x4 sin diferencial central, ruedas y dirección.
-import { CONFIG } from './config.js?v=26';
+import { CONFIG } from './config.js?v=27';
 import { crearMotor } from './motor.js?v=9';
-import { crearRuedas } from './ruedas.js?v=3';
+import { crearRuedas } from './ruedas.js?v=4';
 import { pisaFirme } from '../firme.js?v=7';
 import { crearFrenoMano } from '../frenomano.js?v=1';
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)), RAD = Math.PI / 180;
