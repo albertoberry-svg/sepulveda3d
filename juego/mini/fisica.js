@@ -1,6 +1,6 @@
 // Chasis del Mini: tracción delantera con autoblocante mecánico, frenos sin servo ni ABS y frenada con el pie izquierdo.
 // Motor (motor.js), suspensión Hydrolastic (suspension.js), pie izquierdo (frenada.js), neumático compartido (rally2/ruedas.js), valores (config.js).
-import { CONFIG } from './config.js?v=27';
+import { CONFIG } from './config.js?v=28';
 import { crearMotor } from './motor.js?v=9';
 import { crearFrenada } from './frenada.js?v=1';
 import { montaSuspension } from './suspension.js?v=1';

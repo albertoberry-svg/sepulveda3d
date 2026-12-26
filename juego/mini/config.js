@@ -55,7 +55,7 @@ export const CONFIG = {
   },
   imagen: {
     dorsal: '64', tripulacion: ['SEBASTIÁN GIL', 'COPILOTO'], // nombres en los cristales
-    luneta: 'RALLY SEPÚLVEDA', aleron: 'RALLY SEPÚLVEDA',
+    luneta: 'RALLYSEPULVEDA.COM', aleron: 'RALLY SEPÚLVEDA',
     escudo: 'escudo_sepulveda.png',     // archivo en mini/patrocinador/ ('' = sin escudo)
     goloso: 'CHUCHERÍAS EL GOLOSO',     // rótulo del patrocinador del caramelo ('' = sin él)
     baca: true,                         // portaequipajes con la rueda de repuesto
