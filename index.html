@@ -312,6 +312,25 @@ addEventListener('error',function(e){if(/tejados|manzana|fachadas/.test(e.filena
   </div>
 </div>
 
+<!-- Cartel del Rally Sepúlveda en el centro del mapa (Alberto, 27-12-2026). Sale al acabar la carga; al cerrarlo o entrar no vuelve en 7 días. Para verlo siempre: ?cartel. Imágenes: taller_blender/cartel_mapa.py -->
+<div id="cartel" hidden role="dialog" aria-modal="true" aria-labelledby="carteltx">
+  <style>#cartel{position:fixed;inset:0;z-index:45;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;background:rgba(18,12,8,.62);animation:cartelf .3s}#cartel[hidden]{display:none}@keyframes cartelf{from{opacity:0}}
+  #cartel .marco{position:relative;overflow:hidden;width:min(900px,100%,calc((100dvh - 32px)*16/9));aspect-ratio:16/9;border-radius:14px;background:#140d07;box-shadow:0 24px 80px rgba(0,0,0,.55);animation:cartele .42s cubic-bezier(.2,.9,.3,1)}@keyframes cartele{from{transform:translateY(22px) scale(.97)}}
+  #cartel img{display:block;width:100%;height:100%;object-fit:cover}
+  #cartel .pie{position:absolute;left:4%;right:4%;bottom:5%;display:flex;align-items:center;justify-content:space-between;gap:20px}
+  #cartel p{margin:0;color:#fff3dd;font:600 clamp(13px,2vw,18px)/1.35 Inter,system-ui,sans-serif;text-shadow:0 1px 6px rgba(0,0,0,.8);text-wrap:balance}
+  #cartel #cartelir{flex:none;min-height:48px;padding:0 28px;border:0;border-radius:10px;background:#ff8a1f;color:#180e05;font:800 clamp(16px,2.2vw,20px)/1 Inter,system-ui,sans-serif;cursor:pointer}#cartel #cartelir:hover{background:#ffa244}
+  #cartel #cartelx{position:absolute;top:12px;right:12px;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:rgba(20,13,7,.72);color:#fff;cursor:pointer;display:grid;place-items:center}#cartel #cartelx:hover{background:#c0261a}#cartel svg{width:20px;height:20px;stroke:currentColor;stroke-width:3;stroke-linecap:round;fill:none}
+  #cartel button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+  @media(orientation:portrait) and (max-width:700px){#cartel .marco{width:min(100%,430px,calc((100dvh - 150px)*.8));aspect-ratio:auto}#cartel img{height:auto;aspect-ratio:4/5}#cartel .pie{position:static;flex-direction:column;align-items:stretch;gap:12px;padding:2px 18px 18px;text-align:center}#cartel p{font-size:15.5px}#cartel #cartelir{font-size:18px}}
+  @media(prefers-reduced-motion:reduce){#cartel,#cartel .marco{animation:none}}</style>
+  <div class="marco">
+    <picture><source media="(orientation:portrait) and (max-width:700px)" data-src="img/cartel-rally-v.webp?v=1"><img data-src="img/cartel-rally.webp?v=1" alt="Rally Sepúlveda: ¡ya está en marcha! Un coche de rally cruza un charco en el pueblo, con público mirando"></picture>
+    <div class="pie"><p id="carteltx">Corre por las calles del pueblo, a solas o con amigos. Es gratis y no hay que instalar nada.</p><button type="button" id="cartelir">Entrar al rally</button></div>
+    <button type="button" id="cartelx" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+  </div>
+</div>
+
 <script>
 // Huevo de pascua: la meta en la carretera frente a la parcela 40227A00400058 abre el mini-juego de carreras (iframe, se carga solo al pulsarla)
 (function(){
@@ -376,6 +395,20 @@ document.getElementById('recx').onclick=function(){rec.hidden=true};
 rec.addEventListener('click',function(ev){if(ev.target===rec)rec.hidden=true});
 addEventListener('keydown',function(ev){if(ev.key==='Escape')rec.hidden=true});
 document.getElementById('recplay').onclick=function(){rec.hidden=true;abrir()};
+// --- cartel que avisa de que el rally ya funciona
+(function(){
+var c=document.getElementById('cartel'),K='sep3d_cartel_rally',forzado=/[?&]cartel/.test(location.search),antes=null,fin=Date.now()+20000,visto=0;
+try{visto=+localStorage.getItem(K)||0}catch(e){}
+if(!forzado&&(Date.now()-visto<7*864e5||location.hash.length>1))return; // cerrado hace poco, o viene con el enlace de un edificio
+function quita(){c.hidden=true;try{localStorage.setItem(K,Date.now())}catch(e){}removeEventListener('keydown',tecla,true);if(antes&&antes.focus)antes.focus({preventScroll:true})}
+function tecla(e){if(e.key==='Escape'){e.stopPropagation();quita()}else if(e.key==='Tab'){var b=[document.getElementById('cartelir'),document.getElementById('cartelx')];e.preventDefault();b[document.activeElement===b[0]?1:0].focus()}}
+document.getElementById('cartelx').onclick=quita;
+document.getElementById('cartelir').onclick=function(){quita();abrir()};
+c.addEventListener('click',function(e){if(e.target===c)quita()});
+function saca(){if(!w.hidden)return;var im=c.querySelector('img'),ya=false;function pon(){if(ya||!w.hidden)return;ya=true;antes=document.activeElement;c.hidden=false;addEventListener('keydown',tecla,true);document.getElementById('cartelir').focus({preventScroll:true})}
+im.onload=pon;c.querySelector('source').srcset=c.querySelector('source').dataset.src;im.src=im.dataset.src} // sale con la imagen ya cargada; si falla, no sale
+(function espera(){var r=document.getElementById('carga');if(r&&!r.classList.contains('fin')&&Date.now()<fin)return setTimeout(espera,300);setTimeout(saca,700)})();
+})();
 // --- fuegos artificiales sobre la meta (capa 2D transparente; solo se anima cuando la meta está a la vista)
 var cv=document.createElement('canvas');cv.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:2';document.body.appendChild(cv);
 var cx=cv.getContext('2d'),P=[],ROC=[],nextR=0,run=false,tPrev=0,DPR=Math.min(devicePixelRatio||1,2);
