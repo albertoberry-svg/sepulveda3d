@@ -46,6 +46,8 @@ export function crearDanos({ avisa = () => {}, rompe = () => {}, dice = () => {}
     if (u < -0.55) { // zaga
       dana('zaga', e * 1.45 * j(1) + 0.04, g); dana('lunaT', e * 0.95 * j(1), g); dana('aleron', e * 0.75 * j(1), g); dana('cambio', e * 0.42 * j(1), g); if (motorAtras) dana('motor', e * 0.30 * j(1), g); if (Math.abs(w) > 0.4) deRueda(0.7); return e; }
     dana('puerta' + S, e * 1.25 * j(1) + 0.03, g); dana('vid' + S, e * 0.95 * j(1), g); if (u > -0.05) dana('retro' + S, e * 2.4 * j(1) + 0.05, g); deRueda(0.9); dana('cambio', e * 0.10, g); return e; };
+  // cascotes de las tiendas de barro (Alberto, 26-12-2026): desgastan la rueda que los pisa y a veces la pinchan. n: 0 y 1 delante, 2 y 3 detrás; pares, a la izquierda
+  D.pisa = (n, pincha) => { const k = 'rueda' + n, a = D.d[k]; if (!D.activo || D.abandono || a > 0.70) return false; if (!pincha) { if (a < 0.45) dana(k, 0.012, {}); return false; } D.d[k] = 0.80; rompe(k, a, 0.80, {}); canta(k, a, 0.80); return true; };
   D.entraAccidente = () => { D.accidente = {}; peorAc = {}; }; D.saleAccidente = () => { D.accidente = null; };
   // BOX: el coche entero vuelve a nuevo. parte(): foto de los daños al llegar; repone(foto, p): lo que queda por arreglar cuando va hecho p (0 a 1)
   D.total = () => { let t = 0; for (const k in D.d) t += D.d[k]; return t; }; D.peor = () => Math.max(...MECANICA.map((k) => D.d[k]));

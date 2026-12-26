@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { MAT } from './ligero.js?v=2';
 import { T, SOL, COCHE_INV } from './cine.js?v=17';
 import { RT, rj, esc, GLSL as FIRME, PUEBLO_T, MANTO } from './firme.js?v=7';
-import { PIN, GLSL as PINTADA } from './pintadas.js?v=7';
+import { PIN, GLSL as PINTADA } from './pintadas.js?v=12';
 const carga = (u) => new Promise((ok, ko) => new THREE.TextureLoader().load(new URL(u.replace('mat/', MAT), import.meta.url).href, ok, undefined, ko));
 export const TX = {};
 let DET = 2; // 2 completo, 1 sin lo más fino, 0 básico
@@ -69,7 +69,7 @@ function base(mat, clave, uni, { tierras = 0, color, normal, rug, alfa = '1.0', 
   if (!DET) mat.defines = { ...mat.defines, BASICO: '' }; mat.customProgramCacheKey = () => 'cine-' + clave; return mat;
 }
 // calzada: asfalto agrietado, película de agua, rodadas y charcos con gotas
-export const matCalzada = () => base(new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, defines: { USE_UV: '' } }), 'calzada', { asfC: TX.asfalto_c, asfN: TX.asfalto_n, monC: TX.monte_c, hieC: TX.hierba_c, villaT: PUEBLO_T, grieT: TX.grietas, pinT: PIN.pinT, pinC: PIN.pinC }, { tierras: 1, suelo: true, cab: FIRME + 'uniform vec4 pinP[14];\n' + PINTADA,
+export const matCalzada = () => base(new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, defines: { USE_UV: '' } }), 'calzada', { asfC: TX.asfalto_c, asfN: TX.asfalto_n, monC: TX.monte_c, hieC: TX.hierba_c, villaT: PUEBLO_T, grieT: TX.grietas, pinT: PIN.pinT, pinC: PIN.pinC }, { tierras: 1, suelo: true, cab: FIRME + 'uniform vec4 pinP[20];\n' + PINTADA,
   color: `vec2 w = vMun.xz, a = w / 3.4; vec3 as = texture2D(asfC, a).rgb; vec3 an = texture2D(asfN, a).rgb; float lejos = smoothstep(25.0, 90.0, length(vViewPosition));
 as = mix(as, texture2D(asfC, a * 0.23 + 0.37).rgb, 0.35 + 0.3 * lejos); float X = vUv.x, rod = exp(-pow((X - 0.33) * 9.0, 2.0)) + exp(-pow((X - 0.67) * 9.0, 2.0)), orilla = smoothstep(0.36, 0.5, abs(X - 0.5));
 float ch = fj(w * 0.21) * 0.75 + fj(w * 0.9 + 11.0) * 0.25 + rod * 0.09 + orilla * 0.10 - an.b * 0.10 - 0.055 * seco; float mal, al, hoyo, agua, par, tono, junta; vec3 tapa; firme(vUv.y * 7.0, (X - 0.5) * 7.4, mal, al, hoyo, agua, par, tono, junta, tapa); float hierro = smoothstep(0.345, 0.325, tapa.z), cerco = smoothstep(0.42, 0.40, tapa.z) - hierro; float charco = max(smoothstep(0.625, 0.675, ch) * (1.0 - hierro), agua), humedo = 0.55 + 0.45 * smoothstep(0.34, 0.5, ch);

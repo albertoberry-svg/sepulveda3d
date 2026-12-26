@@ -5,7 +5,7 @@ import { GLTFLoader } from '../vendor/jsm/GLTFLoader.js';
 import { MAT } from './ligero.js?v=2';
 import { leeGlb } from './glb.js?v=3';
 import { T } from './cine.js?v=17';
-import { FLASH } from './publico.js?v=18';
+import { FLASH } from './publico.js?v=19';
 
 export async function crearAccidente(scene, sitio, ground) { // sitio: {coche, rueda, gente, huella, x, z} (ambiente.js, «accidente»)
   const L = new GLTFLoader(), url = (n) => new URL(`mat/${n}?v=1`, import.meta.url).href, tex = async (n) => { const t = await new THREE.TextureLoader().loadAsync(new URL(`${MAT}${n}.webp?v=1`, import.meta.url).href); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; return t; };

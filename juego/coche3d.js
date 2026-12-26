@@ -5,30 +5,30 @@ import { LIGERO } from './ligero.js?v=2';
 import { leeGlb } from './glb.js?v=3';
 import { ponParasol, crearCambio } from './parasol.js?v=2';
 import { une } from './mallas.js?v=2';
-import { crearCortes, marca } from './piezas.js?v=3';
+import { crearCortes, marca } from './piezas.js?v=4';
 import { T, COCHE_INV } from './cine.js?v=17';
 import { cargaLogo, encaja } from './rally2/logo.js?v=5';
-import { CONFIG } from './rally2/config.js?v=27';
-import { CONFIG as SIERRA } from './sierra/config.js?v=27';
-import { CONFIG as YARIS } from './yaris/config.js?v=28';
-import { CONFIG as RAID } from './raid/config.js?v=27';
-import { CONFIG as MINI } from './mini/config.js?v=27';
-import { ponPegatinas, reflejaCristal, texAleron } from './rally2/pegatinas.js?v=17';
+import { CONFIG } from './rally2/config.js?v=28';
+import { CONFIG as SIERRA } from './sierra/config.js?v=28';
+import { CONFIG as YARIS } from './yaris/config.js?v=29';
+import { CONFIG as RAID } from './raid/config.js?v=28';
+import { CONFIG as MINI } from './mini/config.js?v=28';
+import { ponPegatinas, reflejaCristal, texAleron } from './rally2/pegatinas.js?v=18';
 // medidas de cada modelo: ejes, vía, radio de rueda, plano de la luna (punto y dirección), cristales de los espejos y salida del escape
 const MODELOS = {
   utilitario: { glb: 'utilitario', v: 6, XF: 1.24, XR: -1.32, VIA: 0.80, RAD: 0.325, L: 4.04, W: 1.82, luna: [0.86, 0.93, -0.852, 0.524], barrido: [-0.40, 0.70, 0.05, 0.66], esp: [[0.0075, 1.305, 0.03], [0.4430, 1.015, -1.00], [0.4430, 1.015, 1.00]], tinte: false, mate: true, IM: CONFIG.imagen, zonaAleron: 10.77, tintaAleron: ['#f2f4f7', '#7f9fdc'], llanta: [0.040, 0.041, 0.045, 0.45], escape: [-2.00, 0.232, 0] },
 };
-MODELOS.sierra = { glb: 'sierra', v: 4, XF: 1.304, XR: -1.304, VIA: 0.738, RAD: 0.320, L: 4.46, W: 1.74, luna: [0.86, 0.908, -0.8405, 0.5418], barrido: [-0.40, 0.71, 0.03, 0.65], esp: [[0.0075, 1.305, 0.03], [0.4355, 1.010, -0.96], [0.4355, 1.010, 0.96]], tinte: false, IM: SIERRA.imagen, dir: 'sierra/patrocinador/', zonaAleron: 12.24, faros: /^(fa|fl)\.?\d*$/, llanta: [0.86, 0.86, 0.84, 0.05], escape: [-2.36, 0.262, 0.47],
-  sitios: { base: new URL('sierra/patrocinador/', import.meta.url).href, marca: 'Ford', ovalos: [[1, 0.722, 0, 0.115], [-1, 0.828, -0.30, 0.085]], placa: [0.995, -0.50], dorsal: [1.265, -0.44], bajas: 0.975, nombres: [-0.13, 1.010], verif: [-0.62, 1.020], luneta: 1.10, modelo: [0.828, 0.29, 0.19, 0.030], escudos: [[-1.87, 1.085, 0, 0.125, true], [1.30, 0.815, 0, 0.105, true]] } };
+MODELOS.sierra = { glb: 'sierra', v: 5, XF: 1.304, XR: -1.304, VIA: 0.738, RAD: 0.320, L: 4.46, W: 1.76, luna: [0.86, 0.908, -0.8473, 0.5312], barrido: [-0.40, 0.71, 0.03, 0.65], esp: [[0.0075, 1.305, 0.03], [0.4355, 1.010, -0.96], [0.4355, 1.010, 0.96]], tinte: false, IM: SIERRA.imagen, dir: 'sierra/patrocinador/', zonaAleron: 12.24, faros: /^(fa|fl)\.?\d*$/, llanta: [0.86, 0.86, 0.84, 0.05], escape: [-2.34, 0.255, 0.47],
+  sitios: { base: new URL('sierra/patrocinador/', import.meta.url).href, marca: 'Ford', ovalos: [[1, 0.697, 0, 0.115], [-1, 0.890, -0.46, 0.085]], placa: [0.995, -0.50], dorsal: [1.265, -0.44], bajas: 0.975, nombres: [-0.13, 1.010], verif: [-0.62, 1.020], luneta: 1.10, modelo: [0.890, 0.455, 0.17, 0.030], escudos: [[-1.915, 1.090, 0, 0.130, true], [-1.765, 0.835, 0, 0.125, true]] } };
 MODELOS.yaris = { glb: 'yaris', v: 3, XF: 1.300, XR: -1.330, VIA: 0.800, RAD: 0.325, L: 4.225, W: 1.875, luna: [0.86, 0.93, -0.852, 0.524], barrido: [-0.40, 0.70, 0.05, 0.66], esp: [[0.0075, 1.305, 0.03], [0.4430, 1.015, -0.9725], [0.4430, 1.015, 0.9725]], tinte: false, mate: true, IM: YARIS.imagen, dir: 'yaris/patrocinador/', zonaAleron: 18, rotulo: /^logo_fbajo/, estudio: /^logo_(puerta|porton|aleron)/, tierra: 'yaris_t', faros: /^(pod|podF|fa|fl)\.?\d*$/, llanta: [0.150, 0.155, 0.165, 0.42], tintaAleron: ['#ffffff', '#17181b'], escape: [-2.15, 0.300, 0.330],
-  sitios: { base: new URL('yaris/patrocinador/', import.meta.url).href, marca: 'Toyota', ovalos: [[1, 0.600, 0, 0.115], [-1, 0.985, 0, 0.100]], placa: [1.015, -0.52], dorsal: [1.265, -0.46], bajas: 0.995, nombres: [-0.13, 1.035], verif: [-0.585, 1.045], luneta: 1.075, modelo: [0.745, 0.40, 0.22, 0.036], escudos: [[-1.62, 1.33, 0, 0.115, true]], taberna: [[1.085, 0.785, 0.21], [-1.780, 0.500, 0.22]] } };
+  sitios: { base: new URL('yaris/patrocinador/', import.meta.url).href, marca: 'Toyota', ovalos: [[1, 0.600, 0, 0.115], [-1, 0.985, 0, 0.100]], placa: [1.015, -0.52], dorsal: [1.265, -0.46], bajas: 0.995, nombres: [-0.13, 1.035], verif: [-0.585, 1.045], luneta: 1.075, web: [0.560, 1.36, 0.150, '#ffffff'], modelo: [0.745, 0.40, 0.22, 0.036], escudos: [[-1.62, 1.33, 0, 0.115, true]], taberna: [[1.085, 0.785, 0.21], [-1.780, 0.500, 0.22]] } };
 MODELOS.mini = { glb: 'mini', v: 1, XF: 0.774, XR: -1.262, VIA: 0.630, RAD: 0.245, L: 3.05, W: 1.50, luna: [0.40, 0.880, -0.5542, 0.8324], barrido: [-0.36, 0.40, 0.10, 0.40], esp: [[0.0175, 1.236, 0.03, 0.198, 0.040], [0.2085, 0.962, -0.735, 0.156, 0.104, true], [0.2085, 0.962, 0.735, 0.156, 0.104, true]], tinte: false, mate: true, IM: MINI.imagen, dir: 'mini/patrocinador/', zonaAleron: 12, rotulo: /^logo_nada/, estudio: /^logo_(puerta|porton)/, tierra: 'mini_t', llanta: [0.66, 0.67, 0.69, 0.60], escape: [-1.85, 0.205, 0.235], capo: [0.36, 1.115], plazas: 0.03, atras: 0.13, ojo: -0.02, suelo: -0.022, llama: false, pantalla: false, odo: [0.080, 0.022, 0.2070, 0.916, 0.312], agujas: [[0.1810, 0.862, 0, 0.068, 'v', 180], [0.1615, 0.9238, -0.330, 0.040, 'rpm', 8000]], extra: /^baca/,
   sitios: { base: new URL('mini/patrocinador/', import.meta.url).href, marca: 'Mini', ovalos: [[1, 0.728, 0, 0.105]], placa: [0.972, -0.455], dorsal: [1.205, -0.40], bajas: 0.945, bajasL: [0.50, 0.415, 0.335], nombres: [-0.17, 0.945, 0.34], verif: [-0.64, 0.945], luneta: 0.985, modelo: [0.625, -0.300, 0.150, 0.026], escudos: [[0.60, 0.735, 0, 0.165, true]], goloso: [[-1.02, 0.700, 0.40], [null, 0.622, 0.225, 0.320]] } };
 MODELOS.raid = { glb: 'raid', v: 3, XF: 1.280, XR: -1.580, VIA: 0.775, RAD: 0.360, L: 4.35, W: 1.80, luna: [0.86, 0.960, -0.8338, 0.5521], barrido: [-0.40, 0.69, 0.05, 0.65], esp: [[0.0075, 1.360, 0.03], [0.4685, 1.045, -0.900], [0.4685, 1.045, 0.900]], tinte: false, mate: 'liso', IM: RAID.imagen, dir: 'raid/patrocinador/', zonaAleron: 4.75, rotulo: /^logo_canto/, faros: /^(fa|fl)\.?\d*$/, llanta: [0.86, 0.855, 0.83, 0.05], escape: [-2.27, 0.470, 0.560], capo: [0.95, 1.150], alto: 0.045, piso: 0.41, viaje: [-0.19, 0.12], cuelga: 0.115, pantalla: false, odo: [0.148, 0.032, 0.2590, 0.912, 0.50], corte: 7600, agujas: [[0.2925, 0.955, -0.360, 0.046, 'rpm', 9000], [0.2925, 0.948, -0.487, 0.037, 'v', 240], [0.2925, 0.948, -0.233, 0.037, 'bar', 2.5]],
   sitios: { base: new URL('raid/patrocinador/', import.meta.url).href, marca: 'Peugeot', ovalos: [[1, 0.690, 0, 0.100]], placa: [1.045, -0.50], dorsal: [1.300, -0.44], bajas: 1.015, nombres: [-0.13, 1.045], verif: [-0.585, 1.045], luneta: 1.10, modelo: [0.826, 0.27, 0.200, 0.024], escudos: [[-0.570, 1.280, 0, 0.125, true]] } };
 // el quad no comparte nada con un coche: lleva su propio montaje (raptor/quad3d.js)
 MODELOS.raptor = { glb: 'raptor', jinete: 'raptor_piloto', v: 7, XF: 0.640, XR: -0.640, VD: 0.541, VT: 0.483, RAD: 0.279, L: 1.85, W: 1.18, luna: [0, 0, 1, 0], barrido: [0, 0, 0, 0], ejes: [0.64, -0.64], ojos: [-0.17, 1.585, 0], caida: 1.80, fov: 76, capo: [0.76, 1.06], corte: 8500, huella: [0.64, -0.64, 0.52, 0.64, 0.483], selector: 4.1, atras3: 3.6, altoFuera: 2.05,
-  monta: async (E) => (await import('./raptor/quad3d.js?v=18')).monta(E, { prepara, comun: { inv, lodo, fango, moja } }) };
+  monta: async (E) => (await import('./raptor/quad3d.js?v=20')).monta(E, { prepara, comun: { inv, lodo, fango, moja } }) };
 const inv = { value: new THREE.Matrix4() }, tiembla = { value: new THREE.Vector4() }, tono = { value: new THREE.Color(0x14307c) }, limpia = { value: 0 }, moja = { value: 0 }, seca = { value: 0 }, atras = { value: 0 }, lodo = { value: 0 }, fango = { value: 0 }, piso = { value: -9 }, panza = { value: 0 }; // lodo: suciedad acumulada en la chapa; fango: barro recién caído en la luna
 const PER = 0.92, A0 = -86, A1 = 17; // barrido del limpiaparabrisas, en grados
 const plano = { value: new THREE.Vector4() }, barr = { value: new THREE.Vector4() }; // barr: eje y largo de cada escobilla

@@ -125,6 +125,7 @@ export function crearPlataforma(natural, CIR, NC) {
     if (NC === 891 && lado < 0) for (let i = 776.25 * 4; i < 781.75 * 4; i++) w[i] = muro[i] = true; // antes del molino: el pretil del mapa era hueco; aquí sigue el muro macizo
     for (const Z of ZONAS) if (Z.lado === lado) for (let i = Math.round(Z.U[0] * 4); i < Z.U[1] * 4; i++) w[i] = muro[i] = !!Z.pretil && i >= Z.pretil[0] * 4 && i < Z.pretil[1] * 4;
     if (PATIO && lado > 0) for (let i = 690 * 4; i <= 690.75 * 4; i++) w[i] = muro[i] = false; // entrada al aparcamiento de Correos, entre el pilar de la copa y la fachada (Alberto, 26-12-2026)
+    if (PATIO && lado > 0) for (let i = 678.5 * 4; i < 685 * 4; i++) w[i] = muro[i] = false; // de la esquina de la casa hacia arriba no hay muro: la fachada da a la calle (Alberto, 26-12-2026)
     if (NC === 891) for (let i = 600 * 4; i < 790 * 4; i++) if (w[i] && !muro[i]) { w[i] = false; if (i % 2 === 0 && !(PUENTE && i >= TRAMO[0] * 4 && i < TRAMO[1] * 4)) CONOS.push([M[i].x + M[i].nx * 4.35 * lado, M[i].z + M[i].nz * 4.35 * lado]); } // casco antiguo: conos en vez de quitamiedos (Alberto, 23-12-2026)
     MURO[lado] = { w, muro, baja: f.map((d) => d < 0) };
   }
@@ -292,6 +293,7 @@ export function crearPlataforma(natural, CIR, NC) {
           addSeg([i1[0], i1[1], i2[0], i2[1], { h: a.h, baja: baja[i], x: cx, z: cz, valla: true }]); lista.push([cx, cz, lado]); vallas.push([i, lado]); continue;
         }
         if (VILLA && lado === 1 && j <= VILLA[0] * 4 && j > 2500) arranque = j; if (VIOL && lado === -1 && !vuelve && i >= VIOL[1] * 4 - 1 && i < VIOL[1] * 4 + 12) vuelve = i;
+        if (PATIO && lado === 1 && i >= 685 * 4 && i < 690 * 4) { const q = (m, y) => { const p = pt(m, EJE_MURO); return { x: p[0], z: p[1], nx: m.nx, nz: m.nz, h: m.h, b: y }; }; (lista.sancho ||= [q(a, ya)]).push(q(b, yb)); addSeg([i1[0], i1[1], i2[0], i2[1], { h: a.h, baja: baja[i], x: cx, z: cz }]); lista.push([cx, cz, lado]); continue; } // lo levanta muro-sancho.js
         const sec = (m, y) => ({ p: pt(m, EJE_MURO), n: [m.nx * lado, m.nz * lado], t: m.h + ALTO, b: y }); pieza(sec(a, ya), sec(b, yb), u0, u1, clase((i + NM - 1) % NM) !== 2, clase(j) !== 2);
         addSeg([i1[0], i1[1], i2[0], i2[1], { h: a.h, baja: baja[i], x: cx, z: cz }]); lista.push([cx, cz, lado]);
       }
@@ -311,14 +313,14 @@ export function crearPlataforma(natural, CIR, NC) {
     if (PUENTE) { const q = crearPuente(scene, addSeg, { M, natural, piedra: mm0, labra: mm1 }); lista.push(...q.lista); }
     const suelta = (v, mat) => { const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); gg.computeVertexNormals(); const mm = new THREE.Mesh(gg, mat); mm.castShadow = mm.receiveShadow = true; scene.add(mm); };
     suelta(rail, new THREE.MeshStandardMaterial({ color: 0xc3c8cc, metalness: 0.65, roughness: 0.38, side: THREE.DoubleSide }));
-    // lonas de publicidad en algunas vallas: estudio, Ayuntamiento, Taberna del Peri y chucherías El Goloso
+    // lonas de publicidad en algunas vallas: estudio, Ayuntamiento, Taberna del Peri, chucherías El Goloso y la dirección del juego
     if (NC === 891) {
       const L = [], LU = [], hay = new Set(vallas.map(([i, l]) => i * l)), CADA = 44, LARGO = 4; let n = 0, ult = -1e9, la = 0;
       const pega = (i, lado) => { for (let q = -3; q < LARGO + 3; q++) if (!hay.has((i + q) * lado)) return false; return true; };
-      for (const [i, lado] of vallas) { if (lado !== la) { la = lado; ult = i - CADA + 12; } if (i - ult < CADA || !pega(i, lado)) continue; ult = i; const v0 = 1 - (n % 4 + 1) / 4, v1 = v0 + 0.25; n++;
+      for (const [i, lado] of vallas) { if (lado !== la) { la = lado; ult = i - CADA + 12; } if (i - ult < CADA || !pega(i, lado)) continue; ult = i; const v0 = 1 - (n % 5 + 1) / 5, v1 = v0 + 0.2; n++;
         for (let q = 0; q < LARGO; q++) { const a = M[i + q], b = M[(i + q + 1) % NM], pt = (m, y) => [m.x + m.nx * (EJE_MURO - 0.13) * lado, m.h + y, m.z + m.nz * (EJE_MURO - 0.13) * lado], ua = lado > 0 ? 1 - q / LARGO : q / LARGO, ub = lado > 0 ? 1 - (q + 1) / LARGO : (q + 1) / LARGO, A0 = pt(a, 0.12), B0 = pt(b, 0.12), A1 = pt(a, 0.86), B1 = pt(b, 0.86);
           if (lado > 0) { L.push(...A0, ...A1, ...B1, ...A0, ...B1, ...B0); LU.push(ua, v0, ua, v1, ub, v1, ua, v0, ub, v1, ub, v0); } else { L.push(...A0, ...B1, ...A1, ...A0, ...B0, ...B1); LU.push(ua, v0, ub, v1, ua, v1, ua, v0, ub, v0, ub, v1); } } }
-      const t = new THREE.TextureLoader().load(new URL(MAT + 'lonas.webp', import.meta.url).href); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+      const t = new THREE.TextureLoader().load(new URL(MAT + 'lonas.webp?v=2', import.meta.url).href); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(L, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(LU, 2)); g.computeVertexNormals(); const me = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: t, roughness: 0.55, side: THREE.DoubleSide })); me.castShadow = me.receiveShadow = true; scene.add(me); lista.lonas = n;
     }
     suelta(talud, new THREE.MeshStandardMaterial({ color: 0x8a7a5c, roughness: 1, side: THREE.DoubleSide }));

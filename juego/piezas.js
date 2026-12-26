@@ -1,10 +1,10 @@
 // Separa la carrocería en piezas que se pueden soltar (puertas, capó, paragolpes, alerón, espejos y faros), cortando la malla por la junta real de cada coche.
 // Cada malla unida guarda dónde empieza y acaba cada pieza («tramos»): mientras nada se rompe se dibuja igual que siempre, sin coste.
 import * as THREE from 'three';
-// puerta: contorno por la junta (x, y); zaga: altura a la que acaba el paragolpes trasero; morro: desde dónde empieza el delantero; ala: zona del alerón o de la baca
+// puerta: contorno por la junta (x, y); zaga: altura a la que acaba el paragolpes trasero; morro: desde dónde empieza el delantero; ala: zona del alerón o de la baca; esquina: hasta dónde dobla el paragolpes trasero por el lateral, si va en la malla del costado
 export const CORTES = {
   utilitario: { puerta: [[-0.30, 0.275], [0.77, 0.275], [0.80, 0.72], [0.74, 0.985], [-0.355, 0.985]], zaga: [-1.86, 0.605], morro: 1.70, ala: (x, y) => x < -1.27 && y > 1.24, espejo: 0.88 },
-  sierra: { puerta: [[-0.52, 0.30], [0.70, 0.30], [0.745, 0.50], [0.745, 0.80], [0.69, 0.965], [-0.555, 0.965]], zaga: [-2.10, 0.555], morro: 1.86, ala: (x, y) => x < -1.68 && y > 1.035, espejo: 0.80 },
+  sierra: { puerta: [[-0.52, 0.30], [0.70, 0.30], [0.745, 0.50], [0.745, 0.80], [0.69, 0.965], [-0.555, 0.965]], zaga: [-2.10, 0.555], esquina: -1.74, morro: 1.86, ala: (x, y) => x < -1.68 && y > 1.035, espejo: 0.80 },
   yaris: { puerta: [[-0.62, 0.34], [0.70, 0.34], [0.735, 0.53], [0.745, 0.80], [0.69, 0.965], [-0.52, 0.965]], zaga: [-1.92, 0.60], morro: 1.86, ala: (x, y) => (x < -1.36 && y > 1.27) || (x < -1.66 && y > 1.03), espejo: 0.86 },
   mini: { puerta: [[-0.525, 0.255], [0.23, 0.235], [0.265, 0.27], [0.265, 0.905], [-0.525, 0.905]], zaga: [-1.62, 0.44], morro: 1.07, ala: (x, y) => x < -0.30 && x > -1.10 && y > 1.355, espejo: 0.655 },
   raid: { puerta: [[-0.50, 0.445], [0.74, 0.445], [0.785, 0.72], [0.70, 0.99], [-0.535, 0.99], [-0.545, 0.64]], zaga: [-2.02, 0.595], morro: 1.84, ala: (x, y) => x < -1.40 && y > 1.44 || (x < -1.72 && x > -2 && y > 1.12), espejo: 0.80 },
@@ -25,7 +25,7 @@ function corta(g, planos) {
 }
 const poli = (P) => P.map((a, i) => { const b = P[(i + 1) % P.length], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); return [dy / l, -dx / l, (a[0] * dy - a[1] * dx) / l]; }); // contorno en sentido antihorario: fuera es positivo
 export function crearCortes(id, capo) { // capo: puntos de la chapa del capó, para saber qué va encima
-  const C = CORTES[id]; if (!C) return null; const pp = poli(C.puerta), pi = pp.map(([x, y, d]) => [x, y, d + (y > 0.5 ? 0.12 : 0.05)]), xs = C.puerta.map((p) => p[0]), ys = C.puerta.map((p) => p[1]), px0 = Math.min(...xs), px1 = Math.max(...xs), py0 = Math.min(...ys), py1 = Math.max(...ys), pz = [[0, 1, C.zaga[1]]], b = new THREE.Box3(), c = new THREE.Vector3(), s = new THREE.Vector3();
+  const C = CORTES[id]; if (!C) return null; const pp = poli(C.puerta), pi = pp.map(([x, y, d]) => [x, y, d + (y > 0.5 ? 0.12 : 0.05)]), xs = C.puerta.map((p) => p[0]), ys = C.puerta.map((p) => p[1]), px0 = Math.min(...xs), px1 = Math.max(...xs), py0 = Math.min(...ys), py1 = Math.max(...ys), pz = [[0, 1, C.zaga[1]]], pq = C.esquina ? [[0, 1, C.zaga[1]], [1, 0, C.esquina]] : null, b = new THREE.Box3(), c = new THREE.Vector3(), s = new THREE.Vector3();
   const encima = (x, y, z) => { let m = 0.012, h = null; for (let i = 0; i < capo.length; i += 3) { const d = (capo[i] - x) ** 2 + (capo[i + 2] - z) ** 2; if (d < m) { m = d; h = capo[i + 1]; } } return h !== null && y > h - 0.055 && y < h + 0.26; };
   const una = (nom, mat, g) => { // pieza entera
     b.setFromBufferAttribute(g.attributes.position); b.getCenter(c); b.getSize(s); const x = c.x, y = c.y, z = c.z, L = z < 0 ? 'I' : 'D', az = Math.abs(z);
@@ -38,9 +38,11 @@ export function crearCortes(id, capo) { // capo: puntos de la chapa del capó, p
   return (nom, mat, g) => { const inte = /^int_/.test(mat); b.setFromBufferAttribute(g.attributes.position); const L = b.min.z > 0.36 ? 'D' : b.max.z < -0.36 ? 'I' : null;
     if (inte) { if (!L || !/^(puerta|palf|pneg|pbolsa|pcro|pcarb|pmold|ptela|bolsa|tirador|cost|cordon)/.test(nom) || b.max.x < px0 || b.min.x > px1) return [[g, null]]; const [d, f] = corta(g, pi); return [[d, 'puerta' + L], [f, null]].filter((q) => q[0]); } // el panel de dentro se va con la puerta
     const cr = mat === 'cristal'; if (cr) return [[g, null]]; if (nom === 'zaga') { const [d, f] = corta(g, pz); return [[d, 'zaga'], [f, null]].filter((q) => q[0]); }
+    if (pq && /^lado/.test(nom) && b.min.x < C.esquina && b.min.y < C.zaga[1]) { const [d, f] = corta(g, pq), sigue = f ? resto(nom, mat, f) : []; return [[d, 'zaga'], ...sigue].filter((q) => q[0]); } return resto(nom, mat, g); };
+  function resto(nom, mat, g) { b.setFromBufferAttribute(g.attributes.position); const L = b.min.z > 0.36 ? 'D' : b.max.z < -0.36 ? 'I' : null;
     const p = una(nom, mat, g); if (p) return [[g, p]]; b.setFromBufferAttribute(g.attributes.position);
     if (L && b.max.x > px0 && b.min.x < px1 && b.max.y > py0 && b.min.y < py1 && !/^(bajos|salp|rueda|antena)/.test(nom)) { const [d, f] = corta(g, pp); return [[d, 'puerta' + L], [f, null]].filter((q) => q[0]); }
-    return [[g, null]]; };
+    return [[g, null]]; }
 }
 export function marca(geo, partes) { // partes: [[geometría, pieza]] en el orden en que se han unido
   if (!geo.index) geo.setIndex(Array.from({ length: geo.attributes.position.count }, (_, q) => q)); let v = 0, i = 0; const T = []; for (const [g, p] of partes) { const n = g.attributes.position.count, k = g.index ? g.index.count : n, u = T[T.length - 1], bx = new THREE.Box3().setFromBufferAttribute(g.attributes.position); T.push({ p: p || '', v0: v, v1: v + n, i0: i, i1: i + k, b: bx }); v += n; i += k; } geo.userData.tramos = T; return geo;

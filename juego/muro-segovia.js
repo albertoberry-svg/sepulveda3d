@@ -4,7 +4,7 @@ import * as THREE from 'three';
 
 const azar = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 // mampostería: se repite cada 5,2 x 2,6 m
-function mamposteria(W, H) {
+export function mamposteria(W, H) {
   const c = document.createElement('canvas'), b = document.createElement('canvas'); c.width = b.width = W; c.height = b.height = H; const g = c.getContext('2d'), q = b.getContext('2d'), r = azar(4127), e = W / 1024;
   g.fillStyle = '#c3bcad'; g.fillRect(0, 0, W, H); q.fillStyle = '#5a5a5a'; q.fillRect(0, 0, W, H);
   const vuelta = (x, y, m, f) => { for (const a of [-W, 0, W]) for (const o of [-H, 0, H]) if (x + a > -m && x + a < W + m && y + o > -m && y + o < H + m) f(x + a, y + o); };

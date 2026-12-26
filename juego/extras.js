@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { pixText, textW } from './font.js?v=54';
 import { lamb as lambE, REAL } from './estilo.js?v=54';
 import { crearCartel } from './lamas.js?v=3';
-import { crearNotas } from './notas.js?v=2';
+import { crearNotas } from './notas.js?v=3';
 import { crearSenales, crearHitos, crearBiondas, metalGalv, crearIndicadores } from './senales.js?v=16';
 
 const RAD = { personas: 1.2, aparcados: 4, guardia: 5, vallas: 3.5, carteles: 5, senales: 3.5, chevrones: 3, paja: 3.5, neumaticos: 3 };
@@ -104,12 +104,12 @@ export function buildExtras({ scene, CIR, NC, ground, hash, SEG, CELL, ck, addSe
   });
 
   // el otro sentido lleva sus propios paneles y triángulos, además de los de siempre: en cada uno se ven los de cara y el dorso de los demás, como en una carretera de verdad
-  const P2 = (k) => P(-k), tan2 = (k) => { const [a, b] = tan(-k); return [-a, -b]; }, NOT2 = REAL && NC === 891 ? crearNotas(CIR.map((_, i) => CIR[((NC - (i >> 1)) % NC) * 2 + (i & 1)]), NC).notas : [], np = paneles.length, na = avisos.length;
+  const P2 = (k) => P(-k), tan2 = (k) => { const [a, b] = tan(-k); return [-a, -b]; }, NOT2 = REAL && NC === 891 ? crearNotas(CIR.map((_, i) => CIR[((NC - (i >> 1)) % NC) * 2 + (i & 1)]), NC, true).notas : [], np = paneles.length, na = avisos.length;
   NOT2.forEach((n, q) => { const a = n.i, dir = n.dir, lejosDe = (L, x, z, m) => L.every((p) => Math.hypot(p[0] - x, p[2] - z) > m);
     for (let k = -6; k <= 8; k += 2) for (const j of [0, 0.5]) { const m = Math.floor(a + k + j), [ax, az] = P2(m), [bx, bz] = P2(m + 1), [ux, uz] = tan2(m), cx = ax + (bx - ax) * j, cz = az + (bz - az) * j, ox = cx + dir * uz * 5.45, oz = cz - dir * ux * 5.45; if (dSeg(ox, oz) < 0.5 || oc('chevrones', ox, oz) || (NC === 891 && ox > 143.9 && ox < 158 && oz > 16 && oz < 28.5) || !lejosDe(paneles, ox, oz, 0.95)) continue;
       let mn = 1e9; for (let c = -14; c <= 14; c++) { const [qx, qz] = P2(m + c); mn = Math.min(mn, Math.hypot(qx - ox, qz - oz)); } if (mn < 4.4) continue; const [vx, vz] = P2(m - 6), g0 = ground(ox, oz), yc = Math.max(g0, PL.H[idx(-m)]); paneles.push([ox, yc + 1.12, oz, Math.atan2(vx - ox, vz - oz), dir, g0]); break; }
     if (idx(a - NOT2[(q + NOT2.length - 1) % NOT2.length].i) < 22) return;
-    for (const k of [25, 23, 27, 21, 29, 19, 17]) { const [sx, sz] = P2(a - k), [ux, uz] = tan2(a - k), ox = sx - uz * 5.0, oz = sz + ux * 5.0; if (dSeg(ox, oz) < 0.7 || oc('senales', ox, oz) || (NC === 891 && ox > 143.9 && ox < 158 && oz > 16 && oz < 28.5) || !lejosDe(avisos, ox, oz, 1.2) || !lejosDe(paneles, ox, oz, 1.5)) continue; const g0 = ground(ox, oz), y = Math.max(g0, PL.H[idx(k - a)]), [vx, vz] = P2(a - k - 12); avisos.push([ox, y + 1.95, oz, Math.atan2(vx - ox, vz - oz), dir, g0]); break; } });
+    for (const k of [25, 23, 27, 21, 29, 19, 17, 15, 13]) { if (q && a - k < NOT2[q - 1].i + 6) continue; /* dentro de la curva anterior no: allí anunciaba la que no era */ const [sx, sz] = P2(a - k), [ux, uz] = tan2(a - k), ox = sx - uz * 5.0, oz = sz + ux * 5.0; if (dSeg(ox, oz) < 0.7 || oc('senales', ox, oz) || (NC === 891 && ox > 143.9 && ox < 158 && oz > 16 && oz < 28.5) || !lejosDe(avisos, ox, oz, 1.2) || !lejosDe(paneles, ox, oz, 1.5)) continue; const g0 = ground(ox, oz), y = Math.max(g0, PL.H[idx(k - a)]), [vx, vz] = P2(a - k - 12); avisos.push([ox, y + 1.95, oz, Math.atan2(vx - ox, vz - oz), dir, g0]); break; } });
   if (NOT2.length) console.log('señales del otro sentido: paneles', paneles.length - np, 'triángulos', avisos.length - na, 'de', NOT2.length, 'curvas');
   if (REAL) crearSenales(scene, { paneles, avisos }, galv);
   const enSentido2 = !NOT2.length ? null : (k, lado, fuera) => { const i = Math.floor(k), t = k - i, [ax, az] = P2(i), [bx, bz] = P2(i + 1), [ux, uz] = tan2(i), x = ax + (bx - ax) * t - lado * uz * fuera, z = az + (bz - az) * t + lado * ux * fuera, [vx, vz] = P2(i - 7); return { p: [x, z], mira: Math.atan2(vx - x, vz - z), suelo: ground(x, z), via: PL.H[idx(-i)], libre: Math.min(dSeg(x, z), ...paneles.concat(avisos).map((p) => Math.hypot(p[0] - x, p[2] - z) - 0.6)) }; };
@@ -123,6 +123,8 @@ export function buildExtras({ scene, CIR, NC, ground, hash, SEG, CELL, ck, addSe
     pixText(g, 'SEBASTIANGILARQUITECTOS.COM', Math.round((w - textW('SEBASTIANGILARQUITECTOS.COM', 1)) / 2), 76, 1, '#14130f'); });
   const adRatio = (user && user.cartelImg) ? (user.cartelRatio || 8 / 3) : 256 / 96, adW = Math.min(9, 3.38 * adRatio), adH = adW / adRatio; // el cartel toma la forma de la imagen
   if (user && user.cartelImg) adTex = texturaDeImagen(user.cartelImg, 1024, Math.round(1024 / adRatio));
+  // dos de las vallas grandes llevan la dirección del juego (Alberto, 26-12-2026)
+  const webTex = cine ? (() => { const c = document.createElement('canvas'); c.width = 1024; c.height = Math.round(1024 / adRatio); const g = c.getContext('2d'), w = 1024, h = c.height, F = '"Avenir Next Condensed","Arial Narrow","Roboto Condensed",system-ui,sans-serif'; g.fillStyle = '#111214'; g.fillRect(0, 0, w, h); g.fillStyle = '#f7c600'; g.fillRect(0, 0, w, h * 0.05); g.fillRect(0, h * 0.95, w, h * 0.05); g.textBaseline = 'middle'; g.textAlign = 'center'; const cabe = (s, m, k) => { do { g.font = `900 ${k}px ${F}`; k *= 0.97; } while (g.measureText(s).width > m); }; const chico = h > 200; if (chico) { cabe('CORRE EL RALLY DE SEPÚLVEDA', w * 0.72, h * 0.20); g.fillStyle = '#ffffff'; g.fillText('CORRE EL RALLY DE SEPÚLVEDA', w / 2, h * 0.26); } cabe('RALLYSEPULVEDA.COM', w * 0.92, h * 0.5); g.fillStyle = '#f7c600'; g.fillText('RALLYSEPULVEDA.COM', w / 2, h * (chico ? 0.56 : 0.52)); const n = 34, q = w / n; if (chico) for (let i = 0; i < n; i++) for (let j = 0; j < 2; j++) { g.fillStyle = (i + j) % 2 ? '#f4f4f0' : '#111214'; g.fillRect(i * q, h * 0.95 - (2 - j) * h * 0.055, q + 0.5, h * 0.055 + 0.5); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; })() : adTex;
   const used = [], adPts = []; let lastAd = -999;
   for (let i = 12; i < NC - 12; i++) {
     if (i - lastAd < 70) continue; let straight = true; for (let k = -10; k <= 10; k += 2) if (Math.abs(AA[idx(i + k)]) > 0.2) straight = false; if (!straight) continue;
@@ -130,7 +132,7 @@ export function buildExtras({ scene, CIR, NC, ground, hash, SEG, CELL, ck, addSe
     for (const s of [lastAd % 2 ? 1 : -1, lastAd % 2 ? -1 : 1]) {
       const ox = x - s * tz * 8.5, oz = z + s * tx * 8.5; if (dSeg(ox, oz) < 5 || dSeg(x - s * tz * 5.5, z + s * tx * 5.5) < 1.2) continue;
       if (oc('carteles', ox, oz)) { ok = true; lastAd = i; break; }
-      const y = Math.max(ground(ox, oz), PL.H[i]), ty = tx * 0.22, tw = tz * 0.22; if (REAL) crearCartel({ scene, w: adW, h: adH, mat: board(1, 1, adTex).material, x: ox + ty, y: y + 2.4 + adH / 2, z: oz + tw, hacia: [-tx, -tz], alSentido }); else { const b = board(adW, adH, adTex); b.position.set(ox, y + 2.4 + adH / 2, oz); b.lookAt(ox - tx * 10, b.position.y, oz - tz * 10); scene.add(b); } adPts.push([ox, oz]);
+      const y = Math.max(ground(ox, oz), PL.H[i]), ty = tx * 0.22, tw = tz * 0.22; if (REAL) crearCartel({ scene, w: adW, h: adH, mat: board(1, 1, used.length % 4 === 1 ? webTex : adTex).material, x: ox + ty, y: y + 2.4 + adH / 2, z: oz + tw, hacia: [-tx, -tz], alSentido }); else { const b = board(adW, adH, adTex); b.position.set(ox, y + 2.4 + adH / 2, oz); b.lookAt(ox - tx * 10, b.position.y, oz - tz * 10); scene.add(b); } adPts.push([ox, oz]);
       for (const d of [-(adW / 2 - 0.5), adW / 2 - 0.5]) { const qx = ox - tz * d + tx * 0.22, qz = oz + tx * d + tz * 0.22, cima = y + 2.4 + adH; poste(qx, qz, 0, 0.25, lamb(0x4a4a4a), cima - 0.04, Math.atan2(tx, tz)); }
       ok = true; lastAd = i; used.push(i); break;
     }

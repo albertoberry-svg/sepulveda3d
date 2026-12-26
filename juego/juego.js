@@ -1,58 +1,59 @@
 // Carrera por Sepúlveda — prototipo. Mundo en metros: x este, z sur, origen en la plaza de España.
+import { rebaja, allana } from './suelo-plaza.js?v=2';
 import { crearPanelMeta } from './panelmeta.js?v=4';
 import * as THREE from 'three';
 import { pixText, textW } from './font.js?v=54';
-import { buildExtras } from './extras.js?v=92';
-import { crearPlataforma } from './plataforma.js?v=83';
+import { buildExtras } from './extras.js?v=94';
+import { crearPlataforma } from './plataforma.js?v=85';
 import { rank } from './ranking.js?v=75';
 import { RECO } from './recorrido.js?v=4';
-import { crearFX } from './fx.js?v=72';
+import { crearFX } from './fx.js?v=76';
 import { crearFuegos } from './fuegos.js?v=54';
 import { crearSonido } from './sound.js?v=55';
 import { CARS, STAT_NAMES, buildCar } from './cars.js?v=77';
 import { REAL, lamb, filtros } from './estilo.js?v=54';
-import { buildAmbiente } from './ambiente.js?v=120';
+import { buildAmbiente } from './ambiente.js?v=122';
 import { cajaDe, mueve } from './choque.js?v=1';
 import { LIGERO, CAIDA, apunta, sueltaMallas, encoge } from './ligero.js?v=2';
 import { crearCalidad, NOMBRE, ORDEN, AJUSTES, QUITA, PERDIDA, apuntaPerdida } from './calidad.js?v=14';
 import * as CI from './cine.js?v=17';
-import * as MA from './materiales.js?v=37';
+import * as MA from './materiales.js?v=41';
 import * as BO from './bosque.js?v=16';
 import { crearMando } from './mando.js?v=8';
 import { crearFisica } from './fisica.js?v=106';
-import { crearSonidoCine } from './sonido.js?v=47';
-import { crearPublico, FLASH } from './publico.js?v=18';
-import { crearSalpica, HUELLA } from './salpica.js?v=41';
+import { crearSonidoCine } from './sonido.js?v=48';
+import { crearPublico, FLASH } from './publico.js?v=19';
+import { crearSalpica, HUELLA } from './salpica.js?v=45';
 import { crearCosas } from './cosas.js?v=2';
 import { crearVuelco, PENA } from './vuelco.js?v=7';
-import { crearDanos, AJUSTE as AJ } from './danos.js?v=5';
-import { crearDestrozo } from './destrozo.js?v=3';
-import { crearPanel } from './panel-danos.js?v=8';
-import { crearAverias } from './averias.js?v=8';
+import { crearDanos, AJUSTE as AJ } from './danos.js?v=6';
+import { crearDestrozo } from './destrozo.js?v=4';
+import { crearPanel } from './panel-danos.js?v=10';
+import { crearAverias } from './averias.js?v=10';
 import { crearRestos } from './restos.js?v=5';
 import { crearHud } from './hud.js?v=16';
 import { crearTiempos, MORADO, VERDE } from './tiempos.js?v=4';
-import { crearRally2 } from './rally2/fisica.js?v=106';
+import { crearRally2 } from './rally2/fisica.js?v=107';
 import { crearTelemetria } from './rally2/telemetria.js?v=7';
-import { crearSierra } from './sierra/fisica.js?v=107';
+import { crearSierra } from './sierra/fisica.js?v=108';
 import { crearTelemetria as telemetriaSierra } from './sierra/telemetria.js?v=7';
-import { crearMini } from './mini/fisica.js?v=107';
+import { crearMini } from './mini/fisica.js?v=108';
 import { crearTelemetria as telemetriaMini } from './mini/telemetria.js?v=7';
-import { crearRaid } from './raid/fisica.js?v=107';
+import { crearRaid } from './raid/fisica.js?v=108';
 import { crearTelemetria as telemetriaRaid } from './raid/telemetria.js?v=7';
 import { crearRaptor } from './raptor/fisica.js?v=106';
 import { crearTelemetria as telemetriaRaptor } from './raptor/telemetria.js?v=8';
 import { crearSustos } from './sustos.js?v=3';
-import { crearNotas } from './notas.js?v=2';
-import { ponPintadas } from './pintadas.js?v=7';
-import { crearRally1 } from './yaris/fisica.js?v=107';
+import { crearNotas } from './notas.js?v=3';
+import { ponPintadas } from './pintadas.js?v=12';
+import { crearRally1 } from './yaris/fisica.js?v=108';
 import { crearTelemetria as telemetriaYaris } from './yaris/telemetria.js?v=7';
 import { crearFirme, altoManto, altoMonton, MANTO, RELIEVE, MONTONES, posaPintura } from './firme.js?v=7';
 import { crearManto } from './manto.js?v=4';
 import { crearLiebre } from './liebre.js?v=5';
 import { crearRocas } from './rocas.js?v=5';
-import { adelanta } from './adelanta.js?v=4';
-import { CADA as COCHES_CADA, cargaCoche, crearAparcados, archivoCoche } from './coche3d.js?v=91';
+import { adelanta } from './adelanta.js?v=5';
+import { CADA as COCHES_CADA, cargaCoche, crearAparcados, archivoCoche } from './coche3d.js?v=93';
 document.body.classList.add(REAL ? 'real' : 'pixel');
 
 const $ = (id) => document.getElementById(id);
@@ -71,12 +72,13 @@ const HALF = D.half, STEP = D.step, N = D.n;
 const raw = Uint8Array.from(atob(D.h), (c) => c.charCodeAt(0));
 const HM = new Float32Array(N * N); { const dv = new DataView(raw.buffer); for (let i = 0; i < N * N; i++) HM[i] = dv.getInt16(i * 2, true) / 10; }
 if (REAL) for (let pass = 0; pass < 2; pass++) { const T = HM.slice(); for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { let a = 0; for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) a += T[(j + dj) * N + i + di]; HM[j * N + i] = a / 9; } }
-function natural(x, z) {
+function relieve(x, z) {
   const u = (x + HALF) / STEP, v = (z + HALF) / STEP;
   const i = Math.max(0, Math.min(N - 2, Math.floor(u))), j = Math.max(0, Math.min(N - 2, Math.floor(v))), fx = Math.min(1, u - i), fz = Math.min(1, v - j);
   const a = HM[j * N + i], b = HM[j * N + i + 1], c = HM[(j + 1) * N + i], d = HM[(j + 1) * N + i + 1];
   return a * (1 - fx) * (1 - fz) + b * fx * (1 - fz) + c * (1 - fx) * fz + d * fx * fz;
 }
+const natural = REAL ? (x, z) => { const h = relieve(x, z); return h - rebaja(x, z, h); } : relieve;
 let ground = natural; // hasta leer el circuito; después, el terreno con la carretera a nivel
 const hash = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967295; };
 
@@ -222,10 +224,13 @@ if (!PUEBLO && REAL && !/sinpueblo/.test(location.search)) { try { const t0 = pe
 if (CINE && PUEBLO) PUEBLO.objetos.forEach((o) => { if (o.material.isMeshLambertMaterial) o.material = /^casa-/.test(o.material.name) ? MA.matCasa(o.material.name.slice(5)) : o.material.name === 'solado' ? MA.matSolado(o.material) : MA.matEdificio(o.material); });
 if (CINE && PUEBLO) PUEBLO.objetos = MA.fundeEdificios(scene, PUEBLO.objetos);
 const OCULTAS = CINE && PUEBLO && NC === 891 && !/todo=1/.test(location.search) ? (await import('./ocultas.js?v=3')).crearOcultas(PUEBLO.objetos, CIR, NC, ground) : null;
+if (CINE && PUEBLO && NC === 891) console.log('plaza llana', allana(PUEBLO.objetos, relieve));
 let ESQ = null; if (CINE && PUEBLO && NC === 891) try { ESQ = await import('./esquinas.js?v=3'); console.log('esquinas', ESQ.redondea(PUEBLO.objetos), 'seto', ESQ.apartaSeto(PUEBLO.objetos, CIR, ground)); } catch (e) { console.error('esquinas', e); } // la punta de una casa, redondeada
 let ARCADAS = null; if (CINE && PUEBLO && NC === 891) try { const A = await import('./arcadas.js?v=2'); await A.crearArcadas(scene, Q.fino); console.log('arcadas', A.despeja(PUEBLO.objetos)); ARCADAS = A; } catch (e) { console.error('arcadas', e); } // la esquina de los soportales, a la línea del vecino
+let PLAZUELA = null; if (CINE && PUEBLO && NC === 891) try { const Z = await import('./plazuela.js?v=3'); await Z.crearPlazuela(scene, Q.fino); console.log('plazuela', Z.despeja(PUEBLO.objetos)); PLAZUELA = Z; } catch (e) { console.error('plazuela', e); } // la fuente y las casas que la rodean
+let QUEDA = null; if (PLAZUELA) try { QUEDA = await import('./queda.js?v=3'); console.log('queda', QUEDA.despeja(PUEBLO.objetos)); } catch (e) { console.error('queda', e); } // La Queda y El Castillo: la fachada de la plaza
 let RELOJ = null; if (CINE && PUEBLO && NC === 891) try { const R = await import('./reloj.js?v=2'); await R.crearReloj(scene, Q.fino); console.log('reloj', R.despeja(PUEBLO.objetos)); RELOJ = R; } catch (e) { console.error('reloj', e); } // el edificio del reloj de la plaza, modelado aparte: si no carga, se queda el dibujado
-let PERI = null, BAR = null, JUAN = null; if (CINE && PUEBLO && NC === 891) try { const B = await import('./bar.js?v=2'); console.log('bar', B.quitaSombrillas(PUEBLO.objetos, ground)); BAR = B; } catch (e) { console.error('bar', e); } // Bar DeCanto
+let PERI = null, BAR = null, JUAN = null; if (CINE && PUEBLO && NC === 891) try { const B = await import('./bar.js?v=4'); console.log('bar', B.quitaSombrillas(PUEBLO.objetos, ground)); BAR = B; } catch (e) { console.error('bar', e); } // Bar DeCanto
 const MINIS = CINE && PUEBLO ? PUEBLO.objetos.filter((m) => m.userData.mini) : []; // carpintería menuda: solo se dibuja de cerca
 const RESERVA = []; // cajas sencillas de las casas que dibuja PUEBLO: se ven si hay que quitarlo
 // edificios (una sola malla con colores por vértice) + segmentos para colisiones
@@ -378,7 +383,7 @@ const mudaSentido = [], alSentido = (f) => mudaSentido.push(f); // lo que cambia
 const EXTRAS = buildExtras({ alSentido, scene, CIR, NC, ground, hash, SEG, CELL, ck, addSeg, user: USER, PL, cine: CINE }); console.log('extras', EXTRAS.apex, EXTRAS.fences); if (CINE) { const ac = new Float32Array(NC + 1); for (let i = 0; i < NC; i++) { const b = (i + 1) % NC; ac[i + 1] = ac[i] + Math.hypot(CIR[b * 2] - CIR[i * 2], CIR[b * 2 + 1] - CIR[i * 2 + 1]); } window.__pintadas = ponPintadas(EXTRAS.notes || [], ac, NC, renderer.capabilities.getMaxAnisotropy()); console.log('pintadas', window.__pintadas.length); }
 // Sentido de la carrera (Alberto, 26-12-2026): el mismo trazado se puede correr al revés. El decorado sigue siempre en CIR; la carrera (st.idx, st.prog, notas, liebre…) va en RC,
 // que es CIR o CIR al revés, con el punto 0 en la meta en los dos casos. kE pasa de punto de carrera a punto del decorado.
-let INV = false; const CRI = CIR.map((_, i) => CIR[((NC - (i >> 1)) % NC) * 2 + (i & 1)]), RITMOS = [crearNotas(CIR, NC), crearNotas(CRI, NC)]; let RC = CIR, RITMO = RITMOS[0]; const kE = (k) => (INV ? (NC - k) % NC : k);
+let INV = false; const CRI = CIR.map((_, i) => CIR[((NC - (i >> 1)) % NC) * 2 + (i & 1)]), RITMOS = [crearNotas(CIR, NC), crearNotas(CRI, NC, true)]; let RC = CIR, RITMO = RITMOS[0]; const kE = (k) => (INV ? (NC - k) % NC : k);
 EXTRAS.notes = RITMO.notas; console.log('notas', RITMOS.map((r) => r.notas.length).join(), 'espolones', JSON.stringify(RITMO.espolones)); // las de extras.js contaban curvas por calles laterales donde nadie conduce
 const AMB = buildAmbiente({ alSentido, scene, CIR, NC, ground, hash, addSeg, X: EXTRAS, onRoad, user: USER, cine: CINE, enBox: PL.enBox, boxXZ: PL.boxXZ });
 const PUBLICO = CINE && AMB.PEOPLE.length ? await crearPublico(scene, CI.poda(AMB.PEOPLE, Q.publico, 1), ground, PL.proj) : null; console.log('ambiente', JSON.stringify(AMB.info));
@@ -387,15 +392,15 @@ try { const Lr = {}; for (const k in AMB.layout) Lr[k] = AMB.layout[k].map((q) =
 
 const MUROS_MAT = PL.MAT_MURO;
 let FLORA = []; if (REAL && NC === 891) try { const cl = await import('./calles.js?v=9'); cl.crearCalles({ scene, CIR, ground, addSeg, cine: CINE }); FLORA = cl.FLORA; } catch (e) { console.error('calles', e); }
-var MURO_SEG = null; if (REAL && NC === 891) try { MURO_SEG = (await import('./muro-segovia.js?v=6')).crearMuroSegovia({ scene, CIR, ground, addSeg, cine: CINE, LIGERO }); } catch (e) { console.error('muro segovia', e); }
+var MURO_SEG = null; if (REAL && NC === 891) try { MURO_SEG = (await import('./muro-segovia.js?v=7')).crearMuroSegovia({ scene, CIR, ground, addSeg, cine: CINE, LIGERO }); } catch (e) { console.error('muro segovia', e); }
 if (VIOLETA) viol.ponVioleta(VIOLETA, { scene, addSeg, cine: CINE });
-const MUROS = PL.muros(scene, addSeg, (x, z) => EXTRAS.dSeg(x, z) > 0.4); console.log('muros', MUROS.length);
+const MUROS = PL.muros(scene, addSeg, (x, z) => EXTRAS.dSeg(x, z) > 0.4); console.log('muros', MUROS.length); if (MUROS.sancho) try { (await import('./muro-sancho.js?v=2')).crearMuroSancho({ scene, S: MUROS.sancho, cine: CINE, LIGERO }); } catch (e) { console.error('muro sancho', e); }
 
 const enPlaza = (x, z) => NC === 891 && x > 47.4 && x < 152 && z > -60 && z < 25.4, LIMPIO = (x, z, m = 0) => !!PUEBLO?.pavimento?.(x, z, m) || (enPlaza(x, z) && PL.proj(x, z)?.d < 16) || ((v) => !!v && (!v.box || v.d < v.f + 0.7 + m))(PL.villa(x, z));
 const COSAS = CINE ? (() => { // conos del casco antiguo, latas y papeles de la plaza
   const L = []; if (NC === 891) for (let i = 0; i < 400 && L.length < 72; i++) { const k = 637 + Math.floor(hash(i, 901) * 38), a = [CIR[k * 2], CIR[k * 2 + 1]], tx = CIR[k * 2 + 2] - a[0], tz = CIR[k * 2 + 3] - a[1], l = Math.hypot(tx, tz) || 1, d = (hash(i, 902) < 0.5 && k > 648 ? -1 : 1) * (1.5 + Math.pow(hash(i, 903), 0.7) * 6.5), j = hash(i, 904), x = a[0] + tx * j - tz / l * d, z = a[1] + tz * j + tx / l * d; if (LIMPIO(x, z) && EXTRAS.dSeg(x, z) > 0.4) L.push([x, z]); }
   for (let i = 0, n = 0; i < 500 && n < 120; i++) { const k = Math.floor(hash(i, 911) * (NC - 1)); if (NC === 891 && k > 634 && k < 676) continue; const a = [CIR[k * 2], CIR[k * 2 + 1]], tx = CIR[k * 2 + 2] - a[0], tz = CIR[k * 2 + 3] - a[1], l = Math.hypot(tx, tz) || 1, d = (hash(i, 912) < 0.5 ? -1 : 1) * (0.8 + hash(i, 913) * 3.4), j = hash(i, 914), x = a[0] + tx * j - tz / l * d, z = a[1] + tz * j + tx / l * d; if (EXTRAS.dSeg(x, z) > 0.4) { L.push([x, z, true]); n++; } } // y algún papel por el resto del circuito
-  return crearCosas(scene, { conos: EXTRAS.conos, suelos: L, ground: (x, z) => ground(x, z), dSeg: EXTRAS.dSeg, pavimento: (x, z) => LIMPIO(x, z) || (PL.proj(x, z)?.d ?? 99) < 5, sombra: !LIGERO });
+  return crearCosas(scene, { conos: PLAZUELA ? [...EXTRAS.conos, ...PLAZUELA.conos()] : EXTRAS.conos, suelos: L, ground: (x, z) => ground(x, z), dSeg: EXTRAS.dSeg, pavimento: (x, z) => LIMPIO(x, z) || (PL.proj(x, z)?.d ?? 99) < 5, sombra: !LIGERO });
 })() : null; if (COSAS) console.log('cosas', COSAS.conos.length, 'conos', COSAS.latas.length, 'latas', COSAS.papeles.length, 'papeles');
 
 // arboledas: cada zona de unos 70 m tiene su mezcla de especies (0 encina, 1 fresno, 2-3 arbustos, 4 chopo, 5 piñonero, 6 silvestre, 7 sabina, 8 almendro sin hoja, 9 retama, 10 zarza, 11 espliego)
@@ -408,15 +413,18 @@ if (CINE) {
   var SOS = await (await import('./emergencias.js?v=1')).crearEmergencias(scene, AMB.sos3d, true).catch((e) => { console.error('emergencias', e); return null; });
   var CASTILLO = null; if (CINE && NC === 891) try { CASTILLO = await (await import('./castillo.js?v=2')).crearCastillo({ scene, ground, CIR, addSeg, fino: Q.fino }); } catch (e) { console.error('castillo', e); } // el castillo hinchable de las fiestas
   if (PUEBLO && NC === 891) try { (await import('./correos.js?v=2')).crearRampa({ scene, PL, ground }); } catch (e) { console.error('rampa', e); }
-if (CINE && PUEBLO && NC === 891) PERI = await import('./peri.js?v=2').then((m) => m.crearPeri({ scene, ground, addSeg })).catch((e) => { console.error('peri', e); return null; }); // la Taberna del Peri, de fiesta
+var MESAS = []; // las terrazas de los bares: mesas, sillas y vasos sueltos
+if (CINE && PUEBLO && NC === 891) PERI = await import('./peri.js?v=4').then((m) => m.crearPeri({ scene, ground, addSeg, dSeg: EXTRAS.dSeg, onRoad, mesas: MESAS })).catch((e) => { console.error('peri', e); return null; }); // la Taberna del Peri, de fiesta
 if (PUEBLO && NC === 891) JUAN = await import('./juan.js?v=2').then((m) => m.crearJuan(scene)).catch((e) => { console.error('juan', e); return null; }); // Juan, grabando el rally
-if (BAR) BAR = await BAR.crearBar({ scene, ground, addSeg }).catch((e) => { console.error('bar', e); return null; }); // cartel, sombrilla, mesa alta y gente
-  var ACC = AMB.accidente && await (await import('./accidente.js?v=2')).crearAccidente(scene, AMB.accidente, ground).catch((e) => { console.error('accidente', e); return null; });
+if (BAR) BAR = await BAR.crearBar({ scene, ground, addSeg, dSeg: EXTRAS.dSeg, onRoad, mesas: MESAS }).catch((e) => { console.error('bar', e); return null; }); // cartel, sombrilla, mesa alta y gente
+var RINCON = []; if (CINE && PUEBLO && NC === 891) for (const [f, crea] of [['aficionados.js?v=2', 'crearAficionados'], ['lona.js?v=3', 'crearLona'], ...(PLAZUELA ? [['fidelia.js?v=3', 'crearFidelia']] : []), ...(QUEDA ? [['queda.js?v=3', 'crearQueda']] : []), ...(RELOJ ? [['sanza.js?v=2', 'crearSanza']] : [])]) try { RINCON.push(await (await import('./' + f))[crea]({ scene, ground, addSeg, dSeg: EXTRAS.dSeg, onRoad, mesas: MESAS, PUEBLO, fino: Q.fino })); } catch (e) { console.error(f, e); } // rincones con su gente
+var ENSERES = null; if (PLAZUELA && ARCADAS) try { ENSERES = await (await import('./enseres.js?v=3')).crearEnseres({ scene, ground: (x, z) => ground(x, z), dSeg: EXTRAS.dSeg }); RINCON.push(ENSERES); } catch (e) { console.error('enseres', e); } // las dos tiendas de barro, con el género en la calle
+  var ACC = AMB.accidente && await (await import('./accidente.js?v=3')).crearAccidente(scene, AMB.accidente, ground).catch((e) => { console.error('accidente', e); return null; });
   if (AMB.quiosco) await (await import('./quiosco.js?v=1')).crearQuiosco(scene, AMB.quiosco, ground).catch((e) => console.error('quiosco', e));
   var NAVI = null; if (NC === 891) try { const nv = await import('./navidad.js?v=4'); if (nv.ES_NAVIDAD) NAVI = nv.crearNavidad({ alSentido, scene, CIR, NC, ground, addSeg }); } catch (e) { console.error('navidad', e); } // luces de la plaza, solo en Navidad
-  var CRUCES = null; if (CINE && NC === 891) try { CRUCES = (await import('./cruces.js?v=4')).crearCruces({ scene, ground }); } catch (e) { console.error('cruces', e); } // barreras que cierran las dos calles por las que no va la carrera
-  var BARR = null; if (CINE && NC === 891) try { const curva = []; for (let k = 768; k <= 797; k++) { const x = CIR[k * 2 + 2] - CIR[k * 2 - 2], z = CIR[k * 2 + 3] - CIR[k * 2 - 1], l = Math.hypot(x, z); curva.push([CIR[k * 2] - z / l * 4.14, CIR[k * 2 + 1] + x / l * 4.14]); } BARR = (await import('./barreras.js?v=2')).crearBarreras({ scene, ground, addSeg, SEG, HALF, CELL, ck, filas: [...(CRUCES?.filas || []), { pts: curva, via: null }] }); } catch (e) { console.error('barreras', e); } // de agua, rojas y blancas: las de los cruces y todo el exterior de la curva que sube del Caslilla
-  var META = null, libreArco = () => true; if (NC === 891) try { const mt = await import('./meta.js?v=2'); META = await mt.crearMeta({ scene, CIR, H: PL.H, addSeg }); libreArco = mt.libreMeta; } catch (e) { console.error('meta', e); } // arco de salida y meta
+  var CRUCES = null; if (CINE && NC === 891) try { CRUCES = (await import('./cruces.js?v=5')).crearCruces({ scene, ground, CIR, NC, alSentido }); } catch (e) { console.error('cruces', e); } // barreras que cierran las dos calles por las que no va la carrera
+  var BARR = null; if (CINE && NC === 891) try { const curva = []; for (let k = 768; k <= 797; k++) { const x = CIR[k * 2 + 2] - CIR[k * 2 - 2], z = CIR[k * 2 + 3] - CIR[k * 2 - 1], l = Math.hypot(x, z); curva.push([CIR[k * 2] - z / l * 4.14, CIR[k * 2 + 1] + x / l * 4.14]); } BARR = (await import('./barreras.js?v=3')).crearBarreras({ scene, ground, addSeg, SEG, HALF, CELL, ck, filas: [...(CRUCES?.filas || []), { pts: curva, via: null }] }); alSentido((v) => BARR.sentido(v)); BARR.sentido(INV); } catch (e) { console.error('barreras', e); } // de agua, rojas y blancas: las de los cruces y todo el exterior de la curva que sube del Caslilla
+  var META = null, libreArco = () => true; if (NC === 891) try { const mt = await import('./meta.js?v=3'); META = await mt.crearMeta({ scene, CIR, H: PL.H, addSeg }); libreArco = mt.libreMeta; } catch (e) { console.error('meta', e); } // arco de salida y meta
   var BOX = null; if (CINE && NC === 891) try { BOX = await (await import('./box.js?v=19')).crearBox({ alSentido, scene, PL, ground: PL.ground, addSeg }); } catch (e) { console.error('box', e); } // zona de asistencia antes de la meta
   var SEMF = null; if (CINE && !VISTA) try { SEMF = (await import('./semaforo.js?v=2')).crearSemaforo(); } catch (e) { console.error('semáforo', e); } // el de cinco focos, arriba, en la salida
   var SALIDA = null, SALIDAS = null; if (NC === 891) try { const { crearSalida: crearS } = await import('./salida.js?v=4'); SALIDA = crearS({ scene, CIR, NC, ground: PL.ground }); SALIDAS = [SALIDA, crearS({ scene, CIR: CRI, NC, ground: PL.ground })]; SALIDAS[1].grupo.visible = false; } catch (e) { console.error('salida', e); } // línea de salida: el piloto se coloca y pide la cuenta atrás
@@ -454,7 +462,7 @@ const vDano = { x: 0, y: 0, z: 0 }, velDano = () => { const v = VUELCO?.activo &
 const DES = CINE && !VISTA ? crearDestrozo({ scene, ground, humo: fx.humo, cuanta: LIGERO ? 0.4 : 0.4 + 0.6 * Q.plantas, trozo: (...q) => VUELCO?.trozo(...q), suena: (q, f, p) => { if (!snd.graba) return; const l = p ? Math.exp(-Math.hypot(p.x - st.x, p.z - st.z) / 25) : 1; if (q === 'cristal') snd.graba('cristal', 0.55 * f); else if (q === 'pieza') { snd.graba('trozos', 0.55 * f); snd.graba('medio', 0.35 * f, 1.2); } else snd.graba('trozos', 0.34 * f * l, 1.1); } }) : null;
 const PANEL = CINE && !VISTA ? crearPanel(DANO) : null;
 const AVERIA = CINE && !VISTA ? crearAverias(DANO, { di: (t) => snd.di(t, true), habla: () => snd.habla(), suena: (f) => { if (f.m && f.g > 1) snd.beep?.(f.g > 2 ? 620 : 880, 0.09); } }) : null;
-const conDanos = () => DANO.activo && DES;
+const conDanos = () => DANO.activo && DES, RIESGO = 0.022, CHOCA = 'trozos'; // riesgo de pinchazo por cada cacharro que pisa una rueda
 function armaDanos() { DES?.repara(); DANO.reinicia(); AVERIA?.limpia(); st.tRoto = 0; DANO.activo = !!(quiereDanos && DES && R2); document.body.classList.toggle('condanos', DANO.activo); if (!DANO.activo) { PANEL?.cierra(); return; } DANO.pon({ L: COCHE3D.E.L, W: COCHE3D.E.W, XF: COCHE3D.E.XF, XR: COCHE3D.E.XR }, CFG.id); DANO.engancha(R2); DES.monta(COCHE3D, CFG.id); const id = CFG.id; DES.vano(COCHE3D, id).then((v) => { if (v) { v.visible = true; renderer.compileAsync(v, cam, scene).catch(() => {}); v.visible = false; } }); PANEL.abre(id); }
 // golpe contra un edificio, un muro o una valla: se busca el punto del coche que ha tocado
 function golpeaDano([ax, az, bx, bz], nx, nz, vn) { if (!conDanos() || st.phase !== 'race') return; const ahora = performance.now(); if (vn < AJ.minimo || ahora - (st.tDano || 0) < 350) return; st.tDano = ahora; const [u0, u1, w] = cajaDe(CFG.id), c = Math.cos(st.th), s = Math.sin(st.th), lx = nx * c + nz * s, lz = -nx * s + nz * c, li = (x, a, b) => Math.max(a, Math.min(b, x)), px = -li(lx * 3, -1, 1), pz = -li(lz * 3, -1, 1), hx = st.x + c * (px > 0 ? px * u1 : -px * u0) - s * pz * w, hz = st.z + s * (px > 0 ? px * u1 : -px * u0) + c * pz * w, ex = bx - ax, ez = bz - az, t = li(((hx - ax) * ex + (hz - az) * ez) / (ex * ex + ez * ez || 1), 0, 1), qx = ax + ex * t - st.x, qz = az + ez * t - st.z, g = { x: li(qx * c + qz * s, u0, u1), z: li(-qx * s + qz * c, -w, w), y: 0.52, v: vn, tipo: 'muro' }; if (DANO.golpe(g) > 0) DES.golpe(g); }
@@ -509,7 +517,7 @@ function penaliza(k) { // fuera por un desnivel de más de 5 m: a la carretera y
   st.prog -= ((st.idx - k + NC * 1.5) % NC) - NC / 2; st.idx = k; rescue(); st.t0 -= 10000; snd.thump(6); flash('¡Te has salido! +10 s');
 }
 function aParrilla() { const k = NC - 3, nxt = (k + 1) % NC; st.x = RC[k * 2]; st.z = RC[k * 2 + 1]; st.th = Math.atan2(RC[nxt * 2 + 1] - st.z, RC[nxt * 2] - st.x); st.idx = k; st.camInit = false; }
-function reset() { if (!$('pausa').hidden) { $('pausa').hidden = true; snd.duerme?.(false); } $('sale').hidden = true; VUELCO?.cancela(); finBox(); st.paradas = 0; if (DES) { DES.repara(); DANO.activo = false; DANO.reinicia(); PANEL.cierra(); AVERIA.limpia(); } if (CINE) { COSAS.limpia(); BARR?.limpia(); RESTOS.limpia(); fx.limpia(); }
+function reset() { if (!$('pausa').hidden) { $('pausa').hidden = true; snd.duerme?.(false); } $('sale').hidden = true; VUELCO?.cancela(); finBox(); st.paradas = 0; if (DES) { DES.repara(); DANO.activo = false; DANO.reinicia(); PANEL.cierra(); AVERIA.limpia(); } if (CINE) { COSAS.limpia(); ENSERES?.limpia(); MESAS.forEach((m) => m.limpia()); BARR?.limpia(); RESTOS.limpia(); fx.limpia(); }
   aParrilla();
   if (FIS) FIS.reinicia(); if (CINE) { dicho.clear(); snd.calla(); } st.vx = st.vz = 0; st.steer = 0; st.prog = -3; st.lap = 1; st.laps = []; st.time = 0; st.wrong = 0; st.phase = 'ready'; st.count = 0; st.odo = 0; st.golpes = 0; st.sigueT = 0; st.camInit = false; st.done = false; st.stuck = 0; st.salto = null; st.paused = false; $('nombre').hidden = true; $('otra').hidden = true; st.preguntar = false; st.luz = 0; $('semaforo').style.display = 'none';
   $('msg').textContent = ''; $('sub').textContent = ''; $('listo').hidden = false; $('semaforo').style.display = 'none'; pintaListo();
@@ -939,6 +947,8 @@ function frame(now) {
   cloudsRef.children.forEach((c, i) => { c.position.x += (1.2 + (i % 3) * 0.5) * dt; if (c.position.x > 1700) c.position.x = -1700; });
   if (REAL && !VISTA) { if (antes) { if (CINE) ajustaCine(now - antes); }; antes = now; }
   if (APARC && (frame.nA = (frame.nA || 0) + 1) % 6 === 1) { const e = cam.matrixWorld.elements, l = Math.hypot(e[8], e[10]) || 1; APARC.mira(cam.position.x, cam.position.z, -e[8] / l, -e[10] / l); }
+  if (ENSERES && !st.paused && st.phase !== 'load') { const en = st.phase === 'race', g = ENSERES.paso(dt, st.x, st.z, st.th, en ? st.vx : 0, en ? st.vz : 0, (f, n) => snd.graba?.('cristal', 0.22 + 0.55 * f, n ? 0.62 + 0.16 * Math.random() : 0.80)); if (g > 0) snd.thump(g * 1.5); for (const t of ENSERES.L) { for (const [a, b, v] of t.pisa) if (conDanos() && DANO.pisa((a > 0 ? 0 : 2) + (b > 0 ? 1 : 0), Math.random() < RIESGO * Math.min(1.3, 0.5 + v / 22))) break; t.pisa.length = 0; } } // cacharros por los aires, y riesgo de pinchazo al pisarlos
+  if (!st.paused && st.phase !== 'load') for (const m of MESAS) { m.mira(cam.position.x, cam.position.z); const en = st.phase === 'race', g = m.paso(dt, st.x, st.z, st.th, en ? st.vx : 0, en ? st.vz : 0, (f, n) => { if (n) snd.graba?.('cristal', 0.25 + 0.5 * f, 0.95 + 0.2 * Math.random()); }); m.pisa.length = 0; if (g > 0 && performance.now() - (st.tMesa || 0) > 220) { st.tMesa = performance.now(); const v = Math.hypot(st.vx, st.vz), c = Math.cos(st.th), s = Math.sin(st.th); snd.thump(0.8 + g); snd.graba?.(CHOCA, 0.25 + 0.4 * g, 1.15 + 0.2 * Math.random()); st.vx *= 1 - 0.05 * g; st.vz *= 1 - 0.05 * g; if (conDanos()) { const z = m.lado || 0, q = { x: (st.vx * c + st.vz * s > 0 ? 1 : -1) * cajaDe(CFG.id)[1] * 0.95, z: z * 0.7, y: 0.55, v: v * 0.35, tipo: 'chapa' }; if (DANO.golpe(q) > 0) DES.golpe(q); } } } // las mesas de los bares salen volando
   if (COSAS && !st.paused && st.phase !== 'load') { const g = COSAS.paso(dt, st.x, st.z, st.th, st.phase === 'race' ? st.vx : 0, st.phase === 'race' ? st.vz : 0); if (g > 0) { snd.thump(g); if (g > 0.2) { st.vx *= 0.99; st.vz *= 0.99; } } }
   AMB.update(now / 1000); if (NAVI) NAVI.paso(now / 1000); if (ACC) ACC.mira(cam.position.x, cam.position.z); if (SOS) { const d = SOS.mira(st.x, st.z); if (CINE && snd.sirena) snd.sirena(st.paused || st.phase === 'load' ? 0 : 0.045 * Math.max(0, 1 - d / 95) ** 2); } if (PUBLICO && !st.paused) PUBLICO.aparta(st.x, st.z, st.vx, st.vz, dt);
   if (st.phase === 'race' && !st.paused) { const hits = AMB.golpea(st.x, st.z, st.vx, st.vz, Math.hypot(st.vx, st.vz)); if (hits.length) { st.golpes = (st.golpes || 0) + hits.length; hits.forEach(([hx, hz]) => fx.puff(hx, ground(hx, hz), hz)); snd.thump(1.4); st.vx *= 0.94; st.vz *= 0.94; } }
@@ -947,8 +957,9 @@ function frame(now) {
   { const spd = $('speed'), sg = spd.getContext('2d'); sg.clearRect(0, 0, spd.width, spd.height); if (st.phase === 'race' && !acc && sp > 22) { const W = spd.width, H = spd.height, n = Math.min(40, Math.floor((sp - 22) * 2.4)); for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, r0 = 0.55 + Math.random() * 0.25, l = 0.06 + Math.random() * 0.14 * Math.min(1, (sp - 22) / 14); sg.strokeStyle = `rgba(255,255,255,${0.05 + Math.random() * 0.16})`; sg.lineWidth = 1 + Math.random() * 1.6; sg.beginPath(); sg.moveTo(W / 2 + Math.cos(a) * r0 * W * 0.62, H / 2 + Math.sin(a) * r0 * H * 0.62); sg.lineTo(W / 2 + Math.cos(a) * (r0 + l) * W * 0.62, H / 2 + Math.sin(a) * (r0 + l) * H * 0.62); sg.stroke(); } } }
   if (CINE) COCHE3D.retro(renderer, scene, DENTRO && CAMARA === 'cabina', [LLUVIA]);
   if (CRUCES) CRUCES.paso(now / 1000); if (BARR && !st.paused) BARR.paso(dt); if (META) META.paso(st.paused ? 0 : dt, cam); if (LUZ) LUZ.intensity = st.box ? 30 : 260; if (BOX) BOX.paso({ dt: st.paused ? 0 : dt, t: now / 1000, activo: !!quiereDanos, conviene: convieneBox(), p: st.box ? st.box.t / T_BOX : ONL?.pBox ?? null }, cam);
-  if (JUAN) JUAN.mira(cam.position, st.x, st.z, dt); if (BAR) BAR.mira(cam.position.x, cam.position.z); if (PERI) PERI.mira(cam.position.x, cam.position.z);
+  if (JUAN) JUAN.mira(cam.position, st.x, st.z, dt); if (BAR) BAR.mira(cam.position.x, cam.position.z); if (PERI) PERI.mira(cam.position.x, cam.position.z); for (const q of RINCON || []) q.mira(cam.position.x, cam.position.z, dt);
   if (CASTILLO) CASTILLO.paso({ snd, cam, dentro: DENTRO && CAMARA === 'cabina', corre: !VISTA && st.phase === 'race' && !st.paused, dt });
+  if (PERI?.paso) PERI.paso({ snd, cam, dentro: DENTRO && CAMARA === 'cabina', corre: !VISTA && st.phase === 'race' && !st.paused, dt }); // el rock de la taberna
   if (MEGA && !VISTA) MEGA.paso({ dt, cam, dentro: DENTRO && CAMARA === 'cabina', corre: st.phase === 'race' && !st.paused, carrera: st.phase === 'race', k: INV ? 676 - kE(st.idx) : st.idx, v: sp, lap: st.lap, id: CFG.id, difer: LIEBRE.dif !== null ? LIEBRE.dif : TIEMPOS.dif, modo: TELE.M.modo, parado: TELE.M.para });
   if (TELE && !VISTA && st.phase !== 'ready' && st.phase !== 'load') { const cb = DENTRO && CAMARA === 'cabina', gi = gearInfo(sp, st.vx * Math.cos(st.th) + st.vz * Math.sin(st.th), st.fx && st.fx.thr); // la tele: tu coche visto desde fuera
     TELE.paso({ dt: st.paused ? 0 : dt, ahora: now / 1000, cam, car, cuerpo: COCHE3D.cuerpo, k: kE(st.idx), kl: INV ? 676 - kE(st.idx) : st.idx, v: sp, nivel: vivo, corre: st.phase === 'race' && !st.paused, di: snd.di, largo: (carObj && carObj.L) || 4, fuera: [LLUVIA],
@@ -1091,7 +1102,8 @@ window.__piloto = (vm = 24) => { const id = setInterval(() => { if (st.phase !==
 if (CINE && PUEBLO && NC === 891) try { const { PAREDES: Z } = await import('./paredes-datos.js?v=3'); if (Z.casas === D.b.length) { const fuera = new Set(); for (const [b, L] of Object.entries(Z.quita)) for (const i of L) { const s = CATASTRO.get(b + ',' + i); if (s) fuera.add(s); } for (const [k, l] of SEG) SEG.set(k, l.filter((s) => !fuera.has(s))); let n = 0; for (const p of Z.pon) { let x = p[0], z = p[1]; for (let i = 2; i < p.length; i += 2) { const x1 = x + p[i], z1 = z + p[i + 1]; addSeg([x / 100, z / 100, x1 / 100, z1 / 100]); x = x1; z = z1; n++; } } console.log('paredes', fuera.size, '->', n); } } catch (e) { console.error('paredes', e); }
 if (ESQ) try { ESQ.redondeaChoque(SEG, addSeg); } catch (e) { console.error('esquinas', e); }
 if (ARCADAS) try { ARCADAS.choque(SEG, addSeg); } catch (e) { console.error('arcadas', e); }
+if (PLAZUELA) try { PLAZUELA.choque(SEG, addSeg, ground); } catch (e) { console.error('plazuela', e); }
 if (RELOJ) try { RELOJ.choque(SEG, addSeg); } catch (e) { console.error('reloj', e); }
-if (BOX && DES && !VISTA) try { if (!/[?&]sala=/.test(location.search)) AVISO = (await import('./aviso.js?v=11')).crearAviso({ pena: PENA, vuelta: PENA_VUELTA, tactil: document.body.classList.contains('touch') }); AVISO?.abre(); } catch (e) { console.warn('aviso', e); } // ventana que explica los daños y el BOX
-if (CINE && DES && HUD && NC === 891 && !VISTA) try { ONL = (await import('./online.js?v=19')).crearOnline({ scene, ground, LIGERO, renderer, cam, st, car, carObj: () => carObj, COCHE3D, DES, DANO, AJ, BOX, T_BOX, FIS, snd, keys, cajaDe, flash, fmt, conDanos, VUELCO: () => VUELCO, id: () => CFG.id, humo: (...q) => fx.humo(...q), vueltas(n) { LAPS = n; HUD.vueltas(n); }, reset() { cd0 = 0; reset(); }, arranca: arrancaOnline, cond: condOnline, ponCond: ponCondOnline, otraCond: otraCondOnline, textoCond: textoCondOnline, datosCond: (c) => ({ coche: CARS.find((q) => q.id === c.coche)?.nombre || String(c.coche), terr: (TERR.find((t) => t[0] === c.terr) || TERR[0])[1].toLowerCase() }), conTerreno: conTerr, cuadro: () => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))) }); $('lonl').hidden = false; $('lonl').onclick = () => { if (st.phase === 'ready' && !trayendo) { AVISO?.cierra(); ONL.abre(); } }; } catch (e) { console.error('en línea', e); }
-window.__juego = { get BARR() { return BARR; }, get RC() { return RC; }, get RITMO() { return RITMO; }, get INV() { return INV; }, ponSentido, dicho, kE, get NAVI() { return NAVI; }, get ONL() { return ONL; }, get AVISO() { return AVISO; }, get SALIDA() { return SALIDA; }, get SEMF() { return SEMF; }, pideCuenta, pausa, setPause, DANO, DES, PANEL, AVERIA, armaDanos, pasoDanos, golpeaDano, vigilaBox, pasoBox, get BOX() { return BOX; }, abandona, touch, get VUELCO() { return VUELCO; }, get TELE() { return TELE; }, get MEGA() { return MEGA; }, get CASTILLO() { return CASTILLO; }, get META() { return META; }, snd, cajaDe, mueve, MONTONES, OCULTAS, CAPA, MANTO, RELIEVE, get PUEBLO() { return PUEBLO; }, MANDO, ajustaCine, FLU, get vivo() { return vivo; }, get px() { return CINE_PX; }, COSAS, raton, LIMPIO, FIRME, RESTOS, ground, TIEMPOS, vert, get LRAS() { return LRAS; }, SALPICA, LIEBRE, FIS, COCHE3D, PUBLICO, EXTRAS, cambiaCamara, get camara() { return CAMARA; }, set camara(v) { CAMARA = v; }, keys, gearInfo, snd, POST, CI, sun, LUZ, renderer, cam, CAL, PL, MUROS, natural, THREE, scene, car, fuegos, AMB, SEG, CELL, ck, layout: AMB.layout, st, step, onRoad, ground, NC, CIR, rescue, finish, CARS, ponCoche, reset, empezar };
+if (BOX && DES && !VISTA) try { if (!/[?&]sala=/.test(location.search)) AVISO = (await import('./aviso.js?v=12')).crearAviso({ pena: PENA, vuelta: PENA_VUELTA, tactil: document.body.classList.contains('touch') }); AVISO?.abre(); } catch (e) { console.warn('aviso', e); } // ventana que explica los daños y el BOX
+if (CINE && DES && HUD && NC === 891 && !VISTA) try { ONL = (await import('./online.js?v=20')).crearOnline({ scene, ground, LIGERO, renderer, cam, st, car, carObj: () => carObj, COCHE3D, DES, DANO, AJ, BOX, T_BOX, FIS, snd, keys, cajaDe, flash, fmt, conDanos, VUELCO: () => VUELCO, id: () => CFG.id, humo: (...q) => fx.humo(...q), vueltas(n) { LAPS = n; HUD.vueltas(n); }, reset() { cd0 = 0; reset(); }, arranca: arrancaOnline, cond: condOnline, ponCond: ponCondOnline, otraCond: otraCondOnline, textoCond: textoCondOnline, datosCond: (c) => ({ coche: CARS.find((q) => q.id === c.coche)?.nombre || String(c.coche), terr: (TERR.find((t) => t[0] === c.terr) || TERR[0])[1].toLowerCase() }), conTerreno: conTerr, cuadro: () => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))) }); $('lonl').hidden = false; $('lonl').onclick = () => { if (st.phase === 'ready' && !trayendo) { AVISO?.cierra(); ONL.abre(); } }; } catch (e) { console.error('en línea', e); }
+window.__juego = { get PERI() { return PERI; }, get ENSERES() { return ENSERES; }, MESAS, dSeg: EXTRAS.dSeg, get BARR() { return BARR; }, get RC() { return RC; }, get RITMO() { return RITMO; }, get INV() { return INV; }, ponSentido, dicho, kE, get NAVI() { return NAVI; }, get ONL() { return ONL; }, get AVISO() { return AVISO; }, get SALIDA() { return SALIDA; }, get SEMF() { return SEMF; }, pideCuenta, pausa, setPause, DANO, DES, PANEL, AVERIA, armaDanos, pasoDanos, golpeaDano, vigilaBox, pasoBox, get BOX() { return BOX; }, abandona, touch, get VUELCO() { return VUELCO; }, get TELE() { return TELE; }, get MEGA() { return MEGA; }, get CASTILLO() { return CASTILLO; }, get META() { return META; }, snd, cajaDe, mueve, MONTONES, OCULTAS, CAPA, MANTO, RELIEVE, get PUEBLO() { return PUEBLO; }, MANDO, ajustaCine, FLU, get vivo() { return vivo; }, get px() { return CINE_PX; }, COSAS, raton, LIMPIO, FIRME, RESTOS, ground, TIEMPOS, vert, get LRAS() { return LRAS; }, SALPICA, LIEBRE, FIS, COCHE3D, PUBLICO, EXTRAS, cambiaCamara, get camara() { return CAMARA; }, set camara(v) { CAMARA = v; }, keys, gearInfo, snd, POST, CI, sun, LUZ, renderer, cam, CAL, PL, MUROS, natural, THREE, scene, car, fuegos, AMB, SEG, CELL, ck, layout: AMB.layout, st, step, onRoad, ground, NC, CIR, rescue, finish, CARS, ponCoche, reset, empezar };

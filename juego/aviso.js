@@ -1,5 +1,5 @@
 // Ventana de bienvenida (Alberto, 26-12-2026): que hay daños, cómo se usa el BOX y cuánto tiempo cuesta. Sale al abrir el juego y se cierra con la X, Esc, Intro o tocando fuera.
-import { AJUSTE } from './danos.js?v=5';
+import { AJUSTE } from './danos.js?v=6';
 const CSS = `#aviso{position:fixed;inset:0;z-index:8;display:grid;place-items:center;padding:12px;box-sizing:border-box;background:rgba(4,6,8,.62);font-family:'Avenir Next Condensed','Arial Narrow',system-ui,sans-serif;color:#fff;animation:avfon .25s}#aviso[hidden]{display:none}@keyframes avfon{from{opacity:0}}
 #aviso .v{position:relative;width:min(640px,100%);max-height:calc(100dvh - 24px);box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;border-radius:14px;background:#10151a;box-shadow:0 20px 70px rgba(0,0,0,.6)}
 #aviso .foto{flex:none;height:clamp(96px,30vh,270px);background:#1b2228 url("${new URL('mat/ui/aviso_box.webp?v=4', import.meta.url).href}") center/cover;border-bottom:4px solid #f7c600}

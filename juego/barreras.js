@@ -25,9 +25,10 @@ export function crearBarreras({ scene, ground, addSeg, SEG, HALF, CELL, ck, fila
     const fi = { L, im, sigue: (f.sigue || []).map((G) => { let m = 1e9, o = L[0]; for (const q of L) { const d = Math.hypot(q.x - G.position.x, q.z - G.position.z); if (d < m) { m = d; o = q; } } return { G, o, dx: G.position.x - o.x, dz: G.position.z - o.z, r: G.rotation.y }; }) };
     L.forEach((o, i) => { o.fila = fi; pinta(fi, i); linea(o); addSeg(o.s); }); scene.add(im); im.computeBoundingSphere(); im.boundingSphere.radius += 5; return fi;
   });
+  const quita = (o) => { for (const [k, l] of SEG) { const i = l.indexOf(o.s); if (i >= 0) { l.splice(i, 1); if (!l.length) SEG.delete(k); } } };
   function linea(o) { const c = Math.cos(o.a), s = Math.sin(o.a), x = o.x - s * ANCHO * o.lado, z = o.z + c * ANCHO * o.lado; o.s[0] = x - c * o.h; o.s[1] = z - s * o.h; o.s[2] = x + c * o.h; o.s[3] = z + s * o.h; } // lo que choca: la cara que da a la carretera
   function pinta(f, i) { const o = f.L[i], c = Math.cos(o.a) * o.h, s = Math.sin(o.a) * o.h, y0 = ground(o.x - c, o.z - s), y1 = ground(o.x + c, o.z + s); M.compose(P.set(o.x, (y0 + y1) / 2 - 0.02, o.z), Q.setFromEuler(E.set(0, -o.a, Math.atan2(y1 - y0, 2 * o.h), 'YXZ')), U.set(2 * o.h / LARGO, 1, 1)); f.im.setMatrixAt(i, M); f.im.instanceMatrix.needsUpdate = true; }
-  const recoloca = (o) => { linea(o); for (const [k, l] of SEG) { const i = l.indexOf(o.s); if (i >= 0) { l.splice(i, 1); if (!l.length) SEG.delete(k); } } addSeg(o.s); }; // al quedarse quieta se apunta en la casilla que le toca
+  const recoloca = (o) => { linea(o); quita(o); if (!o.fila.fuera) addSeg(o.s); }; // al quedarse quieta se apunta en la casilla que le toca
   const acompana = (f) => f.sigue.forEach((q) => { const d = q.o.a - q.o.a0, c = Math.cos(d), s = Math.sin(d), x = q.o.x + q.dx * c - q.dz * s, z = q.o.z + q.dx * s + q.dz * c; q.G.position.set(x, ground(x, z), z); q.G.rotation.y = q.r - d; });
   function empuja(o, nx, nz, v, x, z, id) { const p = v * AJ.empuja * (PESO[id] || 1), c = Math.cos(o.a), s = Math.sin(o.a), t = Math.max(-1, Math.min(1, ((x - o.x) * c + (z - o.z) * s) / o.h)); o.vx -= nx * p; o.vz -= nz * p; o.w += t * (c * -nz - s * -nx) * p * 0.8; o.w = Math.max(-3, Math.min(3, o.w)); o.vivo = o.movida = viva = true; }
   // engancha dos piezas seguidas: si el pasador tira, se reparte entre las dos (también girando)
@@ -39,10 +40,12 @@ export function crearBarreras({ scene, ground, addSeg, SEG, HALF, CELL, ck, fila
   const muda = (o) => Math.hypot(o.x - o.x0, o.z - o.z0);
   return {
     filas: F,
+    // las filas marcadas «soloContrario» solo existen, y solo chocan, cuando se corre al revés
+    sentido(inv) { F.forEach((f, i) => { if (!filas[i].soloContrario) return; f.fuera = !inv; f.im.visible = !!inv; f.L.forEach((o) => { Object.assign(o, { x: o.x0, z: o.z0, a: o.a0, vx: 0, vz: 0, w: 0, vivo: false, movida: false }); recoloca(o); }); f.L.forEach((o, k) => pinta(f, k)); }); },
     // v: a cuánto se le echa encima el coche; (nx, nz): de la barrera al coche. null: aguanta como un muro; { v }: cuánto golpe se lleva el coche (0 si ya se ha contado en este cuadro)
     golpe(s, nx, nz, v, x, z, id) { const o = s.bar; if (v < AJ.minimo) return null; if (o.f === cuadro) return { v: 0, quita: 0 }; o.f = cuadro; empuja(o, nx, nz, v, x, z, id); return { v: v * AJ.blanda, quita: 1 - AJ.queda }; },
     // un coche dando vueltas de campana: la física del vuelco ya lo para contra la barrera; aquí solo se la lleva por delante
-    rueda(x, z, vx, vz, id) { for (const f of F) for (const o of f.L) { if (o.f > cuadro - 12 || Math.abs(o.x - x) > 4 || Math.abs(o.z - z) > 4) continue; const c = Math.cos(o.a), s = Math.sin(o.a), nx = -s * o.lado, nz = c * o.lado, t = (x - o.x) * c + (z - o.z) * s, d = (x - o.x) * nx + (z - o.z) * nz, v = -(vx * nx + vz * nz); if (Math.abs(t) < o.h + 0.6 && d > -0.3 && d < 1.5 && v > AJ.minimo) { o.f = cuadro; empuja(o, nx, nz, v * 0.8, x, z, id); } } },
+    rueda(x, z, vx, vz, id) { for (const f of F) if (!f.fuera) for (const o of f.L) { if (o.f > cuadro - 12 || Math.abs(o.x - x) > 4 || Math.abs(o.z - z) > 4) continue; const c = Math.cos(o.a), s = Math.sin(o.a), nx = -s * o.lado, nz = c * o.lado, t = (x - o.x) * c + (z - o.z) * s, d = (x - o.x) * nx + (z - o.z) * nz, v = -(vx * nx + vz * nz); if (Math.abs(t) < o.h + 0.6 && d > -0.3 && d < 1.5 && v > AJ.minimo) { o.f = cuadro; empuja(o, nx, nz, v * 0.8, x, z, id); } } },
     paso(dt) {
       cuadro++; if (!viva || dt <= 0) return; dt = Math.min(dt, 0.05); const n = Math.ceil(dt / 0.017), h = dt / n; viva = false;
       for (const f of F) { const L = f.L; if (!L.some((o) => o.vivo)) continue; const antes = L.map((o) => o.vivo);

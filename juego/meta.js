@@ -10,7 +10,7 @@ export function libreMeta(x, z, m = 0) { if (!M0) return true; const dx = x - M0
   return !(a > 4 && a < 12 + m && f > -2.6 - m && f < 3.4 + m) && !(m > 1 && a < 11 && f > 0 && f < 46); } // ni nada alto delante
 export async function crearMeta({ scene, CIR, H, addSeg }) {
   const u = (n) => new URL(n, import.meta.url).href, x = CIR[0], z = CIR[1], L = Math.hypot(CIR[2] - x, CIR[3] - z), tx = (CIR[2] - x) / L, tz = (CIR[3] - z) / L; M0 = { x, z, tx, tz, nx: -tz, nz: tx };
-  const [g, t] = await Promise.all([leeGlb(new GLTFLoader(), u('mat/meta.glb?v=1')), new THREE.TextureLoader().loadAsync(u(MAT + 'meta.webp?v=1'))]);
+  const [g, t] = await Promise.all([leeGlb(new GLTFLoader(), u('mat/meta.glb?v=1')), new THREE.TextureLoader().loadAsync(u(MAT + 'meta.webp?v=2'))]);
   t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = LIGERO ? 4 : 16;
   const G = new THREE.Group(), viento = { value: 0 }; G.position.set(x, H[0], z); G.rotation.y = Math.atan2(-tx, -tz); G.userData.meta = true; g.scene.updateMatrixWorld(true); // el frente (+z del modelo) mira a quien llega
   const std = (o) => new THREE.MeshStandardMaterial({ map: t, roughness: 0.75, metalness: 0, ...o });
