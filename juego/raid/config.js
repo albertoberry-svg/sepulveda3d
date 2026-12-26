@@ -36,7 +36,7 @@ export const CONFIG = {
   },
   imagen: {
     dorsal: '205', tripulacion: ['SEBASTIÁN GIL', 'COPILOTO'], // nombres en los cristales
-    luneta: '', aleron: 'RALLY SEPÚLVEDA',
+    luneta: '', aleron: 'RALLYSEPULVEDA.COM',
     escudo: 'escudo_sepulveda.png',     // archivo en raid/patrocinador/ ('' = sin escudo)
     epoca: true,                        // rótulos técnicos del coche real (MICHELIN, Shell, BILSTEIN…). false = sin ellos
     emblema: true, modelo: '205 TURBO 16', // marca e insignia (false y '' = sin marca)
