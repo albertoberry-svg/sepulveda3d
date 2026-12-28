@@ -48,6 +48,7 @@ body.mando #teclas{display:none}#mandoley{position:fixed;left:2.2vw;bottom:4.6vh
 #pace .card>*{transform:skewX(8deg)}#pace b{display:block;font-size:22px;letter-spacing:.5px}#pace small{display:block;font-size:12px;color:#b9b9b9;margin-top:2px}
 #pace .sm{border-top-color:#9a9a9a;padding:5px 12px 6px 6px}#pace .sm b{font-size:14px;color:#ddd}#pace .sm small{font-size:11px}
 #pace .bar{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.12)}#pace .bar i{display:block;height:100%;background:#ff8a1f}
+@media(max-height:500px){body.pixel.touch #dash{width:210px;height:84px;left:57%;bottom:12px;opacity:.72}body.pixel.touch #clock{opacity:.75}body.pixel.touch #mini{opacity:.8}}
 body.real #dash,body.real #clock,body.real #vig{display:none!important}body.real #gauge,body.real #rclock,body.real #pace{display:flex}body.real #gauge{display:block}
 body.real #mini{top:auto;bottom:14px;right:auto;left:14px;width:140px;height:140px;border-radius:10px;border-width:2px}
 body.real #semaforo{top:14%}
@@ -233,7 +234,7 @@ window.addEventListener('error',function(e){if(b.isConnected&&/juego/.test(e.fil
 // jugadores online: en la pantalla de carga y en el menú
 import('./presencia.js?v=2').then(function(m){return m.cuentaJugadores(function(n){var x=n+(n===1?' jugador online':' jugadores online'),j=document.getElementById('jugando'),q=document.querySelector('#load .jg span');j.hidden=false;j.lastElementChild.textContent=x;if(q)q.textContent=x})}).catch(function(e){var q=document.querySelector('#load .jg');if(q)q.remove();console.warn('contador de jugadores no disponible',e)});
 </script>
-<script type="module" src="juego.js?v=375"></script>
+<script type="module" src="juego.js?v=385"></script>
 <script>
 // versión (la de juego.js) y momento de la última subida a GitHub: lo da el propio servidor al servir la página
 (function(){var v=(document.querySelector('script[src^="juego.js"]').src.match(/v=(\d+)/)||[])[1],d=new Date(document.lastModified),t='Versión '+v;

@@ -1,7 +1,7 @@
 // Carteles que solo se leen en el sentido en el que se corre (Alberto, 26-12-2026): por delante el anuncio y por detrás un cerramiento de lamas grises sobre su bastidor.
 // Al cambiar de sentido el panel gira media vuelta sobre sus postes, así que siempre da la cara a quien llega.
 import * as THREE from 'three';
-import { une } from './mallas.js?v=2';
+import { une } from './mallas.js?v=3';
 
 const caja = (a, b, c, x, y, z, giro = 0) => { const g = new THREE.BoxGeometry(a, b, c); if (giro) g.rotateX(giro); return g.translate(x, y, z); };
 let mLama = null, mMarco = null; const HECHAS = new Map();

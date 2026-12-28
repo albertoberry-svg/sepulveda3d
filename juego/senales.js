@@ -1,6 +1,6 @@
 // Señalización a tamaño real según la norma española: paneles direccionales de 80 × 40 cm, triángulo P-13 de 90 cm, hitos de arista y bionda metálica.
 import * as THREE from 'three';
-import { une, instancias } from './mallas.js?v=2';
+import { une, instancias } from './mallas.js?v=3';
 const lienzo = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); f(g, w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.userData.tope = 0.3e6; return t; };
 const R = (() => { let s = 7; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; })();
 const uso = (g, w, h) => { for (let i = 0; i < 40; i++) { const x = R() * w, l = h * (0.2 + R() * 0.6), y = R() * h; const q = g.createLinearGradient(0, y, 0, y + l); q.addColorStop(0, `rgba(60,55,45,${0.05 + R() * 0.10})`); q.addColorStop(1, 'rgba(60,55,45,0)'); g.fillStyle = q; g.fillRect(x, y, 1 + R() * 5, l); } for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(80,72,58,${R() * 0.22})`; g.beginPath(); g.arc(R() * w, h - R() * R() * h * 0.5, 0.6 + R() * 2.4, 0, 7); g.fill(); } };

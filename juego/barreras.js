@@ -1,7 +1,7 @@
 // Barreras de plástico rojas y blancas llenas de agua (Alberto, 26-12-2026): sujetan el coche, pero el golpe las arrastra un poco y se quedan movidas hasta la carrera siguiente.
 // Cada pieza pesa lo suyo, roza contra el suelo y va enganchada a las de al lado por el pasador: al empujar una, tira de sus vecinas y la fila se comba.
 import * as THREE from 'three';
-import { une } from './mallas.js?v=2';
+import { une } from './mallas.js?v=3';
 export const LARGO = 1.62; const ANCHO = 0.24, HOLGURA = 0.03;
 const AJ = { minimo: 1.2, // m/s contra la barrera por debajo de los que no se mueve
   empuja: 0.62,           // parte de la velocidad del golpe que se lleva la pieza

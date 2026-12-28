@@ -1,7 +1,7 @@
 // Lo que hay sobre la acera izquierda, de los Fueros a la plaza del Trigo, mirando las capturas de Alberto (23-12-2026): plazas pintadas y coches del
 // aparcamiento, la escalinata de piedra que sube a la carnicería junto a la panadería, y las jardineras de la plaza del Trigo.
 import * as THREE from 'three';
-import { trasera } from './lamas.js?v=3';
+import { trasera } from './lamas.js?v=4';
 
 export const FLORA = []; // plantas de la escalera de la Senda: [x, y, z, alto, tipo, giro] (bosque.js)
 export function crearCalles({ scene, CIR, ground, addSeg, cine }) {

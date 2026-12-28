@@ -13,7 +13,7 @@ function ventanas(K) { // entre ventanas del mismo navegador
   const avisa = (r) => { for (const o of O) if (!o.r || o.r === r || r.startsWith(o.r + '/') || o.r.startsWith(r + '/')) o.f(lee(T, o.r)); };
   const aplica = (r, v) => { mete(T, r, v); avisa(r); }; ch.onmessage = ({ data: [r, v] }) => aplica(r, v);
   const guarda = (r, v) => navigator.locks.request(K, () => { const G = carga(); mete(G, r, v); if (Object.keys(G).length) localStorage.setItem(K, JSON.stringify(G)); else localStorage.removeItem(K); });
-  const R = { local: true, hora: () => Date.now(), pon(r, v) { aplica(r, v); ch.postMessage([r, v]); return guarda(r, v); }, vivo(r, v) { mete(T, r, v); ch.postMessage([r, v]); },
+  const R = { local: true, async ajusta() { return 0; }, hora: () => Date.now(), pon(r, v) { aplica(r, v); ch.postMessage([r, v]); return guarda(r, v); }, vivo(r, v) { mete(T, r, v); ch.postMessage([r, v]); },
     reclama: (r, v) => navigator.locks.request(K, () => { const G = carga(); if (lee(G, r) !== null) return false; mete(G, r, v); localStorage.setItem(K, JSON.stringify(G)); aplica(r, v); ch.postMessage([r, v]); return true; }),
     borra() { T = {}; localStorage.removeItem(K); }, async trae(r) { return lee(T, r); }, oye(r, f) { const o = { r, f }; O.add(o); queueMicrotask(() => O.has(o) && f(lee(T, r))); return () => O.delete(o); },
     alIrse(r) { mias.add(r); }, cancela(r) { mias.delete(r); }, conexion(f) { queueMicrotask(() => f(true)); return () => {}; },
@@ -21,9 +21,12 @@ function ventanas(K) { // entre ventanas del mismo navegador
   const adios = () => { const G = carga(); for (const r of mias) { mete(G, r, null); ch.postMessage([r, null]); } if (Object.keys(G).some((k) => k !== 'c')) localStorage.setItem(K, JSON.stringify(G)); else localStorage.removeItem(K); }; addEventListener('pagehide', adios); return R;
 }
 async function internet(B) {
-  const { m, d } = await conTiempo(db(), 12000), ref = (r) => m.ref(d, r ? B + r : B.slice(0, -1)), Q = [], mias = new Set(); let dif = 0; Q.push(m.onValue(m.ref(d, '.info/serverTimeOffset'), (s) => { dif = s.val() || 0; }));
+  const { m, d } = await conTiempo(db(), 12000), ref = (r) => m.ref(d, r ? B + r : B.slice(0, -1)), Q = [], mias = new Set(); let dif = 0, fino = 0; Q.push(m.onValue(m.ref(d, '.info/serverTimeOffset'), (s) => { if (!fino) dif = s.val() || 0; }));
   const mal = (e) => { console.warn('sala', e?.message || e); };
-  return { local: false, hora: () => Date.now() + dif, pon: (r, v) => m.set(ref(r), v), vivo(r, v) { m.set(ref(r), v).catch(mal); }, async reclama(r, v) { const t = await m.runTransaction(ref(r), (a) => (a === null ? v : undefined)); return t.committed; }, borra: () => m.remove(m.ref(d, B.slice(0, -1))).catch(mal),
+  // Hora común (Alberto, 28-12-2026). La que da Firebase al conectar sale atrasada si el equipo está ocupado cargando el juego (hasta 2 s medidos), y entonces los demás no veían su coche.
+  // Aquí se mide con varias idas y vueltas y vale la más rápida. r: un sitio de la sala que admite { g, t }. Devuelve el margen de error en ms.
+  async function ajusta(r, n = 7) { let M = null; for (let i = 0; i < n; i++) { try { const a = Date.now(); await conTiempo(m.set(ref(r), { g: 0, t: m.serverTimestamp() }), 4000); const b = Date.now(), v = (await conTiempo(m.get(ref(r)), 4000)).val()?.t; if (typeof v === 'number' && (!M || b - a < M.rt)) M = { rt: b - a, dif: v - (a + b) / 2 }; } catch (e) { mal(e); break; } await new Promise((ok) => setTimeout(ok, 90)); } m.set(ref(r), null).catch(mal); if (M && (!fino || M.rt < fino * 1.5 || Math.abs(M.dif - dif) > 400)) { dif = M.dif; fino = M.rt; } return M ? M.rt / 2 : null; }
+  return { local: false, ajusta, get fino() { return fino; }, hora: () => Date.now() + dif, pon: (r, v) => m.set(ref(r), v), vivo(r, v) { m.set(ref(r), v).catch(mal); }, async reclama(r, v) { const t = await m.runTransaction(ref(r), (a) => (a === null ? v : undefined)); return t.committed; }, borra: () => m.remove(m.ref(d, B.slice(0, -1))).catch(mal),
     async trae(r) { return (await conTiempo(m.get(ref(r)), 9000)).val(); }, oye(r, f, no) { const q = m.onValue(ref(r), (s) => f(s.val()), (e) => { mal(e); no?.(e); }); Q.push(q); return q; },
     alIrse(r) { mias.add(r); m.onDisconnect(ref(r)).remove().catch(mal); }, cancela(r) { mias.delete(r); m.onDisconnect(ref(r)).cancel().catch(mal); }, conexion(f) { const q = m.onValue(m.ref(d, '.info/connected'), (s) => f(!!s.val())); Q.push(q); return q; }, cierra() { Q.forEach((q) => q()); Q.length = 0; for (const r of [...mias]) this.cancela(r); /* si no, al cerrar el navegador borraría a quien ocupe luego su sitio */ } };
 }

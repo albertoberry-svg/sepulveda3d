@@ -1,7 +1,7 @@
 // Los dos cruces donde yendo en sentido contrario se dudaba de por dónde seguía la carrera (Alberto, 26-12-2026): barreras de plástico rojas y blancas que cierran la calle que no es,
 // paneles direccionales de cara al que llega al revés y balizas ámbar. Sirven igual en el sentido de siempre: cierran el mismo ramal. Las barreras las pone barreras.js, que se mueven al chocar.
 import * as THREE from 'three';
-import { trasera } from './lamas.js?v=3';
+import { trasera } from './lamas.js?v=4';
 
 // linea: por dónde van las barreras (metros del mundo); paneles: [x, z, de dónde llega el coche x, z]; gira: hacia dónde manda la flecha (-1 izquierda)
 const CRUCES = [
