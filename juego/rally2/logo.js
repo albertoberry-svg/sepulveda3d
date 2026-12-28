@@ -3,7 +3,10 @@
 import * as THREE from 'three';
 import { LIGERO } from '../ligero.js?v=2';
 const lee = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
-export async function cargaLogo(base = new URL('patrocinador/', import.meta.url).href, nombre = 'sponsor_logo') {
+// en el ordenador cada logotipo se prepara una sola vez y lo comparten los coches; en el móvil no, porque allí se borra al cambiar de coche
+const HECHOS = {};
+export function cargaLogo(base = new URL('patrocinador/', import.meta.url).href, nombre = 'sponsor_logo') { if (LIGERO) return prepara(base, nombre); const k = base + nombre; return (HECHOS[k] ||= prepara(base, nombre).then((q) => { if (!q) delete HECHOS[k]; return q; })); }
+async function prepara(base, nombre) {
   let im = null; for (const n of [nombre + '.svg', nombre + '.png']) { try { const r = await fetch(base + n, { cache: 'no-cache' }); if (!r.ok) continue; const b = await r.blob(), u = URL.createObjectURL(n.endsWith('svg') ? new Blob([await b.text()], { type: 'image/svg+xml' }) : b); im = await lee(u); URL.revokeObjectURL(u); break; } catch (e) { console.warn('logotipo', n, e); } }
   if (!im) return null;
   const a0 = (im.naturalWidth || 600) / (im.naturalHeight || 150), TM = LIGERO ? 1024 : 2048, W = a0 >= 1 ? TM : Math.round(TM * a0), H = Math.round(W / a0), t = document.createElement('canvas'); t.width = W; t.height = H; const g = t.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, W, H); const D = g.getImageData(0, 0, W, H), d = D.data;
