@@ -2,7 +2,7 @@
 // El modelo sale de taller_blender/kart_kz2 (kart_kz2.py y piloto_kart.py). Las calcomanías están en un solo dibujo con sitio libre para más logotipos.
 import * as THREE from 'three';
 import { GLTFLoader } from '../../vendor/jsm/GLTFLoader.js';
-import { leeGlb } from '../glb.js?v=4';
+import { leeGlb } from '../glb.js?v=5';
 import { marca } from '../piezas.js?v=4';
 import { COCHE_INV } from '../cine.js?v=17';
 import { crearCaida } from '../raptor/caida.js?v=3';
