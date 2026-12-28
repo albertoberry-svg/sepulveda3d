@@ -13,6 +13,7 @@ import { CONFIG as SIERRA } from './sierra/config.js?v=28';
 import { CONFIG as YARIS } from './yaris/config.js?v=29';
 import { CONFIG as RAID } from './raid/config.js?v=28';
 import { CONFIG as MINI } from './mini/config.js?v=28';
+import { KART_VISIBLE } from './kart/modo.js?v=3';
 import { ponPegatinas, reflejaCristal, texAleron } from './rally2/pegatinas.js?v=18';
 // medidas de cada modelo: ejes, vía, radio de rueda, plano de la luna (punto y dirección), cristales de los espejos y salida del escape
 const MODELOS = {
@@ -28,7 +29,10 @@ MODELOS.raid = { glb: 'raid', v: 4, XF: 1.280, XR: -1.580, VIA: 0.775, RAD: 0.36
   sitios: { base: new URL('raid/patrocinador/', import.meta.url).href, marca: 'Peugeot', ovalos: [[1, 0.690, 0, 0.100]], placa: [1.045, -0.50], dorsal: [1.300, -0.44], bajas: 1.015, nombres: [-0.13, 1.045], verif: [-0.585, 1.045], luneta: 1.10, modelo: [0.826, 0.27, 0.200, 0.024], escudos: [[-0.570, 1.280, 0, 0.125, true]] } };
 // el quad no comparte nada con un coche: lleva su propio montaje (raptor/quad3d.js)
 MODELOS.raptor = { glb: 'raptor', jinete: 'raptor_piloto', v: 7, XF: 0.640, XR: -0.640, VD: 0.541, VT: 0.483, RAD: 0.279, L: 1.85, W: 1.18, luna: [0, 0, 1, 0], barrido: [0, 0, 0, 0], ejes: [0.64, -0.64], ojos: [-0.17, 1.585, 0], caida: 1.80, fov: 76, capo: [0.76, 1.06], corte: 8500, huella: [0.64, -0.64, 0.52, 0.64, 0.483], selector: 4.1, atras3: 3.6, altoFuera: 2.05,
-  monta: async (E) => (await import('./raptor/quad3d.js?v=21')).monta(E, { prepara, comun: { inv, lodo, fango, moja } }) };
+  monta: async (E) => (await import('./raptor/quad3d.js?v=22')).monta(E, { prepara, comun: { inv, lodo, fango, moja } }) };
+// el kart tampoco comparte nada: va en kart/ y solo existe donde lo permite kart/modo.js
+if (KART_VISIBLE) MODELOS.kart = { glb: 'kart', jinete: 'kart_piloto', v: 3, XF: 0.5225, XR: -0.5225, VD: 0.565, VT: 0.595, RAD: 0.1395, RADD: 0.127, L: 1.80, W: 1.40, luna: [0, 0, 1, 0], barrido: [0, 0, 0, 0], ejes: [0.52, -0.52], ojos: [-0.29, 0.862, 0], caida: 1.80, fov: 78, capo: [0.60, 0.62], corte: 15500, huella: [0.52, -0.52, 0.56, 0.52, 0.595], selector: 3.4, atras3: 3.1, altoFuera: 1.45,
+  monta: async (E) => (await import('./kart/kart3d.js?v=9')).monta(E, { prepara, comun: { inv, lodo, fango, moja } }) };
 const inv = { value: new THREE.Matrix4() }, tiembla = { value: new THREE.Vector4() }, tono = { value: new THREE.Color(0x14307c) }, limpia = { value: 0 }, moja = { value: 0 }, seca = { value: 0 }, atras = { value: 0 }, lodo = { value: 0 }, fango = { value: 0 }, piso = { value: -9 }, panza = { value: 0 }; // lodo: suciedad acumulada en la chapa; fango: barro recién caído en la luna
 const PER = 0.92, A0 = -86, A1 = 17; // barrido del limpiaparabrisas, en grados
 const plano = { value: new THREE.Vector4() }, barr = { value: new THREE.Vector4() }; // barr: eje y largo de cada escobilla

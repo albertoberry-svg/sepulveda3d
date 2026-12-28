@@ -30,7 +30,7 @@ export function crearMegafonia({ snd, centro }) {
     if (modo === 'anuncio') return habla(ctx, L + 'anu', ['peri']);
     if (parado > 14) return habla(ctx, L + 'para', ['parado1', 'parado2']);
     if (v < 6) return;
-    if (k >= 252 && k < 270) return habla(ctx, L + 'llega', [lap === 1 ? 'llega_' + id : lap === 2 ? 'vuelta2' : 'vuelta3']);
+    if (k >= 252 && k < 270 && !(id === 'kart' && lap === 1)) return habla(ctx, L + 'llega', [lap === 1 ? 'llega_' + id : lap === 2 ? 'vuelta2' : 'vuelta3']);
     if (k >= 282 && k < 300) return habla(ctx, L + 'vel', [km < 97 ? 'aplauso' : 'v' + Math.min(160, Math.round(km / 10) * 10)]);
     if (k >= 319 && k < 336) return habla(ctx, L + 'frena', ['horquilla1', 'horquilla2', 'horquilla3']);
     if (k >= 341 && k < 366) return habla(ctx, L + 'sale', d === null || d === undefined ? ['sale1', 'sale2'] : d < -0.6 ? ['delante1', 'delante2'] : d < 0.6 ? ['cerca'] : d < 8 ? ['detras1', 'detras2'] : ['lejos']);
@@ -40,7 +40,7 @@ export function crearMegafonia({ snd, centro }) {
     paso({ cam, dentro, corre, carrera, k, v, lap, id, difer, modo, parado, dt }) {
       const ctx = snd.ctx, d = cam.position.distanceTo(centro); M.dist = d; if (!ctx || !snd.salida) return; const t = ctx.currentTime;
       if (!carrera && (hechas.size || voz)) { hechas = new Set(); callaVoz(); } // carrera nueva, frases nuevas
-      if (carrera && d < 700) { if (!pide) pide = abre(ctx, 'mat/tele_musica.m4a?v=1').then((b) => { buf = b; }).catch((e) => console.warn('megafonía', e)); if (d > ALCANCE) trae(ctx, lap === 1 ? 'llega_' + id : lap === 2 ? 'vuelta2' : 'vuelta3'); } // se descarga un poco antes de llegar
+      if (carrera && d < 700) { if (!pide) pide = abre(ctx, 'mat/tele_musica.m4a?v=1').then((b) => { buf = b; }).catch((e) => console.warn('megafonía', e)); if (d > ALCANCE && !(id === 'kart' && lap === 1)) trae(ctx, lap === 1 ? 'llega_' + id : lap === 2 ? 'vuelta2' : 'vuelta3'); } // se descarga un poco antes de llegar
       if (d > ALCANCE + 40 || !carrera) { if (N) { N.mus.vol.gain.setTargetAtTime(0, t, 0.15); N.voz.vol.gain.setTargetAtTime(0, t, 0.15); } fuerza = 0; M.vol = 0; if (src && (calla += dt) > 1.5) para(); dAnt = null; return; }
       calla = 0; if (!N) monta(ctx); if (buf && !src && M.musica) suena(ctx);
       const q = lim(1 - (d - 18) / (ALCANCE - 18), 0, 1); fuerza = q ** 1.35; const e = cam.matrixWorld.elements, lado = ((centro.x - cam.position.x) * e[0] + (centro.y - cam.position.y) * e[1] + (centro.z - cam.position.z) * e[2]) / d;

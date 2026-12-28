@@ -8,7 +8,7 @@ const AJ = { minimo: 1.2, // m/s contra la barrera por debajo de los que no se m
   queda: 0.30,            // parte que conserva el coche
   roce: 7, freno: 7,      // m/s² con que se para, y lo que sube por cada metro que ya se ha corrido
   blanda: 0.55 };         // lo que duele el golpe comparado con un muro
-const PESO = { raptor: 0.45, mini: 0.75 }; // el quad y el Mini empujan menos
+const PESO = { raptor: 0.45, kart: 0.35, mini: 0.75 }; // el quad y el Mini empujan menos
 function pieza() {
   const L = LARGO, s = new THREE.Shape(); [[-0.24, 0], [0.24, 0], [0.24, 0.16], [0.10, 0.40], [0.075, 0.78], [-0.075, 0.78], [-0.10, 0.40], [-0.24, 0.16]].forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y))); s.closePath();
   const cuerpo = new THREE.ExtrudeGeometry(s, { depth: L - 0.10, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.02, bevelSegments: 2 }).translate(0, 0, -(L - 0.10) / 2).rotateY(Math.PI / 2), cil = (r, h, x, y, z, eje) => { const g = new THREE.CylinderGeometry(r, r, h, 12); if (eje) g.rotateX(Math.PI / 2); return g.translate(x, y, z); };

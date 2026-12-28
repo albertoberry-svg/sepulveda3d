@@ -1,7 +1,7 @@
 // Accidentes (Alberto, 25-12-2026): el coche se sale sin control y vuelca. Aquí se decide cuándo pasa, se dirige el vídeo (cámaras de acción, cámara lenta),
 // se levanta la tierra y saltan los trozos. La física está en vuelco-fisica.js. El coche no se estropea. Un golpe de frente no cuenta como accidente.
 import * as THREE from 'three';
-import { crearFisica } from './vuelco-fisica.js?v=2';
+import { crearFisica } from './vuelco-fisica.js?v=5';
 import { COCHE_INV } from './cine.js?v=17';
 export const PENA = 5; // segundos que se suman al terminar; además, el reloj no se para durante el vídeo
 const V3 = THREE.Vector3, Q4 = THREE.Quaternion, cl = (x, a, b) => (x < a ? a : x > b ? b : x), R = Math.random, NPO = 260, NTR = 300;
@@ -92,7 +92,7 @@ export function crearVuelco(D) {
     const n = new V3(0, 1, 0).applyQuaternion(car.quaternion), vy = st.vfly ? st.vy : cl(-(n.x * st.vx + n.z * st.vz) / Math.max(0.4, n.y), -9, 6), w = n.clone().multiplyScalar(-(FIS ? FIS.r : 0) * 0.9); if (x.w) w.add(x.w);
     const W = COCHE3D.wheels, an = COCHE3D.E.VD ? 0.12 : COCHE3D.E.RAD < 0.3 ? 0.075 : 0.105, ruedas = W.map((q) => [q.piv.position.x, q.R, q.piv.position.z, q.R, an]);
     const S = F.lanza({ id: D.id(), ruedas }, { p: [car.position.x, car.position.y + (x.y || 0), car.position.z], q: [car.quaternion.x, car.quaternion.y, car.quaternion.z, car.quaternion.w], v: [st.vx, vy + (x.vy || 0), st.vz], w: [w.x, w.y, w.z] }); S.avanza(1e4); est.pruebas++; { let y0 = null; S.caida = 0; for (let i = 0; i < S.n; i++) { const y = S.P[i * 3 + 1]; if (S.C[i]) y0 = null; else { if (y0 === null || y > y0) y0 = y; S.caida = Math.max(S.caida, y0 - y); } } } return S; } // caída: metros seguidos por el aire
-  function empieza(S, st) { const quad = D.id() === 'raptor'; COCHE3D.accidente?.(true); D.empieza?.(); COCHE3D.expulsa?.(S, ground, muros); A = { S, quad, plan: planea(S, quad, COCHE3D.rastro?.(S)), i: 0, t: 0, tf: 0, f: 0, hecho: -1, corte: true, rpm: st.rpm || 0.5, nivel: 1, cr: false, roto: false, fov: 50, sale: 0, k: st.idx, inicio: performance.now() }; const s0 = A.plan[0]; A.t = s0.a; espera = 1.6; temblor = 0; est.ultimo = { T: +(S.n / 60).toFixed(2), medias: S.vuelta, bajada: +S.bajada.toFixed(1), plan: A.plan.map((s) => s.k + (s.repe ? '*' : '')).join(' ') };
+  function empieza(S, st) { const quad = D.id() === 'raptor' || D.id() === 'kart'; COCHE3D.accidente?.(true); D.empieza?.(); COCHE3D.expulsa?.(S, ground, muros); A = { S, quad, plan: planea(S, quad, COCHE3D.rastro?.(S)), i: 0, t: 0, tf: 0, f: 0, hecho: -1, corte: true, rpm: st.rpm || 0.5, nivel: 1, cr: false, roto: false, fov: 50, sale: 0, k: st.idx, inicio: performance.now() }; const s0 = A.plan[0]; A.t = s0.a; espera = 1.6; temblor = 0; est.ultimo = { T: +(S.n / 60).toFixed(2), medias: S.vuelta, bajada: +S.bajada.toFixed(1), plan: A.plan.map((s) => s.k + (s.repe ? '*' : '')).join(' ') };
     document.body.classList.add('accidente'); el.hidden = false; requestAnimationFrame(() => el.classList.add('on')); eT.textContent = 'ACCIDENTE'; eP.textContent = `+${PENA} s`; eN.style.opacity = 0; MANDO?.vibra(1, 500); A.dist = 0; }
   function acaba() { const v = A; A = null; document.body.classList.remove('accidente'); el.classList.remove('on'); COCHE3D.accidente?.(false); eN.style.transition = ''; D.fin(v); let o = 1; const baja = () => { o -= 0.09; eN.style.opacity = Math.max(0, o); if (A) return; if (o > 0) requestAnimationFrame(baja); else if (!A) el.hidden = true; }; requestAnimationFrame(baja); }
 
@@ -118,6 +118,8 @@ export function crearVuelco(D) {
       const S = calcula(st, car, FIS, st.salto && !st.salto.usado ? { w: st.salto.w } : {}); if (S.tumba > 0.12 && S.caida < 3.5) return false; /* bajar un talud de pie no es un accidente */ empieza(S, st); return true; },
     // caída por un desnivel: es accidente aunque no llegue a dar la vuelta
     fuerza(st, car, FIS, x) { if (A) return true; const S = calcula(st, car, FIS, x); if (S.n < 20 || (S.tumba > 0.12 && S.caida < 2)) return false; empieza(S, st); return true; },
+    // kart de frente contra una pared: el morro se clava, la zaga se levanta y sale volteado. Se prueban varias maneras de salir y se queda con la primera que vuelca del todo
+    choca(st, car, FIS, nx, nz) { if (A) return true; if (espera > 0) return false; let S = null; for (const [cab, gui, vy] of [[7, 1.5, 2.2], [9, -2.5, 3], [5, 3.5, 3], [11, 0, 3.6]]) { const o = calcula(st, car, FIS, { w: new V3(-nz * cab, gui, nx * cab), vy }); if (!S || o.tumba < S.tumba) S = o; if (S.tumba < -0.35) break; } if (S.n < 20) return false; empieza(S, st); return true; },
     cancela() { if (A) { A = null; COCHE3D.accidente?.(false); } document.body.classList.remove('accidente'); el.classList.remove('on'); el.hidden = true; eN.style.opacity = 0; TI.limpia(); espera = 0; },
     // coloca el coche; devuelve lo que necesita el modelo para moverse (ruedas, piloto, motor)
     coche(dt, st, car) { { const q = A.plan.find((x) => x.pide); if (q) resuelve(q); } const S = A.S, s = A.plan[A.i], T = S.n / 60; let vel = s.v; if (s.lento) { const u = Math.abs(A.t - s.lento) / 0.30; if (u < 1) vel *= 1 - 0.58 * (1 - u * u); } A.vel = vel; const t0 = A.t; A.t = Math.min(s.b, A.t + dt * vel); A.f = Math.floor(A.t * 60);

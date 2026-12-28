@@ -2,7 +2,7 @@
 // Aquí están la sala, los turnos de la partida y la clasificación. El juego entero (coche, daños, accidentes) sigue en juego.js, que llama a estas funciones.
 import * as THREE from 'three';
 import { abreRed, abreLista, codigoNuevo, codigoBueno } from './red.js?v=4';
-import { crearRivales, COLORES, PIEZAS, SUELTA } from './rivales.js?v=6';
+import { crearRivales, COLORES, PIEZAS, SUELTA } from './rivales.js?v=7';
 import { choca } from './toques.js?v=4';
 import { crearVoz } from './voz.js?v=4';
 const PUNTOS = [10, 7, 5, 3], CIERRE = 90, VER = 2, esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`), $ = (id) => document.getElementById(id);
@@ -126,7 +126,7 @@ export function crearOnline(H) {
   const mando = () => { const d = H.DANO.d, act = H.DANO.activo; let pz = 0; if (act) for (let i = 1; i < PIEZAS.length; i++) if (d[PIEZAS[i]] >= SUELTA[i]) pz |= 1 << i; return { dan: act ? [d.morro || 0, d.zaga || 0, d.puertaI || 0, d.puertaD || 0] : [0, 0, 0, 0], pz, motor: act ? d.motor || 0 : 0 }; };
   const castigo = () => (st.phase === 'race' || st.phase === 'done' ? Math.max(0, st.time - ((st.tFinReal || performance.now()) - tYa) / 1000) : 0);
   function envia(ahora) { const V = H.VUELCO(), A = V?.activo ? V.A : null, corre = st.phase === 'race', p = H.car.position, v = Math.hypot(st.vx, st.vz), par = !A && corre && !st.box && v < 0.7; quieto = par ? quieto + (ahora - tEnv) : 0; const fan = st.phase === 'done' || quieto > 2000 || ahora - (st.tResc || -1e9) < 2500; O.fan = fan; if (A?.plan?.[A.i]?.repe && ultimo) { difunde(ultimo.replace(/^[^,]+/, Math.round(red.hora() - f.b).toString(36)), ahora); return; }
-    const m = mando(); ultimo = RV.manda(red.hora() - f.b, { x: p.x, y: p.y, z: p.z, q: H.car.quaternion, vx: st.box || st.phase === 'count' ? 0 : st.vx, vz: st.box || st.phase === 'count' ? 0 : st.vz, giro: H.FIS.d || 0, fl: (st.fx?.brk || H.keys[' '] ? 1 : 0) | (A ? 2 : 0) | (fan ? 4 : 0) | (st.fx?.thr ? 8 : 0) | (st.fly ? 16 : 0) | (H.DANO.abandono ? 32 : 0), prog: st.prog, sanc: castigo(), ...m, box: st.box ? Math.max(0.01, Math.min(1, st.box.t / H.T_BOX)) : 0, sucio: H.COCHE3D.lodo || 0, rpm: Math.max(0, Math.min(1, st.rpm || 0.1)) }); difunde(ultimo, ahora); }
+    const m = mando(); ultimo = RV.manda(red.hora() - f.b, { x: p.x, y: p.y, z: p.z, q: H.car.quaternion, vx: st.box || st.phase === 'count' ? 0 : st.vx, vz: st.box || st.phase === 'count' ? 0 : st.vz, giro: H.FIS.d || 0, fl: (st.fx?.brk || H.keys[' '] ? 1 : 0) | (A ? 2 : 0) | (fan ? 4 : 0) | (st.fx?.thr ? 8 : 0) | (st.fly ? 16 : 0) | (H.DANO.abandono ? 32 : 0), prog: st.prog, sanc: castigo(), ...m, box: st.box ? Math.max(0.01, Math.min(1, st.box.t / H.T_BOX)) : 0, sucio: H.COCHE3D.lodo || 0, rpm: Math.max(0, Math.min(1, st.rpm || 0.1)), ...(H.kart?.() || {}) }); difunde(ultimo, ahora); }
   // directa a quien se pueda, unas 25 veces por segundo; por Firebase, 10 si alguien no la recibe directa y si no 2, de reserva
   let tFb = 0; function difunde(tx, ahora) { let todos = true; for (const s of RV.L.keys()) if (!(voz?.manda(s, tx) && ahora - vDir[s] < 900)) todos = false; if (ahora - tFb > (todos ? 480 : 96)) { tFb = ahora; red.vivo('e/p' + yo.s, tx); } }
   O.paso = (dt, ahora) => { if (!yo) return; if (!O.corre || !f) { for (const r of RV.L.values()) r.g.visible = r.nom.visible = false; return; } if (ahora - tEnv > 38) { envia(ahora); tEnv = ahora; } RV.paso(dt, red.hora() - f.b, O.liebre, ahora);
