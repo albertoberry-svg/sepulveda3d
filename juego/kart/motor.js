@@ -1,19 +1,20 @@
 // Dos tiempos de 125 cc con caja secuencial de seis: vacío abajo, estalla arriba. Embrague de mano, corte de encendido al subir, paso de vueltas al reducir de más, y agua que se calienta en el limitador.
-import { desarrollo } from './config.js?v=4';
+import { desarrollo } from './config.js?v=5';
 const RPM = 60 / (2 * Math.PI), lim = (x, a, b) => Math.max(a, Math.min(b, x));
 export function crearMotor(C) {
   const m = C.motor, T = C.transmision, t = m.temperatura, E = C.embrague;
-  const cero = () => ({ marcha: 1, rpm: m.ralenti, turbo: 0, bar: 0, gas: 0, cambio: 0, par: 0, sube: false, baja: false, peta: false, corte: 0, espera: 0, temp: t.normal, ventilador: false, maneta: 0, patina: 0, salud: 1, gripado: false, limitador: 0, pasada: 0, ultimoPaso: 0, sujeto: 0, blip: 0 });
-  const M = cero(); let antes = 0; M.manual = false; M.conDanos = false; M.radiador = 1;
+  const cero = () => ({ marcha: 1, rpm: m.ralenti, turbo: 0, bar: 0, gas: 0, cambio: 0, par: 0, sube: false, baja: false, peta: false, corte: 0, espera: 0, temp: t.normal, ventilador: false, maneta: 0, patina: 0, salud: 1, gripado: false, tCarrera: 0, limitador: 0, pasada: 0, ultimoPaso: 0, sujeto: 0, blip: 0 });
+  const M = cero(); let antes = 0; M.parrilla = false; M.manual = false; M.conDanos = false; M.radiador = 1;
   M.parMaximo = (r) => { const c = m.curva; if (r <= c[0][0]) return c[0][1]; for (let i = 1; i < c.length; i++) if (r <= c[i][0]) { const [a, x] = c[i - 1], [b, y] = c[i]; return x + (y - x) * (r - a) / (b - a); } return 0; };
   M.reinicia = () => { Object.assign(M, cero()); antes = 0; }; M.total = () => desarrollo(C, M.marcha);
   // piloto: +1 sube, -1 baja (N entre medias de la primera y parado). En manual la caja obedece aunque sea una barbaridad
   M.pide = (d, solo) => { if (!solo) M.manual = true; const n = M.marcha + d; if (M.cambio > 0 || M.gripado || n < 0 || n > T.relaciones.length || (n === 0 && M.eje > 25)) return false; if (solo && d < 0 && M.eje * desarrollo(C, n) * RPM > m.corte) return false;
     M.marcha = n; M.cambio = d > 0 ? T.tiempoCambio : T.tiempoBaja; M.espera = d > 0 ? 0.32 : 0.15; if (d > 0) M.sube = true; else { M.baja = true; M.blip = T.tiempoBaja; } return true; };
   M.eje = 0;
-  const pasaDeVueltas = (r) => { const p = m.pasado, e = lim((r - p.aviso) / (p.rompe - p.aviso), 0, 1.2); if (e <= 0 || M.pasada > 0) return; M.pasada = 0.5 + e; M.ultimoPaso = Math.round(r / 100) * 100; if (M.conDanos) { M.salud = Math.max(0, M.salud - 0.10 - 0.75 * e * e); if (M.salud <= 0.02) gripa(); } };
+  const pasaDeVueltas = (r) => { const p = m.pasado, e = lim((r - p.aviso) / (p.rompe - p.aviso), 0, 1.2); if (e <= 0 || M.pasada > 0) return; M.pasada = 0.5 + e; M.ultimoPaso = Math.round(r / 100) * 100; if (M.conDanos && !M.parrilla) { M.salud = Math.max(0, M.salud - m.pasado.quita[0] - m.pasado.quita[1] * e * e); if (M.salud <= 0.02) gripa(); } };
   const gripa = () => { if (!M.conDanos) return; M.gripado = true; M.salud = 0; };
-  M.enfria = (h, v) => { const kW = Math.max(0, M.par) * M.rpm / 9549; M.temp += (kW * t.calienta + t.corta * Math.min(1, M.limitador) - (M.temp - t.ambiente) * t.enfria * (0.35 + Math.min(1.5, v / 17)) * M.radiador + (M.temp < t.normal - 6 ? 1.2 : 0)) * h; M.temp = lim(M.temp, 20, 110); if (M.conDanos && M.temp > t.gripa) { M.salud -= h * 0.05 * (1 + (M.temp - t.gripa) / 4); if (M.salud <= 0) gripa(); } };
+  // en la parrilla (colocándose y con el semáforo) el motor no sufre: calentándolo con el embrague apretado llegaba gripado al verde (Alberto, 29-12-2026)
+  M.enfria = (h, v) => { if (M.parrilla) { M.temp = Math.min(M.temp, t.normal + 4); M.salud = 1; M.gripado = false; M.tCarrera = 0; } else M.tCarrera += h; const kW = Math.max(0, M.par) * M.rpm / 9549; M.temp += (kW * t.calienta + t.corta * Math.min(1, M.limitador) - (M.temp - t.ambiente) * t.enfria * (0.35 + Math.min(1.5, v / 17)) * M.radiador + (M.temp < t.normal - 6 ? 1.2 : 0)) * h; M.temp = lim(M.temp, 20, 110); if (M.conDanos && !M.parrilla && M.tCarrera > t.margen && M.temp > t.gripa) { M.salud -= h * t.castiga * (1 + (M.temp - t.gripa) / 4); if (M.salud <= 0) gripa(); } };
   // un paso: gas 0-1, w giro del eje trasero (rad/s), maneta 1 = embrague apretado. Devuelve el par en el eje (Nm) y deja en M.sujeto cuánta inercia de motor va pegada al eje
   M.paso = (h, gas, w, frena, maneta, patina, v) => {
     M.eje = Math.abs(w); const G = M.total(), rr = w * G * RPM; M.cambio = Math.max(0, M.cambio - h); M.espera = Math.max(0, M.espera - h); M.pasada = Math.max(0, M.pasada - h); M.corte = Math.max(0, M.corte - h); M.blip = Math.max(0, M.blip - h);

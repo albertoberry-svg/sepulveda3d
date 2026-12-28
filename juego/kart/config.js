@@ -21,8 +21,8 @@ export const CONFIG = {
   motor: { // 125 cc de dos tiempos, refrigerado por agua, con válvula de láminas y escape de tubarro
     curva: [[1500, 3], [4000, 5.5], [6000, 8.5], [8000, 12], [9000, 15.2], [10000, 18.8], [11000, 21.8], [12000, 24.0], [13000, 24.9], [13600, 24.9], [14200, 24.5], [14800, 22.2], [15500, 17.0], [16500, 6]], // [rpm, Nm]: 49,5 CV a 14.200. Abajo no hay nada: hay que llevarlo alto de vueltas
     escala: 1.0, ralenti: 2600, corte: 15500, sube: 14350, baja: 9700, inercia: 0.0028, frenoMotor: 4.2,
-    temperatura: { normal: 52, aviso: 66, limite: 72, gripa: 84, calienta: 0.106, enfria: 0.034, corta: 3.1, pierde: 0.45, ambiente: 20 }, // °C de agua. En el limitador no entra gasolina que refresque: sube más de 1 °C por segundo
-    pasado: { aviso: 15900, rompe: 18200 }, // rpm: reducir de más lo pasa de vueltas (money shift)
+    temperatura: { normal: 52, aviso: 66, limite: 72, gripa: 90, margen: 20, castiga: 0.022, calienta: 0.106, enfria: 0.034, corta: 1.5, pierde: 0.45, ambiente: 20 }, // °C de agua. En el limitador no entra gasolina que refresque: se calienta poco a poco. margen: segundos desde el verde en los que el calor no hace daño; castiga: salud que pierde por segundo pasado de «gripa»
+    pasado: { aviso: 15900, rompe: 18200, quita: [0.05, 0.38] }, // rpm: reducir de más lo pasa de vueltas (money shift). quita: salud que cuesta, mínimo y lo que se suma en el peor caso; uno solo no lo gripa
   },
   transmision: { // directa al eje trasero por cadena; seis marchas secuenciales muy juntas
     relaciones: [2.54, 1.81, 1.50, 1.26, 1.10, 0.97], primaria: 3.947, pinon: 17, corona: 24, rendimiento: 0.95, marchaAtras: 2.5,

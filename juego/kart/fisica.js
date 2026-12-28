@@ -1,6 +1,6 @@
 // Física del KZ2: eje trasero rígido sin diferencial, chasis que se retuerce y levanta la rueda trasera interior, slicks, freno a las cuatro ruedas con reparto regulable, embrague de mano y seis marchas.
-import { CONFIG, velocidadA } from './config.js?v=4';
-import { crearMotor } from './motor.js?v=4';
+import { CONFIG, velocidadA } from './config.js?v=5';
+import { crearMotor } from './motor.js?v=5';
 import { crearRuedas } from './ruedas.js?v=1';
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)), RAD = Math.PI / 180;
 export function crearKart(f) { // f: el estado que lee el resto del juego (marcha, rpm, derrape…)

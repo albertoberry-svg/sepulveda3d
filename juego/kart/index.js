@@ -1,9 +1,9 @@
 // Todo lo del kart, en un solo sitio para el juego. Se carga solo si kart/modo.js lo permite.
-import { crearKart as crea } from './fisica.js?v=4';
+import { crearKart as crea } from './fisica.js?v=5';
 import { VIVO } from './estado.js?v=2';
 export { crearTelemetria } from './telemetria.js?v=4';
 export { crearArbitro } from './arbitro.js?v=2';
-export { crearIA, NIVELES } from './ia.js?v=7';
+export { crearIA, NIVELES } from './ia.js?v=8';
 export { crearVuelta } from './vuelta.js?v=1';
 export { crearHumos } from './humos.js?v=3';
 export { VIVO };

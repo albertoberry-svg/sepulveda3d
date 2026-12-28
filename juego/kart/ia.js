@@ -1,5 +1,5 @@
 // Karts de la máquina, para probar solo: siguen la calzada con una trazada suavizada y una velocidad calculada curva a curva con la misma goma que el tuyo. Usan las mismas maquetas que los rivales en línea.
-import { CONFIG } from './config.js?v=4';
+import { CONFIG } from './config.js?v=5';
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)), G = 9.81;
 export const NIVELES = [['', 'No'], ['facil', 'Tranquilos'], ['media', 'Rápidos'], ['dura', 'De campeonato']], RITMO = { facil: 0.56, media: 0.68, dura: 0.80 }, NOMBRES = ['LUCÍA', 'BRUNO', 'NEREA'];
 export function trazada(RC, NC, ancho = 1.5, hueco = null, salta = null) { // hueco[i] = [izquierda, derecha]: metros libres hasta la pared o la valla; salta: puntos de los espolones, por los que no se entra
