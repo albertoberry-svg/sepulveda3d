@@ -1,0 +1,28 @@
+// Las cuatro ruedas del kart. No hay suspensión: el reparto de peso sale de la aceleración y del bastidor, que se retuerce. Orden: del. izq., del. dcha., tras. izq., tras. dcha.
+const lim = (x, a, b) => Math.max(a, Math.min(b, x)), RAD = Math.PI / 180;
+export function crearRuedas(C) {
+  const g = C.chasis, n = C.neumaticos, a = g.batalla * (1 - g.repartoDelantero), b = g.batalla * g.repartoDelantero, cero = { w: 0, N: 430, sus: 0, k: 0, alfa: 0, desl: 0, s: 0, temp: n.temperatura.salida, Fx: 0, Fy: 0, freno: 0, goma: 1 };
+  const R = [0, 1, 2, 3].map((i) => ({ i, eje: i < 2 ? 0 : 1, x: i < 2 ? a : -b, z: (i & 1 ? 1 : -1) * (i < 2 ? g.viaD : g.viaT) / 2, radio: i < 2 ? n.radioD : n.radio, ...cero })); R.a = a; R.b = b; R.fb = [0, 0, 0, 0]; R.vb = [0, 0, 0, 0]; R.golpe = [0, 0, 0, 0]; R.dentro = [0, 0, 0, 0];
+  const S = R.cuerpo = { z: 0, vz: 0, p: 0, vp: 0, r: 0, vr: 0 }; R.vuelo = { activo: false, t: 0, altura: 0, saltos: 0, ultimo: 0, ultimaAltura: 0, golpe: 0 }; R.alza = 0; let AX = 0, AY = 0, V = 0;
+  R.reinicia = () => { R.forEach((q) => Object.assign(q, cero)); Object.assign(S, { z: 0, vz: 0, p: 0, vp: 0, r: 0, vr: 0 }); for (const k of [R.fb, R.vb, R.golpe]) k.fill(0); Object.assign(R.vuelo, { activo: false, t: 0, altura: 0, saltos: 0 }); R.alza = AX = AY = V = 0; };
+  R.pisa = (h, F, st, v) => { const co = Math.cos(st.th), se = Math.sin(st.th), k = Math.min(1, h * (v + 0.5) / 0.07); for (const w of R) { const i = w.i, o = F && F.ok ? F.alto(st.x + co * w.x - se * w.z, st.z + se * w.x + co * w.z) : 0, d = (o - R.fb[i]) * k; R.fb[i] += d; R.vb[i] = lim(d / h, -1.6, 1.6); if (F && F.ok && Math.abs(F.canto) > Math.abs(R.golpe[i])) R.golpe[i] = F.canto; } };
+  // ax, ay: aceleraciones (m/s²); dir: giro de las ruedas (rad, + derecha); ge: gravedad efectiva
+  R.reparte = (h, ax, ay, dir, ge, v) => { const m = g.masa + g.tripulacion, k = Math.min(1, h * g.tacto), L = g.batalla, H = g.alturaCG; AX += (ax - AX) * k; AY += (ay - AY) * k; const Fz = m * ge, D = Fz * b / L - m * AX * H / L, T = Fz - D, Mr = m * AY * H, f = R.fb;
+    // ay > 0: acelera hacia la derecha, así que carga a la izquierda. El eje trasero, rígido, se lleva algo más (balanceoT) y el bastidor reparte el resto en diagonal
+    let q = 0; const baja = dir / RAD * g.avance * lim(v / 4, 0.4, 1), relieve = (f[0] - f[1] - f[2] + f[3]) * 0.25 * g.torsion * 0.5; V += (-baja + relieve - V) * Math.min(1, h * 30); q = V; // q > 0: más carga delante a la izquierda y detrás a la derecha
+    const tD = Mr * (1 - g.balanceoT) / g.viaD, tT = Mr * g.balanceoT / g.viaT, N = [D / 2 + tD + q, D / 2 - tD - q, T / 2 + tT - q, T / 2 - tT + q]; let falta = 0; // el conjunto sigue en equilibrio al mover la diagonal: si una rueda pide menos de cero, se queda en el aire y las otras tres cargan con todo
+    { const i = N.indexOf(Math.min(...N)); if (N[i] < 0) { falta = -N[i]; const s = [1, -1, -1, 1][i]; for (let j = 0; j < 4; j++) N[j] += [1, -1, -1, 1][j] * s * falta; R.enAire = i; } else R.enAire = -1; }
+    let tot = 0; for (const w of R) { w.N = Math.max(0, N[w.i]) + (R.vb[w.i] > 0 ? 260 : 120) * R.vb[w.i]; w.N = Math.max(0, w.N); tot += w.N; } R.total = tot;
+    // cuánto se levanta la rueda en el aire (se ve): unos centímetros
+    const al = R.enAire > 1 ? lim(falta / g.torsion * 0.55, 0, 0.055) * (R.enAire === 3 ? 1 : -1) : 0; R.alza += (al - R.alza) * Math.min(1, h * 16); // + la derecha, - la izquierda
+    const z = (f[0] + f[1] + f[2] + f[3]) / 4; S.z += (z - S.z) * Math.min(1, h * 60); S.p += ((f[0] + f[1] - f[2] - f[3]) / 2 / L + lim(AX, -18, 12) * 0.0011 - S.p) * Math.min(1, h * 40); S.r += ((f[0] - f[1] + f[2] - f[3]) / 2 / g.via - AY * 0.0011 + R.alza * 0.42 - S.r) * Math.min(1, h * 34);
+    for (const w of R) w.sus = lim((w.N - Fz / 4) / 60000, -0.01, 0.01); };
+  // slick: Pacejka con deslizamiento combinado, carga, temperatura y desgaste. vx, vy: velocidad del suelo en ejes de la rueda; Tm par motor; B freno; I inercia
+  R.neumatico = (w, h, vx, vy, Tm, B, I, sup, moja) => { const t = n.temperatura, d = n.desgaste, r = w.radio, F0 = (g.masa + g.tripulacion) * 9.81 / 4, u = Math.max(Math.abs(vx), 1.4), ter = lim(1 - ((w.temp - t.ideal) / t.ancho) ** 2 * (w.temp > t.ideal ? 0.32 : 0.36), t.minimo, 1), car = lim(1 - n.sensibilidadCarga * (w.N / F0 - 1), 0.72, 1.10), viejo = 1 - d.pierde * (1 - w.goma), Bk = Math.tan(Math.PI / 2 / sup.C), py = Math.tan(sup.picoY * RAD);
+    const al = -vy / u, k = lim((w.w * r - vx) / u, -3, 3), s = Math.hypot(k / sup.picoX, al / py) + 1e-6, f = Math.sin(sup.C * Math.atan(Bk * s)) * w.N * car * ter * viejo * moja; let Fx = sup.muX * f * (k / sup.picoX) / s; const Fy = sup.muY * f * (al / py) / s;
+    const dF = sup.muX * (f / s) / sup.picoX * r / u; let wn = (w.w * I + h * (Tm - Fx * r + dF * r * w.w)) / (I + h * dF * r); if (B > 0) { const fr = B * h / (I + h * dF * r); wn = Math.abs(wn) <= fr ? 0 : wn - Math.sign(wn) * fr; }
+    Fx = lim(Fx + dF * (wn - w.w), -sup.muX * w.N * 1.2, sup.muX * w.N * 1.2); w.w = wn; w.k = k; w.alfa = al; w.s = s; w.desl = lim(s - 0.9, 0, 3); w.Fx = Fx; w.Fy = Fy;
+    const pot = Math.abs(Fx * (wn * r - vx)) + Math.abs(Fy * vy); w.temp = lim(w.temp + (pot * t.calienta - (w.temp - t.ambiente) * t.enfria * (0.6 + Math.abs(vx) * 0.030)) * h, t.ambiente, 170); w.goma = Math.max(0, w.goma - pot * d.ritmo * (1 + d.calor * lim((w.temp - 105) / 35, 0, 1)) * h); return w; };
+  R.vuela = (dt, alto) => { const u = R.vuelo; if (!u.activo) { u.activo = true; u.t = 0; u.altura = 0; } u.t += dt; u.altura = Math.max(u.altura, alto); }; R.aterriza = (imp) => { const u = R.vuelo; if (u.activo) { u.saltos++; u.ultimo = u.t; u.ultimaAltura = u.altura; } u.activo = false; u.golpe = imp; };
+  return R;
+}
