@@ -6,7 +6,7 @@ import { leeGlb } from '../glb.js?v=4';
 import { COCHE_INV } from '../cine.js?v=17';
 import { CONFIG } from './config.js?v=18';
 import { reflejaCristal } from '../rally2/pegatinas.js?v=18';
-import { crearCaida } from './caida.js?v=2';
+import { crearCaida } from './caida.js?v=3';
 const V3 = THREE.Vector3, Q4 = THREE.Quaternion, M4 = THREE.Matrix4, lim = (x, a, b) => Math.max(a, Math.min(b, x));
 const CALCA = { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, alphaTest: 0.02, side: THREE.FrontSide, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
 const limpio = (m) => m.name.replace(/\.\d+$/, '');

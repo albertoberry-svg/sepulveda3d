@@ -6,17 +6,18 @@ const NOM = ['pelvis', 'spine_03', 'neck_01', 'head', 'upperarm_l', 'lowerarm_l'
 const RAD = [0.15, 0.17, 0.13, 0.16, 0.11, 0.07, 0.06, 0.11, 0.07, 0.06, 0.13, 0.08, 0.09, 0.13, 0.08, 0.09], PESO = [3, 4, 1.5, 1.6, 1.5, 0.8, 0.5, 1.5, 0.8, 0.5, 2, 1.2, 0.8, 2, 1.2, 0.8];
 const HUESO = [[0, 1], [1, 2], [2, 3], [1, 4], [1, 7], [4, 7], [2, 4], [2, 7], [4, 5], [5, 6], [7, 8], [8, 9], [0, 10], [0, 13], [10, 13], [1, 10], [1, 13], [0, 4], [0, 7], [10, 11], [11, 12], [13, 14], [14, 15]];
 const TOPE = [[3, 1, 0.92], [3, 0, 0.90], [4, 6, 0.45, 5], [7, 9, 0.45, 8], [10, 12, 0.42, 11], [13, 15, 0.42, 14], [11, 1, 0.45, 10], [14, 1, 0.45, 13], [11, 14, 0.16], [12, 15, 0.16], [6, 3, 0.24], [9, 3, 0.24], [2, 0, 0.88]]; // no se dobla más de lo que da un cuerpo
-export function crearCaida({ hu, HU, reposo, p0, pos, giroDe, gira, cuerpo, esc }) {
+export function crearCaida({ hu, HU, reposo, p0, pos, giroDe, gira, cuerpo, esc, suelta }) { // suelta: { uy, f, i, lanza } con qué inclinación o golpe se cae, desde qué muestra, y parte de la velocidad que conserva al clavarse
   const B = NOM.map((n) => hu[n]), n = NOM.length, a = new V3(), b = new V3(), c = new V3(), d = new V3(), q = new Q4(), q2 = new Q4(), m = new THREE.Matrix4(), inv = new THREE.Matrix4(); let R = null, base0 = null;
   const base = (hl, hr, ch, o) => { const z = b.subVectors(hr, hl).normalize(), y = c.addVectors(hl, hr).multiplyScalar(0.5).sub(ch).negate(); y.addScaledVector(z, -y.dot(z)).normalize(); return o.setFromRotationMatrix(m.makeBasis(d.crossVectors(y, z), y, z)); };
   const reposa = () => { HU.forEach((h, i) => h.quaternion.copy(reposo[i])); hu.pelvis.position.copy(p0); };
   return {
     graba(S, ground, muros) {
-      R = null; let i0 = -1; for (let i = 6; i < S.n; i++) { let f = 0; for (const e of S.E[i]) f += e.f; const k = i * 4, uy = 1 - 2 * (S.Q[k] ** 2 + S.Q[k + 2] ** 2); if (uy < 0.60 || (f > 5 && i > 12)) { i0 = i; break; } } if (i0 < 0) return;
+      R = null; let i0 = -1; for (let i = suelta ? 2 : 6; i < S.n; i++) { let f = 0; for (const e of S.E[i]) f += e.f; const k = i * 4, uy = 1 - 2 * (S.Q[k] ** 2 + S.Q[k + 2] ** 2); if (uy < (suelta?.uy ?? 0.60) || (f > (suelta?.f ?? 5) && i > (suelta?.i ?? 12))) { i0 = i; break; } } if (i0 < 0) return;
       const ahora = HU.map((h) => h.quaternion.clone()), pp = hu.pelvis.position.clone(); // tal como iba montado
       const X = B.map((h) => pos(h, new V3())); reposa(); const L0 = B.map((h) => pos(h, new V3())); base0 = base(L0[10], L0[13], L0[1], new Q4()); HU.forEach((h, i) => h.quaternion.copy(ahora[i])); hu.pelvis.position.copy(pp);
       const D = HUESO.map(([i, j]) => X[i].distanceTo(X[j])), T = TOPE.map(([i, j, k, via]) => k * (via ? X[i].distanceTo(X[via]) + X[via].distanceTo(X[j]) : k > 0.5 ? X[i].distanceTo(X[j]) : 1));
       const Pq = new V3().fromArray(S.P, i0 * 3), Qq = new Q4().fromArray(S.Q, i0 * 4), v0 = new V3().fromArray(S.V, i0 * 6), w0 = new V3().fromArray(S.V, i0 * 6 + 3), cg = new V3(0, S.h, 0).applyQuaternion(Qq).add(Pq), up = new V3(0, 1, 0).applyQuaternion(Qq);
+      if (suelta && i0 < 30) v0.lerp(a.set(S.V[0], v0.y, S.V[2]), suelta.lanza); // el kart se clava, el piloto sigue
       const P = X.map((x) => x.clone().applyQuaternion(Qq).add(Pq)), A = P.map((p) => { a.crossVectors(w0, b.subVectors(p, cg)).multiplyScalar(0.8).add(v0).addScaledVector(up, 1.6); a.y = Math.min(6, a.y + 0.8); const s = a.length(); if (s > 24) a.multiplyScalar(24 / s); return p.clone().addScaledVector(a, -H); });
       const N = S.n - i0 + 150, F = new Float32Array(N * n * 3); let cerca = [];
       for (let f = 0; f < N; f++) { P.forEach((p, i) => p.toArray(F, (f * n + i) * 3)); if (f % 6 === 0) cerca = muros(P[0].x, P[0].z, 4);
