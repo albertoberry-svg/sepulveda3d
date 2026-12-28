@@ -1,5 +1,5 @@
 // Panel de estado del coche: una radiografía vista desde arriba (sacada del modelo real, taller_blender/plano) que va de verde a rojo, y los testigos del cuadro.
-import { AJUSTE, MECANICA } from './danos.js?v=8';
+import { AJUSTE, MECANICA } from './danos.js?v=9';
 const MIX = [[0, [38, 208, 112]], [0.22, [120, 214, 84]], [0.42, [246, 208, 52]], [0.66, [255, 138, 26]], [0.90, [255, 48, 36]], [1, [232, 24, 24]]];
 export const color = (d) => { let i = 1; while (i < MIX.length - 1 && d > MIX[i][0]) i++; const [a, A] = MIX[i - 1], [b, B] = MIX[i], k = Math.max(0, Math.min(1, (d - a) / (b - a))); return A.map((v, j) => Math.round(v + (B[j] - v) * k)); };
 const css = (d, o = 1) => `rgba(${color(d).join(',')},${o})`;

@@ -32,7 +32,7 @@ MODELOS.raptor = { glb: 'raptor', jinete: 'raptor_piloto', v: 7, XF: 0.640, XR: 
   monta: async (E) => (await import('./raptor/quad3d.js?v=22')).monta(E, { prepara, comun: { inv, lodo, fango, moja } }) };
 // el kart tampoco comparte nada: va en kart/ y solo existe donde lo permite kart/modo.js
 if (KART_VISIBLE) MODELOS.kart = { glb: 'kart', jinete: 'kart_piloto', v: 3, XF: 0.5225, XR: -0.5225, VD: 0.565, VT: 0.595, RAD: 0.1395, RADD: 0.127, L: 1.80, W: 1.40, luna: [0, 0, 1, 0], barrido: [0, 0, 0, 0], ejes: [0.52, -0.52], ojos: [-0.29, 0.862, 0], caida: 1.80, fov: 78, capo: [0.60, 0.62], corte: 15500, huella: [0.52, -0.52, 0.56, 0.52, 0.595], selector: 3.4, atras3: 3.1, altoFuera: 1.45,
-  monta: async (E) => (await import('./kart/kart3d.js?v=9')).monta(E, { prepara, comun: { inv, lodo, fango, moja } }) };
+  monta: async (E) => (await import('./kart/kart3d.js?v=10')).monta(E, { prepara, comun: { inv, lodo, fango, moja } }) };
 const inv = { value: new THREE.Matrix4() }, tiembla = { value: new THREE.Vector4() }, tono = { value: new THREE.Color(0x14307c) }, limpia = { value: 0 }, moja = { value: 0 }, seca = { value: 0 }, atras = { value: 0 }, lodo = { value: 0 }, fango = { value: 0 }, piso = { value: -9 }, panza = { value: 0 }; // lodo: suciedad acumulada en la chapa; fango: barro recién caído en la luna
 const PER = 0.92, A0 = -86, A1 = 17; // barrido del limpiaparabrisas, en grados
 const plano = { value: new THREE.Vector4() }, barr = { value: new THREE.Vector4() }; // barr: eje y largo de cada escobilla
