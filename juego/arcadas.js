@@ -3,8 +3,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/jsm/GLTFLoader.js';
 import { MAT, LIGERO } from './ligero.js?v=2';
-import { leeGlb } from './glb.js?v=4';
-import { vacia } from './reloj.js?v=3';
+import { leeGlb } from './glb.js?v=5';
+import { vacia } from './reloj.js?v=4';
 export const ESQUINA = [144.55, -0.5, 18.1]; // Sancho García baja hacia +z; San Bartolomé sube hacia +x
 const CAJAS = [[144.4, 157.86, 18.0, 27.86, -4, 17], [145.2, 158.3, 17.0, 28.3, 9.75, 17]].map(([x0, x1, z0, z1, y0, y1]) => [(p) => p[0] - x0, (p) => x1 - p[0], (p) => p[2] - z0, (p) => z1 - p[2], (p) => p[1] - y0, (p) => y1 - p[1]]);
 // delante de la fachada norte había peldaños, sillares sueltos y zócalos del edificio de antes: fuera hasta ras de la calle, que ahí sube

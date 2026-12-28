@@ -3,8 +3,8 @@
 import * as THREE from 'three';
 import { LIGERO } from './ligero.js?v=2';
 import { T } from './cine.js?v=17';
-import { cuadrilla } from './fiesta.js?v=5';
-import { sueltos } from './mesas.js?v=3';
+import { cuadrilla } from './fiesta.js?v=6';
+import { sueltos } from './mesas.js?v=4';
 const S0 = -0.68, TX = -0.1108, TZ = 0.9938, NX = -TZ, NZ = TX; // umbral; dirección de la fachada (de izquierda a derecha según se mira) y normal hacia la plaza
 const P = (s, o = 0) => { const z = 1.305 + TZ * s; return [138.48 - 0.1115 * (z - 2.43) + NX * o, z + NZ * o]; }; // s: metros desde la esquina; o: metros por delante del cristal
 const MIRA = Math.atan2(NX, NZ);

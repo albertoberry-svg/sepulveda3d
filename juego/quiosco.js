@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/jsm/GLTFLoader.js';
 import { MAT } from './ligero.js?v=2';
-import { leeGlb } from './glb.js?v=4';
+import { leeGlb } from './glb.js?v=5';
 export async function crearQuiosco(scene, [x, z, rot], ground) {
   const u = (n) => new URL(n, import.meta.url).href, [g, t] = await Promise.all([leeGlb(new GLTFLoader(), u('mat/quiosco.glb?v=1')), new THREE.TextureLoader().loadAsync(u(MAT + 'quiosco.webp?v=1'))]);
   t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; const G = new THREE.Group(); G.position.set(x, ground(x, z), z); G.rotation.y = rot; g.scene.updateMatrixWorld(true);

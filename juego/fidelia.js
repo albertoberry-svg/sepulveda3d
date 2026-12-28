@@ -2,9 +2,9 @@
 // El local no es geometría: el hueco de la puerta calcula la habitación que se vería detrás, así que cuesta lo que ocupa en pantalla.
 import * as THREE from 'three';
 import { LIGERO } from './ligero.js?v=2';
-import { cuadrilla } from './fiesta.js?v=5';
-import { puerta, muebles } from './sala-bar.js?v=4';
-import { FACHADAS, punto, mirada } from './plazuela.js?v=4';
+import { cuadrilla } from './fiesta.js?v=6';
+import { puerta, muebles } from './sala-bar.js?v=5';
+import { FACHADAS, punto, mirada } from './plazuela.js?v=5';
 const F = FACHADAS.fidelia, P = (s, o = 0) => punto(F, s, o), MIRA = mirada(F), S0 = 1.35, S1 = 2.45, Y0 = -0.29, Y1 = 1.87, PI2 = Math.PI / 2;
 const GENTE = [['apoya', 0.42, 0.98, PI2, 0.8, 'caña'], ['brinda', 1.12, 0.92, -PI2 + 0.3, 1.1, 'vino'], ['camarera', 2.02, 0.62, 0.15, 0.9, 'bandeja'], ['bebe1', 2.95, 0.88, 0.7, 0.7, 'caña'], ['charla', 3.78, 0.86, -0.75, 1.5, 'vino'], ['anima1', 4.55, 0.62, 0.1, 5.6, 'caña'], ['anima2', 5.25, 0.70, -0.25, 4.9, 'vino', 1], ['bebe2', 5.95, 0.60, -0.8, 0.62, 'caña', 1]];
 export async function crearFidelia({ scene, ground, dSeg, onRoad, mesas }) {

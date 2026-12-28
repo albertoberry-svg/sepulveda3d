@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/jsm/GLTFLoader.js';
 import { MAT, LIGERO } from './ligero.js?v=2';
-import { leeGlb } from './glb.js?v=4';
+import { leeGlb } from './glb.js?v=5';
 import { NIEBLA, SOL_VISTO, T } from './cine.js?v=17';
 export const SITIO = { x: -922, z: -39, giro: Math.atan2(0.985, 0.13), piso: -30.1, e: 1.15 }; // al fondo de la recta, por fuera de la curva
 const VER = 330, LEJOS = 1100, PLAN = { cine: [1280, 1, 15], alta: [1024, 1, 12], media: [768, 2, 10], baja: [512, 3, 8], minima: [0, 9, 4] }; // alcance (m) del espectáculo y de la imagen; por nivel, lo máximo de cerca: ancho, cada cuántos cuadros y rótulos por segundo

@@ -1,7 +1,7 @@
 // Las dos tiendas de barro y recuerdos de Sepúlveda (Alberto, 26-12-2026): la de la esquina de Sancho García con la plazuela y la de dentro de los soportales, con el género en la calle.
 // Todo va en una sola malla por tienda; cada cacharro tiene su sitio y su giro en una textura de datos. Si el coche los toca o se estrella al lado, salen volando y el barro se rompe.
 import * as THREE from 'three';
-import { FACHADAS, punto, mirada, piso } from './plazuela.js?v=4';
+import { FACHADAS, punto, mirada, piso } from './plazuela.js?v=5';
 const PI = Math.PI, H = PI / 2, azar = (s) => () => ((s = (s * 16807) % 2147483647) / 2147483647), V2 = (a) => new THREE.Vector2(a[0], a[1]);
 // ------------------------------------------------------------ piezas: geometría con color y brillo por vértice; el origen, en la base
 const TIPOS = {}, C = new THREE.Color();

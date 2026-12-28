@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/jsm/GLTFLoader.js';
 import { MAT } from './ligero.js?v=2';
-import { leeGlb } from './glb.js?v=4';
+import { leeGlb } from './glb.js?v=5';
 import { T } from './cine.js?v=17';
 import { FLASH } from './publico.js?v=19';
 

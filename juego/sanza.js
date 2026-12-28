@@ -2,7 +2,7 @@
 // El género no es geometría: cada hueco pinta varios planos a distinta profundidad (se mueven al pasar) y cuesta lo que ocupa en pantalla.
 import * as THREE from 'three';
 import { LIGERO } from './ligero.js?v=2';
-import { SITIO, alli } from './reloj.js?v=3';
+import { SITIO, alli } from './reloj.js?v=4';
 const K = 1.05, A1 = 17 * Math.PI / 180, CAM = [[0, 0, 0]]; for (let i = 0; i < 1500; i++) { const t = Math.min(1, i * 0.01 / 2.8), q = A1 * (t * t * (3 - 2 * t)), [a, b] = CAM[i]; CAM[i][2] = q; CAM.push([a - 0.01 * Math.cos(q), b + 0.01 * Math.sin(q), q]); }
 const mundo = (x, y, z) => { let X = x, Y = y; if (x < 0) { const [a, b, q] = CAM[Math.min(1499, Math.floor(-x * 100))], r = (-x * 100 % 1) * 0.01; X = a - r * Math.cos(q) + y * Math.sin(q); Y = b + r * Math.sin(q) + y * Math.cos(q); } const [wx, wz] = alli(X * K, -Y * K); return [wx, z * K + SITIO.y, wz]; }; // de las cotas del taller (reloj/modela.py) al juego: x a lo largo, y hacia dentro, z hacia arriba
 const lienzo = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; }, tex = (c) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.userData.tope = 0.4e6; return t; };

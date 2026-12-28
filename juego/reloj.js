@@ -3,7 +3,7 @@
 import * as THREE from '../vendor/three.module.js';
 import { GLTFLoader } from '../vendor/jsm/GLTFLoader.js';
 import { MAT, LIGERO } from './ligero.js?v=2';
-import { leeGlb } from './glb.js?v=4';
+import { leeGlb } from './glb.js?v=5';
 export const SITIO = { x: 50.253, y: -0.10, z: -13.928, giro: 1.1029 }; // esquina izquierda de la fachada; x hacia la derecha, z hacia la plaza
 const C = Math.cos(SITIO.giro), S = Math.sin(SITIO.giro);
 export const aqui = (x, z) => { const a = x - SITIO.x, b = z - SITIO.z; return [a * C - b * S, a * S + b * C]; }, alli = (x, z) => [SITIO.x + x * C + z * S, SITIO.z - x * S + z * C];

@@ -3,9 +3,9 @@
 import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/jsm/GLTFLoader.js';
 import { MAT, LIGERO } from './ligero.js?v=2';
-import { leeGlb } from './glb.js?v=4';
+import { leeGlb } from './glb.js?v=5';
 import { crearSenales, rotula } from './boxsenal.js?v=10';
-import { crearExtra, MESA } from './boxextra.js?v=3';
+import { crearExtra, MESA } from './boxextra.js?v=4';
 
 export const SITIO = { u: 880, d: 7.25, entra: 866, largo: 9.4, ancho: 4.7 }; // punto del circuito, metros a la izquierda del eje y tamaño de la marca
 const lim = (v, a, b) => Math.max(a, Math.min(b, v)), liso = (t) => { t = lim(t, 0, 1); return t * t * (3 - 2 * t); };

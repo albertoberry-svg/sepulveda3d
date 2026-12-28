@@ -3,8 +3,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/jsm/GLTFLoader.js';
 import { MAT, LIGERO } from './ligero.js?v=2';
-import { leeGlb } from './glb.js?v=4';
-import { vacia } from './reloj.js?v=3';
+import { leeGlb } from './glb.js?v=5';
+import { vacia } from './reloj.js?v=4';
 import { llanoFuente, entre, BORDE, IZQ } from './suelo-plaza.js?v=2';
 export const FACHADAS = { escudo: [[137.36, 23.78], [122.54, 22.82]], lado: [[137.06, 36.2], [137.36, 23.78]], alta: [[122.54, 22.82], [115.14, 22.32]], blanca: [[123.44, 20.42], [125.24, 11.52]], fidelia: [[125.24, 11.52], [115.84, 10.12]] };
 const PIVOTES = [[135.3, 19.3], [134.75, 17.4], [133.0, 15.85], [131.25, 14.2], [129.5, 12.8], [127.5, 12.15]]; // los de piedra, junto al bordillo

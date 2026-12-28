@@ -3,6 +3,7 @@
 // GENERADO con taller_blender/pueblo_movil/hornea.sh. SI CAMBIAN LAS CASAS, LOS MÓDULOS DEL MAPA, EL RELIEVE O EL TRAZADO HAY QUE REHACERLO. Para comparar con el construido allí mismo: ?pueblovivo
 // Desde el 25-12-2026 también en el ordenador (Alberto pidió que cargara antes): mat/pueblo_cine, pueblo_alta (alta y media) y pueblo_baja (baja y mínima). Si se rehace uno hay que rehacer los cuatro.
 import * as THREE from '../vendor/three.module.js';
+import { bytes } from './almacen.js?v=1';
 
 const infla = async (b) => {
   if (typeof DecompressionStream === 'function') return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
@@ -11,9 +12,8 @@ const infla = async (b) => {
 const dibujo = (blob) => new Promise((ok, mal) => { const i = new Image(), u = URL.createObjectURL(blob); i.onload = () => { const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; c.getContext('2d').drawImage(i, 0, 0); URL.revokeObjectURL(u); i.src = ''; ok(c); }; i.onerror = () => { URL.revokeObjectURL(u); mal(new Error('imagen del pueblo')); }; i.src = u; });
 
 export async function traePueblo({ archivo = 'm/pueblo.bin.gz?v=1', fotos, scene, firma, casas, avanza = () => new Promise((ok) => setTimeout(ok, 0)) }) {
-  const pf = fotos && fetch(new URL('mat/' + fotos, import.meta.url)).then((q) => { if (!q.ok) throw new Error('fotos del pueblo ' + q.status); return q.arrayBuffer(); }); pf?.catch(() => {}); // en el ordenador las fotos van aparte (separa.py)
-  const r = await fetch(new URL('mat/' + archivo, import.meta.url)); if (!r.ok) throw new Error('pueblo ' + r.status);
-  let B = new Uint8Array(await r.arrayBuffer()); if (B[0] === 0x1f && B[1] === 0x8b) B = await infla(B); // por si el servidor ya lo entrega descomprimido
+  const pf = fotos && bytes(new URL('mat/' + fotos, import.meta.url).href, 'fotos del pueblo').then((q) => q.b); pf?.catch(() => {}); // en el ordenador las fotos van aparte (separa.py)
+  let B = new Uint8Array((await bytes(new URL('mat/' + archivo, import.meta.url).href, 'pueblo')).b); if (B[0] === 0x1f && B[1] === 0x8b) B = await infla(B); // por si el servidor ya lo entrega descomprimido
   const n0 = B[0] | B[1] << 8 | B[2] << 16 | B[3] << 24, H = JSON.parse(new TextDecoder().decode(B.subarray(4, 4 + n0))), C0 = 4 + n0;
   if (H.firma !== firma || H.casas !== casas) throw new Error('el pueblo guardado es de otro trazado'); // juego.js lo construye como siempre
   const W0 = H.fuera ? new Uint8Array(await pf) : B, D0 = H.fuera ? 0 : C0, imgs = []; for (const [i, q] of H.I.entries()) { imgs.push(await dibujo(new Blob([W0.subarray(D0 + q[2], D0 + q[2] + q[3])], { type: 'image/webp' }))); if (i % 20 === 19) await avanza(0.3 * i / H.I.length); }

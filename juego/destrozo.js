@@ -2,7 +2,7 @@
 // asoma el motor (taller_blender/vano) y sale humo. Mientras no hay golpes no cuesta nada: se usan las mismas mallas unidas del coche.
 import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/jsm/GLTFLoader.js';
-import { leeGlb } from './glb.js?v=4';
+import { leeGlb } from './glb.js?v=5';
 const V3 = THREE.Vector3, lim = (x, a, b) => Math.max(a, Math.min(b, x)), R = Math.random, suave = (a, b, x) => { const t = lim((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 // a partir de cuánto daño cuelga y a partir de cuánto se suelta
 const PASOS = { morro: [0.40, 0.75], capo: [0.35, 0.70], zaga: [0.40, 0.75], puertaI: [0.45, 0.85], puertaD: [0.45, 0.85], aleron: [0.50, 0.80], retroI: [9, 0.35], retroD: [9, 0.35], faroI: [9, 0.80], faroD: [9, 0.80] };
