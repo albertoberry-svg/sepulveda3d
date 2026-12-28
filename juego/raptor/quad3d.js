@@ -2,7 +2,7 @@
 import { marca } from '../piezas.js?v=4';
 import * as THREE from 'three';
 import { GLTFLoader } from '../../vendor/jsm/GLTFLoader.js';
-import { leeGlb } from '../glb.js?v=4';
+import { leeGlb } from '../glb.js?v=5';
 import { COCHE_INV } from '../cine.js?v=17';
 import { CONFIG } from './config.js?v=18';
 import { reflejaCristal } from '../rally2/pegatinas.js?v=18';
