@@ -10,13 +10,14 @@ export const NOMBRE = { cine: 'Cine', alta: 'Alta', media: 'Media', baja: 'Baja'
 //  reflejos pasos del reflejo en lo mojado (0 = solo la bruma)   estela  desenfoque al correr   rayos  haces de sol
 //  sombra  tamaño del mapa (0 = no)   cada  la sombra se rehace cada N cuadros   lejos  metros de sombra   sombraTodo  también casas y público
 //  plantas, publico, lluvia, piedras  cantidad (1 = todo)   alcance  distancia de la hierba   espejos  se repintan cada N cuadros (0 = apagados)
+//  vivo    el coche refleja lo que tiene alrededor: una cara del cubo cada N cuadros (0 = solo el cielo)
 //  fino    detalle de las casas   detalle  suelos y paredes: 2 completo, 1 sin lo más fino, 0 básico
 export const AJUSTES = {
-  cine:   { px: 1.8e6, muestras: 4, ao: 12, reflejos: 26, estela: true,  rayos: true,  sombra: 4096, cada: 2, lejos: 95, sombraTodo: true,  plantas: 1,    publico: 1,    lluvia: 1,    piedras: 1,   alcance: 1,    espejos: 3, fino: 48, detalle: 2 },
-  alta:   { px: 1.45e6, muestras: 4, ao: 8,  reflejos: 16, estela: true,  rayos: true,  sombra: 2048, cada: 2, lejos: 80, sombraTodo: true,  plantas: 0.75, publico: 0.85, lluvia: 0.75, piedras: 0.8, alcance: 0.8,  espejos: 4, fino: 32, detalle: 2 },
-  media:  { px: 1.1e6, muestras: 2, ao: 6,  reflejos: 9,  estela: false, rayos: true,  sombra: 2048, cada: 2, lejos: 60, sombraTodo: true,  plantas: 0.5,  publico: 0.65, lluvia: 0.5,  piedras: 0.5, alcance: 0.6,  espejos: 6, fino: 26, detalle: 1 },
-  baja:   { px: 0.8e6, muestras: 2, ao: 0,  reflejos: 0,  estela: false, rayos: false, sombra: 1024, cada: 3, lejos: 40, sombraTodo: false, plantas: 0.28, publico: 0.45, lluvia: 0.3,  piedras: 0.3, alcance: 0.45, espejos: 10, fino: 16, detalle: 0 },
-  minima: { px: 0.5e6, muestras: 2, ao: 0,  reflejos: 0,  estela: false, rayos: false, sombra: 0,    cada: 9, lejos: 40, sombraTodo: false, plantas: 0.12, publico: 0.25, lluvia: 0.15, piedras: 0,   alcance: 0.3,  espejos: 0, fino: 12, detalle: 0 },
+  cine:   { px: 1.8e6, muestras: 4, ao: 12, reflejos: 26, estela: true,  rayos: true,  sombra: 4096, cada: 2, lejos: 95, sombraTodo: true,  plantas: 1,    publico: 1,    lluvia: 1,    piedras: 1,   alcance: 1,    espejos: 3, fino: 48, detalle: 2, vivo: 2 },
+  alta:   { px: 1.45e6, muestras: 4, ao: 8,  reflejos: 16, estela: true,  rayos: true,  sombra: 2048, cada: 2, lejos: 80, sombraTodo: true,  plantas: 0.75, publico: 0.85, lluvia: 0.75, piedras: 0.8, alcance: 0.8,  espejos: 4, fino: 32, detalle: 2, vivo: 2 },
+  media:  { px: 1.1e6, muestras: 2, ao: 6,  reflejos: 9,  estela: false, rayos: true,  sombra: 2048, cada: 2, lejos: 60, sombraTodo: true,  plantas: 0.5,  publico: 0.65, lluvia: 0.5,  piedras: 0.5, alcance: 0.6,  espejos: 6, fino: 26, detalle: 1, vivo: 3 },
+  baja:   { px: 0.8e6, muestras: 2, ao: 0,  reflejos: 0,  estela: false, rayos: false, sombra: 1024, cada: 3, lejos: 40, sombraTodo: false, plantas: 0.28, publico: 0.45, lluvia: 0.3,  piedras: 0.3, alcance: 0.45, espejos: 10, fino: 16, detalle: 0, vivo: 0 },
+  minima: { px: 0.5e6, muestras: 2, ao: 0,  reflejos: 0,  estela: false, rayos: false, sombra: 0,    cada: 9, lejos: 40, sombraTodo: false, plantas: 0.12, publico: 0.25, lluvia: 0.15, piedras: 0,   alcance: 0.3,  espejos: 0, fino: 12, detalle: 0, vivo: 0 },
 };
 // en móviles y tabletas manda la memoria: ningún nivel pasa de estos topes
 if (LIGERO) for (const q of Object.values(AJUSTES)) for (const [k, max] of Object.entries({ px: 1.1e6, muestras: 2, sombra: 1024, plantas: 0.5, publico: 0.65, piedras: 0.5, alcance: 0.6, fino: 14, detalle: 1 })) q[k] = Math.min(q[k], max);

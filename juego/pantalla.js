@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/jsm/GLTFLoader.js';
 import { MAT, LIGERO } from './ligero.js?v=2';
 import { leeGlb } from './glb.js?v=5';
-import { NIEBLA, SOL_VISTO, T } from './cine.js?v=17';
+import { NIEBLA, SOL_VISTO, T } from './cine.js?v=27';
 export const SITIO = { x: -922, z: -39, giro: Math.atan2(0.985, 0.13), piso: -30.1, e: 1.15 }; // al fondo de la recta, por fuera de la curva
 const VER = 330, LEJOS = 1100, PLAN = { cine: [1280, 1, 15], alta: [1024, 1, 12], media: [768, 2, 10], baja: [512, 3, 8], minima: [0, 9, 4] }; // alcance (m) del espectáculo y de la imagen; por nivel, lo máximo de cerca: ancho, cada cuántos cuadros y rótulos por segundo
 // Cuanto más lejos, menos gasto: se pinta al tamaño con que se ve (de 160 puntos a lo máximo), cada menos cuadros, y la bruma y el desenfoque la difuminan.
@@ -36,7 +36,7 @@ void main(){ vec4 k = texture2D(c, q); vec3 m = (texture2D(c, q + vec2(px.x, 0.0
   a = mix(a, n, clamp(p < 1.0 ? 1.0 - exp(-pow(z * mix(0.0040, 0.0070, s * s * s), 1.15)) : exp(-max(V.y, 0.0) * 9.0) * 0.85, 0.0, 0.9));
   a = aces(a * 1.2); float l = dot(a, vec3(0.2126, 0.7152, 0.0722)); a = max(mix(vec3(l), a, 1.22), 0.0); gl_FragColor = vec4(sqrt(a), 1.0); }` });
   const sq = new THREE.Scene(), cq = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), rev); quad.frustumCulled = false; sq.add(quad);
-  const lienzo = document.createElement('canvas'); lienzo.width = LIGERO ? 768 : 1024; lienzo.height = LIGERO ? 432 : 576; const c = lienzo.getContext('2d'), tr = new THREE.CanvasTexture(lienzo); tr.colorSpace = THREE.SRGBColorSpace; tr.anisotropy = 4; const EC = lienzo.width / 1024;
+  const lienzo = document.createElement('canvas'); lienzo.width = LIGERO ? 768 : 1024; lienzo.height = LIGERO ? 432 : 576; const c = lienzo.getContext('2d'), tr = new THREE.CanvasTexture(lienzo); tr.userData.vivo = true; tr.colorSpace = THREE.SRGBColorSpace; tr.anisotropy = 4; const EC = lienzo.width / 1024;
 
   // ---- superficies luminosas: puntos de LED de cerca, juntas de los módulos y brillo
   const LED = `float h1(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }

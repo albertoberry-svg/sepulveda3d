@@ -1,7 +1,7 @@
 // Lo que comparten los bares abiertos (Fidelia, La Queda): la sala que se ve por la puerta, mesas, sillas y parasoles recogidos.
 import * as THREE from 'three';
-import { T } from './cine.js?v=17';
-import { sueltos } from './mesas.js?v=4';
+import { T } from './cine.js?v=27';
+import { sueltos } from './mesas.js?v=14';
 import { punto, mirada } from './plazuela.js?v=5';
 const PI2 = Math.PI / 2;
 const SALA = `

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/jsm/GLTFLoader.js';
 import { MAT, LIGERO } from './ligero.js?v=2';
 import { leeGlb } from './glb.js?v=5';
-import { T } from './cine.js?v=17';
+import { T } from './cine.js?v=27';
 const U = 609.4, D = 11.5, PI = Math.PI, SUELO = 0.66; // punto de la calzada y metros hacia dentro; altura del colchón
 const VALLA = [[-6, 2.5], [-6, -3.6], [-3.9, -3.6], [-1.8, -3.6], [0.3, -3.6], [2.4, -3.6], [4.4, -3.6], [4.4, -1.4], [4.4, 0.9], [4.4, 3.2], [4.4, 5.5], [2.3, 5.5], [0.2, 5.5], [-1.9, 5.5], [-4, 5.5], [-6, 5.5], [-6, 4.3]]; // x a lo largo de la calle, z hacia la calzada; el hueco es la entrada
 // niños en el aire: modelo, x, z, giro, periodo, altura del salto, cuánto gira

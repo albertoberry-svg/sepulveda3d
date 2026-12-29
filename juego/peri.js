@@ -2,9 +2,9 @@
 // El local de dentro no es geometría: cada cristal calcula la habitación que se vería detrás (paredes, barra, focos y bailarines), así que cuesta lo que ocupa en pantalla.
 import * as THREE from 'three';
 import { LIGERO } from './ligero.js?v=2';
-import { T } from './cine.js?v=17';
-import { cuadrilla } from './fiesta.js?v=6';
-import { sueltos } from './mesas.js?v=4';
+import { T } from './cine.js?v=27';
+import { cuadrilla } from './fiesta.js?v=16';
+import { sueltos } from './mesas.js?v=14';
 const S0 = -0.68, TX = -0.1108, TZ = 0.9938, NX = -TZ, NZ = TX; // umbral; dirección de la fachada (de izquierda a derecha según se mira) y normal hacia la plaza
 const P = (s, o = 0) => { const z = 1.305 + TZ * s; return [138.48 - 0.1115 * (z - 2.43) + NX * o, z + NZ * o]; }; // s: metros desde la esquina; o: metros por delante del cristal
 const MIRA = Math.atan2(NX, NZ);

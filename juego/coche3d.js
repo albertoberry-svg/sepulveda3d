@@ -3,10 +3,11 @@ import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/jsm/GLTFLoader.js';
 import { LIGERO, MAT } from './ligero.js?v=2';
 import { leeGlb } from './glb.js?v=5';
+import { conVivo, ponUniformes } from './reflejo.js?v=7';
 import { ponParasol, crearCambio } from './parasol.js?v=2';
 import { une } from './mallas.js?v=3';
 import { crearCortes, marca } from './piezas.js?v=4';
-import { T, COCHE_INV } from './cine.js?v=17';
+import { T, COCHE_INV } from './cine.js?v=27';
 import { cargaLogo, encaja } from './rally2/logo.js?v=6';
 import { CONFIG } from './rally2/config.js?v=29';
 import { CONFIG as SIERRA } from './sierra/config.js?v=28';
@@ -14,7 +15,7 @@ import { CONFIG as YARIS } from './yaris/config.js?v=29';
 import { CONFIG as RAID } from './raid/config.js?v=28';
 import { CONFIG as MINI } from './mini/config.js?v=28';
 import { KART_VISIBLE } from './kart/modo.js?v=3';
-import { ponPegatinas, reflejaCristal, texAleron } from './rally2/pegatinas.js?v=18';
+import { ponPegatinas, reflejaCristal, texAleron } from './rally2/pegatinas.js?v=25';
 // medidas de cada modelo: ejes, vía, radio de rueda, plano de la luna (punto y dirección), cristales de los espejos y salida del escape
 const MODELOS = {
   utilitario: { glb: 'utilitario', v: 7, XF: 1.24, XR: -1.32, VIA: 0.80, RAD: 0.325, L: 4.04, W: 1.82, luna: [0.86, 0.93, -0.852, 0.524], barrido: [-0.40, 0.70, 0.05, 0.66], esp: [[0.0075, 1.305, 0.03], [0.4430, 1.015, -1.00], [0.4430, 1.015, 1.00]], tinte: false, mate: true, IM: CONFIG.imagen, zonaAleron: 10.77, tintaAleron: ['#f2f4f7', '#7f9fdc'], llanta: [0.040, 0.041, 0.045, 0.45], escape: [-2.00, 0.232, 0] },
@@ -29,10 +30,10 @@ MODELOS.raid = { glb: 'raid', v: 4, XF: 1.280, XR: -1.580, VIA: 0.775, RAD: 0.36
   sitios: { base: new URL('raid/patrocinador/', import.meta.url).href, marca: 'Peugeot', ovalos: [[1, 0.690, 0, 0.100]], placa: [1.045, -0.50], dorsal: [1.300, -0.44], bajas: 1.015, nombres: [-0.13, 1.045], verif: [-0.585, 1.045], luneta: 1.10, modelo: [0.826, 0.27, 0.200, 0.024], escudos: [[-0.570, 1.280, 0, 0.125, true]] } };
 // el quad no comparte nada con un coche: lleva su propio montaje (raptor/quad3d.js)
 MODELOS.raptor = { glb: 'raptor', jinete: 'raptor_piloto', v: 7, XF: 0.640, XR: -0.640, VD: 0.541, VT: 0.483, RAD: 0.279, L: 1.85, W: 1.18, luna: [0, 0, 1, 0], barrido: [0, 0, 0, 0], ejes: [0.64, -0.64], ojos: [-0.17, 1.585, 0], caida: 1.80, fov: 76, capo: [0.76, 1.06], corte: 8500, huella: [0.64, -0.64, 0.52, 0.64, 0.483], selector: 4.1, atras3: 3.6, altoFuera: 2.05,
-  monta: async (E) => (await import('./raptor/quad3d.js?v=23')).monta(E, { prepara, comun: { inv, lodo, fango, moja } }) };
+  monta: async (E) => (await import('./raptor/quad3d.js?v=33')).monta(E, { prepara, comun: { inv, lodo, fango, moja } }) };
 // el kart tampoco comparte nada: va en kart/ y solo existe donde lo permite kart/modo.js
 if (KART_VISIBLE) MODELOS.kart = { glb: 'kart', jinete: 'kart_piloto', v: 3, XF: 0.5225, XR: -0.5225, VD: 0.565, VT: 0.595, RAD: 0.1395, RADD: 0.127, L: 1.80, W: 1.40, luna: [0, 0, 1, 0], barrido: [0, 0, 0, 0], ejes: [0.52, -0.52], ojos: [-0.29, 0.862, 0], caida: 1.80, fov: 78, capo: [0.60, 0.62], corte: 15500, huella: [0.52, -0.52, 0.56, 0.52, 0.595], selector: 3.4, atras3: 3.1, altoFuera: 1.45,
-  monta: async (E) => (await import('./kart/kart3d.js?v=11')).monta(E, { prepara, comun: { inv, lodo, fango, moja } }) };
+  monta: async (E) => (await import('./kart/kart3d.js?v=22')).monta(E, { prepara, comun: { inv, lodo, fango, moja } }) };
 const inv = { value: new THREE.Matrix4() }, tiembla = { value: new THREE.Vector4() }, tono = { value: new THREE.Color(0x14307c) }, limpia = { value: 0 }, moja = { value: 0 }, seca = { value: 0 }, atras = { value: 0 }, lodo = { value: 0 }, fango = { value: 0 }, piso = { value: -9 }, panza = { value: 0 }; // lodo: suciedad acumulada en la chapa; fango: barro recién caído en la luna
 const PER = 0.92, A0 = -86, A1 = 17; // barrido del limpiaparabrisas, en grados
 const plano = { value: new THREE.Vector4() }, barr = { value: new THREE.Vector4() }; // barr: eje y largo de cada escobilla
@@ -62,7 +63,7 @@ function prepara(m, dentro, tinte = true, mate = false, ejes = null) { const per
     if (ejes) f = f.replaceAll('vCo.x - 1.17', `vCo.x - ${ejes[0].toFixed(3)}`).replaceAll('vCo.x + 1.20', `vCo.x + ${(-ejes[1]).toFixed(3)}`).replace('vec2(0.85, 0.42)', 'vec2(0.45, 0.36)').replace('vec2(-1.62, 0.45)', 'vec2(-1.50, 0.40)').replace('smoothstep(-1.75, -1.95, vCo.x)', 'smoothstep(-1.55, -1.75, vCo.x)'); // barro alrededor de las ruedas de este coche
     if (lote) { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 rm; varying vec4 vRm;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRm = rm;');
       f = f.replace('#include <common>', '#include <common>\nvarying vec4 vRm;').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor *= vRm.x;').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor *= vRm.y;').replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= vRm.z;\n#endif'); }
-    sh.fragmentShader = f; };
+    if (!dentro) { ponUniformes(sh.uniforms); f = conVivo(f); } sh.fragmentShader = f; };
   m.customProgramCacheKey = () => 'coche3d' + (lote ? 'L' : '') + (calca ? 'k' + tinte : pin ? (tinte ? 'p' : mate === 'liso' ? 'pl' : mate ? 'pnm' : 'pn') : m.name === 'int_mono' ? 'm' : m.name === 'piloto_t' ? 't' : pan ? 's' : persona ? 'q' : dentro ? 'd' + m.name : 'f' + tinte) + (ejes ? 'e' + ejes : ''); return m;
 }
 const gotas = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, uniforms: { inv, T, limpia, moja, seca, plano, barr, lodo, fango, luna: { value: 0 } },
@@ -87,8 +88,9 @@ const tira = (b) => b.grupo.traverse((o) => { o.geometry?.dispose(); for (const 
 export const LIVIANO = { si: false }; const CON_L = ['utilitario', 'yaris', 'sierra', 'raid', 'mini', 'piloto', 'copiloto', 'equipo'], nomGlb = (n) => (LIVIANO.si && !LIGERO && CON_L.includes(n) ? n + '_l' : n);
 export const archivoCoche = (id) => { const E = MODELOS[id] || MODELOS.utilitario; return `${nomGlb(E.glb)}.glb.gz?v=${E.v}`; }; // para pedirlo por adelantado (adelanta.js)
 export const archivosCoche = (id) => { const E = MODELOS[id], G = (n, v) => new URL(`${MAT}${nomGlb(n)}.glb.gz?v=${v}`, import.meta.url).href; return !E ? [] : E.jinete ? [G(E.glb, E.v), G(E.jinete, E.v)] : [G(E.glb, E.v), G('piloto', 11), G('copiloto', 11), G('equipo', 2)]; }; // todo lo que hace falta para sacarlo
+export const MONTADO = { f: null }; // en el móvil, el juego aligera aquí cada coche recién traído
 export async function cargaCoche(id0) {
-  const H = {}, cual = (id) => (MODELOS[id] ? id : 'utilitario'), trae = async (id) => (H[cual(id)] ||= await (MODELOS[cual(id)].monta || monta)(MODELOS[cual(id)])); let act = await trae(id0);
+  const H = {}, cual = (id) => (MODELOS[id] ? id : 'utilitario'), trae = async (id) => { const k = cual(id); if (!H[k]) { const b = await (MODELOS[k].monta || monta)(MODELOS[k]); if (MONTADO.f) MONTADO.f(b); H[k] = b; } return H[k]; }; let act = await trae(id0);
   const pon = (cfg) => { act = H[cual(cfg.id)] || act; if (LIGERO) for (const k of Object.keys(H)) if (H[k] !== act) { tira(H[k]); delete H[k]; } plano.value.set(...act.E.luna); barr.value.set(...act.E.barrido); piso.value = act.E.piso ?? -9; return act.pon(cfg); };
   return new Proxy({}, { set: (_, k, v) => { act[k] = v; return true; }, get: (_, k) => (k === 'trae' ? trae : k === 'pon' ? pon : k === 'then' ? undefined : act[k]) });
 }
@@ -109,7 +111,7 @@ async function monta(E) {
   const pomo = (() => { const o = a.scene.getObjectByName('pomo'); return o ? new THREE.Vector3().setFromMatrixPosition(o.matrixWorld).applyMatrix4(new THREE.Matrix4().copy(cu.matrixWorld).invert()) : null; })(); ponParasol(cu, cuerpo, E.luna);
   cuerpo.add(faros); if (E.extra) { cuerpo.add(extra); extra.visible = E.IM.baca !== false; } junta(cu, cuerpo, [...MOV, 'medP', 'medP001', 'pantalla']); MOV.forEach((n) => { const o = a.scene.getObjectByName(n), g = new THREE.Group(); new THREE.Matrix4().copy(cu.matrixWorld).invert().multiply(o.matrixWorld).decompose(g.position, g.quaternion, g.scale); junta(o, g); g.userData.q0 = g.quaternion.clone(); if (n.startsWith('limpia')) { const k = n === 'limpiaA' ? 0 : 2; g.position.z = E.barrido[k]; g.scale.x *= E.barrido[k + 1] / 0.50; } cuerpo.add(g); mov[n] = g; });
   // pantallas
-  const lz = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return { c, t, g: c.getContext('2d') }; }, pa = lz(280, 160), me = lz(290, 60), mp = (t) => prepara(Object.assign(new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 1.1, roughness: 0.3 }), { name: 'int_pantalla' }));
+  const lz = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.userData.vivo = true; return { c, t, g: c.getContext('2d') }; }, pa = lz(280, 160), me = lz(290, 60), mp = (t) => prepara(Object.assign(new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 1.1, roughness: 0.3 }), { name: 'int_pantalla' }));
   const cara = (w, h, x, y, z, t) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h).rotateY(-Math.PI / 2), mp(t)); o.position.set(x, y, z); cuerpo.add(o); return o; }; if (E.pantalla !== false) cara(0.195, 0.108, 0.3025, 0.985, -0.035, pa.t); cara(...(E.odo || [0.145, 0.03, 0.360, 0.935, 0.42]), me.t);
   // relojes de aguja: velocímetro y cuentavueltas
   const AGU = (E.agujas || []).map(([x, y, z, r, que, max]) => { const g = new THREE.Group(), mk = (geo, c, e) => { const m = new THREE.Mesh(geo, prepara(new THREE.MeshStandardMaterial({ name: 'int_aguja', color: c, emissive: c, emissiveIntensity: e, roughness: 0.5 }))); g.add(m); }; mk(new THREE.BoxGeometry(0.002, r * 1.12, r * 0.055).translate(0, r * 0.40, 0), 0xff5a20, 0.5); mk(new THREE.CylinderGeometry(r * 0.11, r * 0.11, 0.004, 20).rotateZ(Math.PI / 2), 0x1c1c1e, 0); const e = new THREE.Group(); e.position.set(x, y, z); e.rotation.z = -0.10; e.add(g); cuerpo.add(e); return { g, que, max, v: 0 }; });

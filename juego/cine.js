@@ -2,6 +2,7 @@
 // En el canal alfa de la escena viajan dos marcas: menos de 1 = suelo mojado (cuánto refleja); 2 = coche del jugador (no se desenfoca).
 import * as THREE from 'three';
 import { MAT } from './ligero.js?v=2';
+import { VIVO, GLSL as REFLEJO, ponUniformes } from './reflejo.js?v=7';
 
 export const SOL = new THREE.Vector3(-0.62, 0.40, -0.48).normalize(); // sol bajo de tarde, que se cuela entre la lluvia
 export const COCHE_INV = { value: new THREE.Matrix4().makeTranslation(0, -999, 0) };
@@ -9,7 +10,7 @@ export const T = { value: 0 }; // reloj común de los sombreadores
 const SOL_CIELO = 11 * Math.PI / 180, SOL_U = 0.5986;
 export const SOL_VISTO = new THREE.Vector3(SOL.x, Math.tan(SOL_CIELO) * Math.hypot(SOL.x, SOL.z), SOL.z).normalize();
 // color del aire según hacia dónde se mira: crema encendida hacia el sol, ocre apagado de espaldas (la llovizna dispersa la luz hacia delante)
-export const NIEBLA = `vec3 nieC(vec3 V, vec3 so){ float a = dot(V, so), s = max(a + 0.10 * V.y * V.y * a, 0.0), s2 = s * s, s4 = s2 * s2, s8 = s4 * s4; a = 0.5 + 0.5 * a; return vec3(0.385, 0.315, 0.225) + vec3(0.25, 0.175, 0.09) * a * a + vec3(0.42, 0.295, 0.15) * s4 * s + vec3(0.52, 0.375, 0.19) * s8 * s8 * s8 * s2; }`;
+export const NIEBLA = `vec3 nieC(vec3 V, vec3 so){ float a = dot(V, so), s = max(a + 0.10 * V.y * V.y * a, 0.0), s2 = s * s, s4 = s2 * s2, s8 = s4 * s4; a = 0.5 + 0.5 * a; return vec3(0.350, 0.318, 0.268) + vec3(0.285, 0.172, 0.047) * a * a + vec3(0.42, 0.295, 0.15) * s4 * s + vec3(0.52, 0.375, 0.19) * s8 * s8 * s8 * s2; }`;
 const carga = (u) => new Promise((ok, ko) => new THREE.TextureLoader().load(new URL(u.replace('mat/', MAT), import.meta.url).href, ok, undefined, ko));
 
 export const poda = (L, f, k = 0) => (f >= 1 ? L : L.filter((_, i) => { const s = Math.sin(i * 91.7 + k * 17.3 + 4.1) * 43758.5453; return s - Math.floor(s) < f; })); // se queda con una parte, repartida por igual
@@ -26,12 +27,12 @@ void main(){ vec3 n = normalize(d); float el = asin(clamp(n.y, -1.0, 1.0)) - 0.0
   float s = max(dot(n, sol), 0.0), nube = smoothstep(0.55, 1.25, l2); c *= mix(vec3(0.74, 0.635, 0.50), vec3(0.94, 0.745, 0.51), 0.5 + 0.5 * dot(n, sol)); // nubes teñidas
   c += vec3(1.0, 0.76, 0.44) * (0.30 * pow(s, 4.0) * (0.5 + nube) + 0.8 * pow(s, 30.0) * (0.6 + 0.8 * nube) + 3.0 * pow(s, 260.0));
   c = mix(nieC(n, sol), c, smoothstep(0.0, 0.30, n.y));
-  if (env > 0.5) { c = min(c, vec3(9.0)) + vec3(1.0, 0.74, 0.42) * 9.0 * pow(s, 90.0); c = mix(vec3(0.10, 0.092, 0.065), c, smoothstep(-0.06, 0.02, n.y)); }
+  if (env > 0.5) { c = min(c, vec3(9.0)) + vec3(1.0, 0.74, 0.42) * 9.0 * pow(s, 90.0); c *= vec3(0.93, 1.0, 1.13); c = mix(vec3(0.215, 0.172, 0.112), c, smoothstep(-0.06, 0.02, n.y)); }
   gl_FragColor = vec4(c, 1.0); }` });
   const domo = new THREE.Mesh(new THREE.SphereGeometry(1300, 48, 24), m); domo.renderOrder = 3; // después de lo opaco: solo se calcula el cielo que se ve
   domo.frustumCulled = false;
   const pm = new THREE.PMREMGenerator(renderer), es = new THREE.Scene(); m.uniforms.env.value = 1; es.add(domo); scene.environment = pm.fromScene(es, 0.0, 0.1, 3000).texture; m.uniforms.env.value = 0; pm.dispose();
-  scene.environmentIntensity = 1.0; scene.add(domo); return domo;
+  scene.environmentIntensity = 0.80; scene.add(domo); return domo; // menos cielo y más sol: así se separan luz y sombra
 }
 
 // ---------------------------------------------------------------- lluvia
@@ -78,28 +79,30 @@ void main(){ vec2 c0 = cen(uv0); float d = prof(c0); if (d >= 1.0) { gl_FragColo
 
   // luz indirecta tapada + reflejos en lo mojado + niebla
   const mComp = pase(COMUN + `uniform sampler2D tAO; uniform vec3 sol; uniform float near, conAO, pasos; ${NIEBLA}
-float lin(vec3 p){ return (VP * vec4(p, 1.0)).w; }
+${REFLEJO}float lin(vec3 p){ return (VP * vec4(p, 1.0)).w; }
 vec3 color(vec2 u){ return min(textureLod(tC, u, 0.0).rgb, vec3(14.0)); }
 void main(){ vec4 c = textureLod(tC, uv0, 0.0); float d = prof(uv0); vec3 P = mundo(uv0, d), V = P - ojo; float z = length(V); V /= z; float coche = step(1.5, c.a);
   vec3 Ng = cross(dFdx(P), dFdy(P)), c0 = c.rgb; // la inclinación se mide aquí, fuera de los «if»: dentro, algunas gráficas de Windows dan un número inválido en el borde de lo mojado y salía un contorno de luz
   if (d < 1.0) {
-    ${Q.ao ? 'c.rgb *= mix(1.0, textureLod(tAO, uv0, 0.0).r, 0.85 * conAO); // sin oclusión, su textura está en negro: hay que dejar de usarla' : ''}
+    ${Q.ao ? '{ float o = mix(1.0, textureLod(tAO, uv0, 0.0).r, 0.92 * conAO); vec3 al = clamp(c.rgb * 1.6, 0.0, 0.75); c.rgb *= max(vec3(o), ((o * (2.0404 * al - 0.3324) + (-4.7951 * al + 0.6417)) * o + (2.7552 * al + 0.6903)) * o); } // la luz que rebota en los rincones claros los tiñe de su color; // sin oclusión, su textura está en negro: hay que dejar de usarla' : ''}
     float moj = clamp(1.0 - c.a, 0.0, 1.0);
     if (moj > 0.10 && z < 95.0) {
       float lN = length(Ng); vec3 N = lN > 1e-12 ? Ng / lN : vec3(0.0, 1.0, 0.0); if (N.y < 0.0) N = -N; N = normalize(mix(N, vec3(0.0, 1.0, 0.0), N.y < 0.8 ? 1.0 : 0.25));
       float jit = ign(gl_FragCoord.xy + fract(T) * 61.0), rug = (1.0 - moj) * 0.05 + 0.002; vec2 k = (vec2(h21(floor(P.xz * 90.0)), h21(floor(P.zx * 90.0) + 7.0)) - 0.5) * rug; N = normalize(N + vec3(k.x, 0.0, k.y));
-      vec3 R = reflect(V, N); float fr = 0.04 + 0.96 * pow(clamp(1.0 - dot(-V, N), 0.0, 1.0), 5.0); vec3 Q = P + N * (0.03 + z * 0.003); float paso = 0.16 + z * 0.012, t = paso * jit; bool ok = false; vec2 rh = normalize(R.xz), sh = normalize(sol.xz); float al = max(dot(rh, sh), 0.0); vec3 bru = nieC(normalize(vec3(R.x, abs(R.y) * 0.5, R.z)), sol) * moj * (0.55 * fr + 0.20 * pow(al, 7.0) * smoothstep(0.0, 0.10, fr + 0.03)); vec2 u; float ant = 0.0;
-      for (int i = 0; i < ${Q.reflejos}; i++) { if (float(i) >= pasos) break; t += paso; paso *= ${(1 + 0.19 * Math.pow(26 / Math.max(6, Q.reflejos), 0.95)).toFixed(3)}; vec3 S = Q + R * t; vec4 s = VP * vec4(S, 1.0); if (s.w < near) break; u = s.xy / s.w * 0.5 + 0.5; if (u.x < 0.0 || u.x > 1.0 || u.y < 0.0 || u.y > 1.0) break; float q = prof(u); if (q >= 1.0) { ant = t; continue; } float dz = s.w - lin(mundo(u, q));
+      vec3 R = reflect(V, N); float fr = 0.04 + 0.96 * pow(clamp(1.0 - dot(-V, N), 0.0, 1.0), 5.0); vec3 Q = P + N * (0.03 + z * 0.003); float paso = 0.16 + z * 0.012, t = paso * jit; bool ok = false; vec2 rh = normalize(R.xz), sh = normalize(sol.xz); float al = max(dot(rh, sh), 0.0); vec3 bru = nieC(normalize(vec3(R.x, abs(R.y) * 0.5, R.z)), sol) * moj * (0.55 * fr + 0.20 * pow(al, 7.0) * smoothstep(0.0, 0.10, fr + 0.03)); vec2 u; float ant = 0.0, kv = 0.0, np = pasos; ${VIVO ? 'if (cuboF > 0.0) { kv = cuboF * smoothstep(38.0, 14.0, distance(P, cuboP[0])); if (moj < 0.23 && kv > 0.98) np = 0.0; } // ahí manda el cubo: no hace falta buscar en la pantalla' : ''}
+      for (int i = 0; i < ${Q.reflejos}; i++) { if (float(i) >= np) break; t += paso; paso *= ${(1 + 0.19 * Math.pow(26 / Math.max(6, Q.reflejos), 0.95)).toFixed(3)}; vec3 S = Q + R * t; vec4 s = VP * vec4(S, 1.0); if (s.w < near) break; u = s.xy / s.w * 0.5 + 0.5; if (u.x < 0.0 || u.x > 1.0 || u.y < 0.0 || u.y > 1.0) break; float q = prof(u); if (q >= 1.0) { ant = t; continue; } float dz = s.w - lin(mundo(u, q));
         if (dz > 0.0 && dz < paso * 1.6 + 0.25 && S.y - P.y > 0.10 + z * 0.004) { float a = ant, b = t; for (int j = 0; j < 5; j++) { float m = (a + b) * 0.5; vec4 e = VP * vec4(Q + R * m, 1.0); vec2 w = e.xy / e.w * 0.5 + 0.5; if (e.w - lin(mundo(w, prof(w))) > 0.0) { b = m; u = w; } else a = m; } t = b; ok = true; break; } ant = t; }
-      if (ok) { float ab = (0.25 + (1.0 - moj) * 2.6) * clamp(t * 0.5, 0.2, 5.0) / z * 0.06; vec3 r = color(u) * 0.3 + color(u + vec2(0.0, ab)) * 0.22 + color(u - vec2(0.0, ab)) * 0.22 + color(u + vec2(ab * 0.2, 2.0 * ab)) * 0.13 + color(u - vec2(ab * 0.2, 2.0 * ab)) * 0.13;
-        float bor = smoothstep(0.0, 0.08, u.x) * smoothstep(1.0, 0.92, u.x) * smoothstep(1.0, 0.9, u.y); c.rgb = mix(c.rgb, r, clamp(fr * 1.35, 0.0, 1.0) * moj * bor); c.rgb += bru * 0.75 * smoothstep(0.75, 0.35, moj); }
-      else c.rgb += bru; // el suelo mojado devuelve la bruma encendida
+      float mr = clamp(fr * 1.35, 0.0, 1.0) * moj, w = 0.0; vec3 r = vec3(0.0);
+      if (ok) { float ab = (0.25 + (1.0 - moj) * 2.6) * clamp(t * 0.5, 0.2, 5.0) / z * 0.06; r = color(u) * 0.3 + color(u + vec2(0.0, ab)) * 0.22 + color(u - vec2(0.0, ab)) * 0.22 + color(u + vec2(ab * 0.2, 2.0 * ab)) * 0.13 + color(u - vec2(ab * 0.2, 2.0 * ab)) * 0.13;
+        w = smoothstep(0.0, 0.08, u.x) * smoothstep(1.0, 0.92, u.x) * smoothstep(1.0, 0.9, u.y); }
+      ${VIVO ? 'if (cuboF > 0.0) { w *= mix(1.0, smoothstep(0.22, 0.46, moj), kv); c.rgb = mix(c.rgb, vivo(P, R, 0.10 + (1.0 - moj) * 0.45), mr * kv * (1.0 - w)); bru *= 1.0 - 0.45 * kv * (1.0 - w); } // lo poco mojado, y lo que se sale de la pantalla, se busca en el cubo del coche: sale difuminado y sin punteado' : ''}
+      c.rgb = mix(c.rgb, r, mr * w) + bru * mix(1.0, 0.75 * smoothstep(0.75, 0.35, moj), w); // el suelo mojado devuelve la bruma encendida
     }
   }
   if (any(isnan(c.rgb)) || any(isinf(c.rgb))) c.rgb = any(isnan(c0)) || any(isinf(c0)) ? vec3(0.0) : c0; // un número inválido nunca se pinta como luz
   float s = max(dot(V, sol), 0.0); vec3 nie = nieC(V, sol);
-  float f = d < 1.0 ? 1.0 - exp(-pow(z * mix(0.0044, 0.0078, s * s * s), 1.15) * (1.0 - coche)) : exp(-max(V.y, 0.0) * 9.0) * 0.85;
-  c.rgb = mix(c.rgb, nie, clamp(f, 0.0, 0.93)); gl_FragColor = vec4(min(c.rgb, vec3(40.0)), coche); }`, { tC: esc.texture, tD: esc.depthTexture, tAO: ao2.texture, conAO: 1, pasos: Q.reflejos });
+  float f = d < 1.0 ? 1.0 - exp(-pow(z * mix(0.0037, 0.0078, s * s * s), 1.15) * (1.0 - coche)) : exp(-max(V.y, 0.0) * 9.0) * 0.85;
+  c.rgb = mix(c.rgb, nie, clamp(f, 0.0, 0.93)); gl_FragColor = vec4(min(c.rgb, vec3(40.0)), coche); }`, { tC: esc.texture, tD: esc.depthTexture, tAO: ao2.texture, conAO: 1, pasos: Q.reflejos }); ponUniformes(mComp.uniforms);
 
   const mBlur = pase(COMUN + `uniform mat4 VPa; uniform float blur; void main(){ vec4 c = textureLod(tC, uv0, 0.0); if (c.a > 0.5 || blur <= 0.0) { gl_FragColor = c; return; }
   float d = min(prof(uv0), 0.99999); vec4 q = VPa * vec4(mundo(uv0, d), 1.0); vec2 v = (uv0 - (q.xy / q.w * 0.5 + 0.5)) * blur; float l = length(v); if (l > 0.045) v *= 0.045 / l; if (l < 0.0006) { gl_FragColor = c; return; }
@@ -115,7 +118,7 @@ void main(){ vec2 q = uv0 - 0.5; float r2 = dot(q, q); vec2 ca = q * r2 * 0.006;
   c += textureLod(tG, uv0, 0.0).rgb * 0.16; c += textureLod(tR, uv0, 0.0).rgb * vec3(1.0, 0.76, 0.44) * 0.26 * (1.0 - 0.8 * step(0.5, textureLod(tC, uv0, 0.0).a));
   c = aces(c * expo); float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = mix(vec3(l), c, 1.04); c *= mix(vec3(0.99, 1.0, 0.97), vec3(1.015, 1.0, 0.965), smoothstep(0.05, 0.6, l)); c = pow(max(c, 0.0), vec3(1.10));
   c *= 1.0 - smoothstep(0.22, 0.70, r2) * 0.35; c = mix(c * 12.92, 1.055 * pow(max(c, 1e-5), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
-  c += (h21(gl_FragCoord.xy + fract(T) * 91.0) - 0.5) * 0.028; gl_FragColor = vec4(c, 1.0); }`, { tC: B.texture, tG: sube[0].texture, tR: rayos.texture, nitidez: 0.35, expo: 1.12, tD: null });
+  c += (h21(gl_FragCoord.xy + fract(T) * 91.0) - 0.5) * 0.028; gl_FragColor = vec4(c, 1.0); }`, { tC: B.texture, tG: sube[0].texture, tR: rayos.texture, nitidez: 0.35, expo: 1.17, tD: null });
 
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mFin), sq = new THREE.Scene(), cq = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); quad.frustumCulled = false; sq.add(quad);
   const pinta = (m, d) => { quad.material = m; renderer.setRenderTarget(d); renderer.render(sq, cq); };

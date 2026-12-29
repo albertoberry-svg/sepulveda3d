@@ -3,33 +3,34 @@ import { rebaja, allana } from './suelo-plaza.js?v=2';
 import { crearPanelMeta } from './panelmeta.js?v=4';
 import * as THREE from 'three';
 import { pixText, textW } from './font.js?v=54';
-import { buildExtras } from './extras.js?v=96';
+import { buildExtras } from './extras.js?v=97';
 import { crearPlataforma } from './plataforma.js?v=85';
 import { rank } from './ranking.js?v=75';
 import { RECO } from './recorrido.js?v=4';
-import { crearFX } from './fx.js?v=76';
+import { crearFX } from './fx.js?v=86';
 import { crearFuegos } from './fuegos.js?v=54';
 import { crearSonido } from './sound.js?v=56';
 import { CARS, STAT_NAMES, buildCar } from './cars.js?v=77';
 import { REAL, lamb, filtros } from './estilo.js?v=54';
-import { buildAmbiente } from './ambiente.js?v=124';
+import { buildAmbiente } from './ambiente.js?v=125';
 import { cajaDe, mueve } from './choque.js?v=2';
 import { LIGERO, CAIDA, apunta, sueltaMallas } from './ligero.js?v=2';
-import { encoge } from './encoge.js?v=1';
-import { crearCalidad, NOMBRE, ORDEN, AJUSTES, QUITA, PERDIDA, apuntaPerdida } from './calidad.js?v=14';
-import * as CI from './cine.js?v=17';
+import { encoge, compacta } from './encoge.js?v=3';
+import { crearCalidad, NOMBRE, ORDEN, AJUSTES, QUITA, PERDIDA, apuntaPerdida } from './calidad.js?v=16';
+import * as CI from './cine.js?v=27';
+import { crearReflejo, VIVO } from './reflejo.js?v=7';
 import { crearAligera, matricesQuietas } from './aligera.js?v=1';
 import { crearFps } from './fps.js?v=5';
 import { crearCabeza } from './cabeza.js?v=1';
-import * as MA from './materiales.js?v=41';
-import * as BO from './bosque.js?v=16';
+import * as MA from './materiales.js?v=51';
+import * as BO from './bosque.js?v=26';
 import { crearMando } from './mando.js?v=8';
 import { crearFisica } from './fisica.js?v=106';
-import { crearSonidoCine } from './sonido.js?v=50';
-import { crearPublico, FLASH } from './publico.js?v=19';
-import { crearSalpica, HUELLA } from './salpica.js?v=45';
+import { crearSonidoCine } from './sonido.js?v=51';
+import { crearPublico, FLASH } from './publico.js?v=29';
+import { crearSalpica, HUELLA } from './salpica.js?v=55';
 import { crearCosas } from './cosas.js?v=2';
-import { crearVuelco, PENA } from './vuelco.js?v=10';
+import { crearVuelco, PENA } from './vuelco.js?v=20';
 import { crearDanos, AJUSTE as AJ } from './danos.js?v=9';
 import { crearDestrozo } from './destrozo.js?v=7';
 import { crearPanel } from './panel-danos.js?v=13';
@@ -58,7 +59,7 @@ import { crearManto } from './manto.js?v=4';
 import { crearLiebre } from './liebre.js?v=5';
 import { crearRocas } from './rocas.js?v=5';
 import { adelanta } from './adelanta.js?v=7';
-import { CADA as COCHES_CADA, LIVIANO, cargaCoche, crearAparcados, archivoCoche, archivosCoche } from './coche3d.js?v=113';
+import { CADA as COCHES_CADA, LIVIANO, MONTADO, cargaCoche, crearAparcados, archivoCoche, archivosCoche } from './coche3d.js?v=124';
 document.body.classList.add(REAL ? 'real' : 'pixel');
 
 const $ = (id) => document.getElementById(id);
@@ -148,7 +149,7 @@ renderer.setPixelRatio(REAL ? Math.min(devicePixelRatio || 1, 2) : 1); renderer.
 const scene = new THREE.Scene(); const SKY = REAL ? 0xc4d9e8 : 0xd3e4ee; scene.background = new THREE.Color(0x8fbfe6); scene.fog = REAL ? new THREE.FogExp2(SKY, 0.00115) : new THREE.Fog(SKY, 170, 900);
 const cam = new THREE.PerspectiveCamera(62, 1, CINE ? 0.06 : 0.5, 1500);
 scene.add(new THREE.HemisphereLight(REAL ? 0xcfe4ff : 0xffffff, 0x7a6c50, REAL ? 1.05 : 0.85));
-const sun = new THREE.DirectionalLight(0xfff1d6, REAL ? 2.7 : 1.4), SUNDIR = CINE ? CI.SOL.clone() : new THREE.Vector3(-300, 420, -200).normalize(); if (CINE) { sun.color.set(1, 0.77, 0.47); sun.intensity = 2.3; scene.fog = null; } sun.castShadow = true; scene.add(sun, sun.target);
+const sun = new THREE.DirectionalLight(0xfff1d6, REAL ? 2.7 : 1.4), SUNDIR = CINE ? CI.SOL.clone() : new THREE.Vector3(-300, 420, -200).normalize(); if (CINE) { sun.color.set(1, 0.79, 0.52); sun.intensity = 4.5; scene.fog = null; } sun.castShadow = true; scene.add(sun, sun.target);
 sun.shadow.mapSize.set(CINE ? Q.sombra || 512 : REAL ? 4096 : 2048, CINE ? Q.sombra || 512 : REAL ? 4096 : 2048); const SH = CINE ? Q.lejos : REAL ? 95 : 70; Object.assign(sun.shadow.camera, { left: -SH, right: SH, top: SH, bottom: -SH, near: 20, far: 900 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = REAL ? 0.25 : 0.35; sun.shadow.radius = REAL ? 3 : 1; if (CINE) { sun.shadow.normalBias = 0.10; sun.shadow.bias = -0.0003; }
 { // cielo: cúpula con degradado, sol cuadrado y nubes de cajas
   const sg = new THREE.SphereGeometry(1300, 24, 12), cp = sg.attributes.position, cc = [], c0 = new THREE.Color(0xdcebf0), c1 = new THREE.Color(0x9ccaf0), c2 = new THREE.Color(0x4f93dc), t = new THREE.Color();
@@ -234,9 +235,9 @@ if (CINE && PUEBLO && NC === 891) console.log('plaza llana', allana(PUEBLO.objet
 let ESQ = null; if (CINE && PUEBLO && NC === 891) try { ESQ = await import('./esquinas.js?v=3'); console.log('esquinas', ESQ.redondea(PUEBLO.objetos), 'seto', ESQ.apartaSeto(PUEBLO.objetos, CIR, ground)); } catch (e) { console.error('esquinas', e); } // la punta de una casa, redondeada
 let ARCADAS = null; if (CINE && PUEBLO && NC === 891) try { const A = await import('./arcadas.js?v=4'); await A.crearArcadas(scene, Q.fino); console.log('arcadas', A.despeja(PUEBLO.objetos)); ARCADAS = A; } catch (e) { console.error('arcadas', e); } // la esquina de los soportales, a la línea del vecino
 let PLAZUELA = null; if (CINE && PUEBLO && NC === 891) try { const Z = await import('./plazuela.js?v=5'); await Z.crearPlazuela(scene, Q.fino); console.log('plazuela', Z.despeja(PUEBLO.objetos)); PLAZUELA = Z; } catch (e) { console.error('plazuela', e); } // la fuente y las casas que la rodean
-let QUEDA = null; if (PLAZUELA) try { QUEDA = await import('./queda.js?v=5'); console.log('queda', QUEDA.despeja(PUEBLO.objetos)); } catch (e) { console.error('queda', e); } // La Queda y El Castillo: la fachada de la plaza
+let QUEDA = null; if (PLAZUELA) try { QUEDA = await import('./queda.js?v=15'); console.log('queda', QUEDA.despeja(PUEBLO.objetos)); } catch (e) { console.error('queda', e); } // La Queda y El Castillo: la fachada de la plaza
 let RELOJ = null; if (CINE && PUEBLO && NC === 891) try { const R = await import('./reloj.js?v=4'); await R.crearReloj(scene, Q.fino); console.log('reloj', R.despeja(PUEBLO.objetos)); RELOJ = R; } catch (e) { console.error('reloj', e); } // el edificio del reloj de la plaza, modelado aparte: si no carga, se queda el dibujado
-let PERI = null, BAR = null, JUAN = null; if (CINE && PUEBLO && NC === 891) try { const B = await import('./bar.js?v=6'); console.log('bar', B.quitaSombrillas(PUEBLO.objetos, ground)); BAR = B; } catch (e) { console.error('bar', e); } // Bar DeCanto
+let PERI = null, BAR = null, JUAN = null; if (CINE && PUEBLO && NC === 891) try { const B = await import('./bar.js?v=16'); console.log('bar', B.quitaSombrillas(PUEBLO.objetos, ground)); BAR = B; } catch (e) { console.error('bar', e); } // Bar DeCanto
 const MINIS = CINE && PUEBLO ? PUEBLO.objetos.filter((m) => m.userData.mini) : []; // carpintería menuda: solo se dibuja de cerca
 const RESERVA = []; // cajas sencillas de las casas que dibuja PUEBLO: se ven si hay que quitarlo
 // edificios (una sola malla con colores por vértice) + segmentos para colisiones
@@ -435,25 +436,25 @@ if (CINE) {
   CINE_ARB.push(...AMB.arbolesUsr); // en lo pavimentado no crece nada (plaza, aceras y delante del Ayuntamiento)
   const limpio = LIMPIO;
   var SOS = await (await import('./emergencias.js?v=3')).crearEmergencias(scene, AMB.sos3d, true).catch((e) => { console.error('emergencias', e); return null; });
-  var CASTILLO = null; if (CINE && NC === 891) try { CASTILLO = await (await import('./castillo.js?v=4')).crearCastillo({ scene, ground, CIR, addSeg, fino: Q.fino }); } catch (e) { console.error('castillo', e); } // el castillo hinchable de las fiestas
+  var CASTILLO = null; if (CINE && NC === 891) try { CASTILLO = await (await import('./castillo.js?v=14')).crearCastillo({ scene, ground, CIR, addSeg, fino: Q.fino }); } catch (e) { console.error('castillo', e); } // el castillo hinchable de las fiestas
   if (PUEBLO && NC === 891) try { (await import('./correos.js?v=2')).crearRampa({ scene, PL, ground }); } catch (e) { console.error('rampa', e); }
 var MESAS = []; // las terrazas de los bares: mesas, sillas y vasos sueltos
-if (CINE && PUEBLO && NC === 891) PERI = await import('./peri.js?v=6').then((m) => m.crearPeri({ scene, ground, addSeg, dSeg: EXTRAS.dSeg, onRoad, mesas: MESAS })).catch((e) => { console.error('peri', e); return null; }); // la Taberna del Peri, de fiesta
-if (PUEBLO && NC === 891) JUAN = await import('./juan.js?v=4').then((m) => m.crearJuan(scene)).catch((e) => { console.error('juan', e); return null; }); // Juan, grabando el rally
+if (CINE && PUEBLO && NC === 891) PERI = await import('./peri.js?v=16').then((m) => m.crearPeri({ scene, ground, addSeg, dSeg: EXTRAS.dSeg, onRoad, mesas: MESAS })).catch((e) => { console.error('peri', e); return null; }); // la Taberna del Peri, de fiesta
+if (PUEBLO && NC === 891) JUAN = await import('./juan.js?v=14').then((m) => m.crearJuan(scene)).catch((e) => { console.error('juan', e); return null; }); // Juan, grabando el rally
 if (BAR) BAR = await BAR.crearBar({ scene, ground, addSeg, dSeg: EXTRAS.dSeg, onRoad, mesas: MESAS }).catch((e) => { console.error('bar', e); return null; }); // cartel, sombrilla, mesa alta y gente
-var RINCON = []; if (CINE && PUEBLO && NC === 891) for (const [f, crea] of [['aficionados.js?v=4', 'crearAficionados'], ['lona.js?v=3', 'crearLona'], ...(PLAZUELA ? [['fidelia.js?v=5', 'crearFidelia']] : []), ...(QUEDA ? [['queda.js?v=5', 'crearQueda']] : []), ...(RELOJ ? [['sanza.js?v=4', 'crearSanza']] : [])]) try { RINCON.push(await (await import('./' + f))[crea]({ scene, ground, addSeg, dSeg: EXTRAS.dSeg, onRoad, mesas: MESAS, PUEBLO, fino: Q.fino })); } catch (e) { console.error(f, e); } // rincones con su gente
+var RINCON = []; if (CINE && PUEBLO && NC === 891) for (const [f, crea] of [['aficionados.js?v=14', 'crearAficionados'], ['lona.js?v=13', 'crearLona'], ...(PLAZUELA ? [['fidelia.js?v=15', 'crearFidelia']] : []), ...(QUEDA ? [['queda.js?v=15', 'crearQueda']] : []), ...(RELOJ ? [['sanza.js?v=4', 'crearSanza']] : [])]) try { RINCON.push(await (await import('./' + f))[crea]({ scene, ground, addSeg, dSeg: EXTRAS.dSeg, onRoad, mesas: MESAS, PUEBLO, fino: Q.fino })); } catch (e) { console.error(f, e); } // rincones con su gente
 var ENSERES = null; if (PLAZUELA && ARCADAS) try { ENSERES = await (await import('./enseres.js?v=5')).crearEnseres({ scene, ground: (x, z) => ground(x, z), dSeg: EXTRAS.dSeg }); RINCON.push(ENSERES); } catch (e) { console.error('enseres', e); } // las dos tiendas de barro, con el género en la calle
-  var ACC = AMB.accidente && await (await import('./accidente.js?v=5')).crearAccidente(scene, AMB.accidente, ground).catch((e) => { console.error('accidente', e); return null; });
+  var ACC = AMB.accidente && await (await import('./accidente.js?v=15')).crearAccidente(scene, AMB.accidente, ground).catch((e) => { console.error('accidente', e); return null; });
   if (AMB.quiosco) await (await import('./quiosco.js?v=3')).crearQuiosco(scene, AMB.quiosco, ground).catch((e) => console.error('quiosco', e));
   var NAVI = null; if (NC === 891) try { const nv = await import('./navidad.js?v=4'); if (nv.ES_NAVIDAD) NAVI = nv.crearNavidad({ alSentido, scene, CIR, NC, ground, addSeg }); } catch (e) { console.error('navidad', e); } // luces de la plaza, solo en Navidad
   var CRUCES = null; if (CINE && NC === 891) try { CRUCES = (await import('./cruces.js?v=7')).crearCruces({ scene, ground, CIR, NC, alSentido }); } catch (e) { console.error('cruces', e); } // barreras que cierran las dos calles por las que no va la carrera
   var BARR = null; if (CINE && NC === 891) try { const curva = []; for (let k = 768; k <= 797; k++) { const x = CIR[k * 2 + 2] - CIR[k * 2 - 2], z = CIR[k * 2 + 3] - CIR[k * 2 - 1], l = Math.hypot(x, z); curva.push([CIR[k * 2] - z / l * 4.14, CIR[k * 2 + 1] + x / l * 4.14]); } BARR = (await import('./barreras.js?v=5')).crearBarreras({ scene, ground, addSeg, SEG, HALF, CELL, ck, filas: [...(CRUCES?.filas || []), { pts: curva, via: null }] }); alSentido((v) => BARR.sentido(v)); BARR.sentido(INV); } catch (e) { console.error('barreras', e); } // de agua, rojas y blancas: las de los cruces y todo el exterior de la curva que sube del Caslilla
   var META = null, libreArco = () => true; if (NC === 891) try { const mt = await import('./meta.js?v=5'); META = await mt.crearMeta({ scene, CIR, H: PL.H, addSeg }); libreArco = mt.libreMeta; } catch (e) { console.error('meta', e); } // arco de salida y meta
-  var BOX = null; if (CINE && NC === 891) try { BOX = await (await import('./box.js?v=21')).crearBox({ alSentido, scene, PL, ground: PL.ground, addSeg }); } catch (e) { console.error('box', e); } // zona de asistencia antes de la meta
+  var BOX = null; if (CINE && NC === 891) try { BOX = await (await import('./box.js?v=22')).crearBox({ alSentido, scene, PL, ground: PL.ground, addSeg }); } catch (e) { console.error('box', e); } // zona de asistencia antes de la meta
   var SEMF = null; if (CINE && !VISTA) try { SEMF = (await import('./semaforo.js?v=2')).crearSemaforo(); } catch (e) { console.error('semáforo', e); } // el de cinco focos, arriba, en la salida
   var SALIDA = null, SALIDAS = null; if (NC === 891) try { const { crearSalida: crearS } = await import('./salida.js?v=4'); SALIDA = crearS({ scene, CIR, NC, ground: PL.ground }); SALIDAS = [SALIDA, crearS({ scene, CIR: CRI, NC, ground: PL.ground })]; SALIDAS[1].grupo.visible = false; } catch (e) { console.error('salida', e); } // línea de salida: el piloto se coloca y pide la cuenta atrás
   posaTodo(); var ONL = null; // juego en línea: se crea al final de la carga
-  var TELE = null, MEGA = null, libreTele = () => true; if (NC === 891) try { const tl = await import('./pantalla.js?v=6'); TELE = await tl.crearPantalla({ scene, ground, renderer, CIR, NC, H: PL.H, addSeg }); libreTele = tl.librePantalla; if (CINE) MEGA = (await import('./megafonia.js?v=6')).crearMegafonia({ snd, centro: TELE.centro }); } catch (e) { console.error('pantalla', e); } // pantalla gigante de la horquilla
+  var TELE = null, MEGA = null, libreTele = () => true; if (NC === 891) try { const tl = await import('./pantalla.js?v=17'); TELE = await tl.crearPantalla({ scene, ground, renderer, CIR, NC, H: PL.H, addSeg }); libreTele = tl.librePantalla; if (CINE) MEGA = (await import('./megafonia.js?v=6')).crearMegafonia({ snd, centro: TELE.centro }); } catch (e) { console.error('pantalla', e); } // pantalla gigante de la horquilla
   var APARC = await crearAparcados(scene, AMB.aparcados3d); var ROCAS = null; const M2 = [], libre = (x, z, d) => !onRoad(x, z) && EXTRAS.dSeg(x, z) > d;
   for (let i = 0; i < NC; i++) { const k2 = (i + 1) % NC, tx = CIR[k2 * 2] - CIR[i * 2], tz = CIR[k2 * 2 + 1] - CIR[i * 2 + 1], l = Math.hypot(tx, tz) || 1, nx = -tz / l, nz = tx / l;
     for (const s of [-1, 1]) {
@@ -473,7 +474,7 @@ var ENSERES = null; if (PLAZUELA && ARCADAS) try { ENSERES = await (await import
   CINE_ARB.forEach((q) => { if (q[3] < 4) q[1] -= Math.min(0.5, Math.hypot(ground(q[0] + 0.8, q[2]) - ground(q[0] - 0.8, q[2]), ground(q[0], q[2] + 0.8) - ground(q[0], q[2] - 0.8)) / 1.6 * q[3] * 0.22); }); // arbustos asentados en la ladera
   const altos = CINE_ARB.filter((q) => q[3] >= 4), bajos = CINE_ARB.filter((q) => q[3] < 4); CINE_ARB = [...CI.poda(altos, 0.55 + 0.45 * Q.plantas, 3), ...CI.poda(bajos, Q.plantas, 4)]; const orla = await BO.crearOrla(scene, CI.poda(O2.filter((q) => !limpio(q[0], q[2], 0.8)), Q.plantas, 5), Q.alcance); await BO.crearBosque(scene, CINE_ARB, Q.sombra > 0); if (FLORA.length) await BO.crearBosque(scene, FLORA, Q.sombra > 0); const mat3 = await BO.crearMatas(scene, CI.poda(M2, Q.plantas, 6), Q.alcance); MATAS = { mira(x, z) { mat3.mira(x, z); orla.mira(x, z); } }; console.log('orla', O2.length); console.log('cine', CINE_ARB.length, 'árboles', M2.length, 'matas');
 }
-const POST = CINE ? CI.crearPost(renderer, Q) : null; const ALIGERA = CINE && !/aligera=0/.test(location.search) ? crearAligera({ scene, renderer, fuera: [car] }) : null; if (ALIGERA || (REAL === false && !/aligera=0/.test(location.search))) matricesQuietas();
+const POST = CINE ? CI.crearPost(renderer, Q) : null, REFLEJO = CINE && VIVO && !VISTA && !/vivo=0/.test(location.search) ? crearReflejo(renderer) : null; let vivoCada = 1, tR = 0, tipR = 16, cedeR = 0; const ALIGERA = CINE && !/aligera=0/.test(location.search) ? crearAligera({ scene, renderer, fuera: [car] }) : null; if (ALIGERA || (REAL === false && !/aligera=0/.test(location.search))) matricesQuietas();
 // los sombreadores se preparan para el lienzo donde de verdad se pinta: hechos para la pantalla no servían y había que compilarlos todos dos veces (321 en vez de 160; en el iPhone la carga se atascaba en el 91 %)
 if (POST) for (const k of ['compile', 'compileAsync']) { const f = renderer[k].bind(renderer); renderer[k] = (...a) => { const r = renderer.getRenderTarget(); if (r) return f(...a); renderer.setRenderTarget(POST.objetivo); try { return f(...a); } finally { renderer.setRenderTarget(null); } }; }
 // ---------------------------------------------------------------- estado de carrera
@@ -1004,7 +1005,7 @@ function frame(now) {
       repon() { COCHE3D.camara(cb, DENTRO); COCHE3D.situa(car); VUELCO?.sombra(car); skyDome.position.copy(cam.position); skyDome.scale.setScalar(1); FLASH.alto.value = renderer.domElement.height; } }); }
   if (CINE && sombraCada <= 1) renderer.shadowMap.autoUpdate = true; else if (CINE) { renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = (frame.nS = (frame.nS || 0) + 1) % sombraCada === 0 || corte0 !== st.camCorte; }
   if (ALIGERA && !VISTA) ALIGERA.mira(cam, vivo, DENTRO && CAMARA === 'cabina');
-  if (POST) POST.render(scene, cam, dt, corte0 !== st.camCorte || st.phase === 'ready'); else renderer.render(scene, cam); corte0 = st.camCorte; if (VENTANA()) pintaVentana();
+  if (POST) POST.render(scene, cam, dt, corte0 !== st.camCorte || st.phase === 'ready'); else renderer.render(scene, cam); if (REFLEJO && st.phase !== 'load') { const k = vivoCada && vivoCada * (DENTRO && CAMARA === 'cabina' ? 4 : 1); const dR = tR ? performance.now() - tR : 16; tR = performance.now(); tipR += (dR < tipR ? 0.1 : 0.01) * (Math.min(dR, 60) - tipR); const justo = dR > tipR * 1.35 && ++cedeR < 6; /* imagen que va tarde: el reflejo cede el turno, como mucho cinco veces seguidas */ if (!justo) cedeR = 0; if (!k || (!justo && (frame.nR = (frame.nR || 0) + 1) % k === 0) || REFLEJO.hechas < 6) REFLEJO.paso(scene, tmpA.set(car.position.x, car.position.y + 0.9, car.position.z), [car, LLUVIA], skyDome, dt, k ? 1 : 0, Math.cos(st.th) * (DENTRO ? 1 : -1), Math.sin(st.th) * (DENTRO ? 1 : -1)); } corte0 = st.camCorte; if (VENTANA()) pintaVentana();
   const b = best();
   { const s = `Récord ${b ? fmt(b) : '—'}`; if (frame.tl !== s) $('tl').textContent = frame.tl = s; } drawClock();
   if (TELEM) { if (!esR2() && TELEM.visible) TELEM.alterna(false); TELEM.pinta(now, sp, st.phase !== 'ready' && st.phase !== 'load' && !VISTA); }
@@ -1090,7 +1091,7 @@ const entorno = scene.environment;
 function pintaNiveles() { const e = CAL.equipo, rc = CAL.recomendado, n = CAL.nivel; $('niv').querySelector('.eq').innerHTML = `Calidad recomendada para tu equipo (${esc(e.gpu || 'gráfica desconocida')}): <b>${NOMBRE[rc]}</b>`; $('niv').querySelector('.ns').innerHTML = ORDEN.map((k) => `<button type="button" data-n="${k}" class="${k === n ? 'on' : ''}${k === rc ? ' rec' : ''}" title="${QUITA[k]}">${NOMBRE[k]}</button>`).join(''); $('niv').querySelector('.qu').textContent = `${NOMBRE[n]}: ${QUITA[n]}`; }
 // lo que se puede aflojar en marcha, sin recargar (la vegetación, el público y los materiales se fijan al cargar)
 function aplicaVivo(q) {
-  CINE_PX = q.px * fPuntos; fPuntos = 1; ponPuntos(); Object.assign(POST.V, { ao: Q.ao > 0 && q.ao > 0, reflejos: Math.min(Q.reflejos, q.reflejos), estela: q.estela, rayos: q.rayos }); LLUVIA.geometry.instanceCount = Math.round(11000 * q.lluvia); COCHES_CADA.n = q.espejos; sombraCada = q.cada;
+  CINE_PX = q.px * fPuntos; fPuntos = 1; ponPuntos(); Object.assign(POST.V, { ao: Q.ao > 0 && q.ao > 0, reflejos: Math.min(Q.reflejos, q.reflejos), estela: q.estela, rayos: q.rayos }); LLUVIA.geometry.instanceCount = Math.round(11000 * q.lluvia); COCHES_CADA.n = q.espejos; vivoCada = q.vivo; sombraCada = q.cada;
   sun.castShadow = Q.sombra > 0; const ts = q.sombra || 512; if (Q.sombra && sun.shadow.mapSize.x !== ts) { sun.shadow.mapSize.set(ts, ts); sun.shadow.map?.dispose(); sun.shadow.map = null; frame.nS = -1; } // en marcha no se apagan del todo: habría que rehacer todos los materiales y daría un tirón
   PUEBLO?.objetos.forEach((m) => { m.castShadow = q.sombraTodo && !m.userData.mini && !m.userData.suelo; });
 }
@@ -1110,8 +1111,9 @@ let SOBRAN = null; const respira = (n, t) => window.__carga?.(n, t) ?? new Promi
 const subeTexturas = async (dentro, a, b, txt) => { const T = new Set(), mete = (v) => { if (v && v.isTexture && v.image && !v.isRenderTargetTexture && !v.isVideoTexture) T.add(v); };
   scene.traverse((o) => { for (const m of [].concat(o.material || [])) { Object.values(m).forEach(mete); if (m.uniforms) Object.values(m.uniforms).forEach((u) => mete(u && u.value)); if (dentro) Object.values(renderer.properties.get(m).uniforms || {}).forEach((u) => mete(u && u.value)); } });
   if (CINE && MA.TX) Object.values(MA.TX).forEach(mete);
-  if (LIGERO) { const K = new Map([...T].map((t) => [t, ''])); scene.traverse((o) => { for (const m of [].concat(o.material || [])) { const k = String(m.customProgramCacheKey?.()), c = /^cine-edift/.test(k) ? 'cartel' : k === 'cine-mata' ? 'mata' : /^cine-(campo|calzada|arcen)/.test(k) ? 'fija' : /^coche3d/.test(k) ? 'coche' : ''; if (c) for (const v of Object.values(m)) if (K.has(v)) K.set(v, c); } }); SOBRAN = encoge(K); console.log('texturas reducidas', SOBRAN.n, 'de', T.size); }
+  if (LIGERO) { const K = new Map([...T].map((t) => [t, ''])); scene.traverse((o) => { for (const m of [].concat(o.material || [])) { const k = String(m.customProgramCacheKey?.()), c = /^cine-edift/.test(k) ? 'cartel' : k === 'cine-mata' ? 'mata' : /^cine-(campo|calzada|arcen)/.test(k) ? 'fija' : /^coche3d/.test(k) ? 'coche' : ''; if (c) for (const v of Object.values(m)) if (K.has(v)) K.set(v, c); } }); SOBRAN = encoge(K); console.log('texturas reducidas', SOBRAN.n, 'de', T.size, 'compartidas', SOBRAN.juntas); }
   const L = [...T]; let t0 = performance.now(); await respira(a, txt); for (let i = 0; i < L.length; i++) { try { renderer.initTexture(L[i]); } catch (e) { /* textura sin datos todavía */ } if (performance.now() - t0 > 60) { await respira(a + b * i / L.length, txt); t0 = performance.now(); } } SOBRAN?.suelta(); };
+if (LIGERO) MONTADO.f = (b) => { const K = new Map(); b.grupo.traverse((o) => { for (const m of [].concat(o.material || [])) for (const v of Object.values(m)) if (v && v.isTexture && v.image && !v.isRenderTargetTexture) K.set(v, 'coche'); }); try { const S = encoge(K); for (const t of K.keys()) renderer.initTexture(t); S.suelta(); } catch (e) { console.warn('coche ligero', e); } }; // los coches que se eligen después, igual que el primero
 await subeTexturas(false, 80, 5, 'Subiendo texturas'); // en la gráfica ya hay copia: se sueltan antes de montar el paisaje, que es el momento de más memoria
 const SUSTOS = crearSustos((t) => { if (st.phase === 'race' && !st.paused) snd.di(t, true); }, () => !!VUELCO?.activo); // el copiloto chilla al volcar y luego le echa la bronca al piloto
 if (CINE && !VISTA) VUELCO = crearVuelco({ scene, ground, onRoad, SEG, CELL, ck, HALF, COCHE3D, RESTOS, snd, chispa: fx.chispa, MANDO, SOL: SUNDIR, arboles: [...CINE_ARB], rocas: AMB.rocas, gente: AMB.PEOPLE, cuanta: LIGERO ? 0.45 : 0.4 + 0.6 * Q.plantas, id: () => CFG.id, color: () => ({ sierra: '#f1f0ea', raid: '#f0aa14', raptor: '#123a9c', kart: '#0b1a33', mini: '#9b1218' }[CFG.id] || '#8d9094'),
@@ -1122,6 +1124,7 @@ if (CINE) { try { reset(); } catch (e) { console.warn(e); } }
 if (CINE) scene.traverse((o) => { const m = [].concat(o.material || [])[0]; if (m && /^cine-(campo|calzada|arcen|solado)$/.test(String(m.customProgramCacheKey?.()))) o.renderOrder = 2; }); // el suelo, lo más caro, después de lo que lo tapa
 if (CINE && PUEBLO) sueltaMallas([...PUEBLO.objetos, ...RESERVA]); // la gráfica ya tendrá su copia
 await respira(86, 'Preparando los materiales');
+if (LIGERO) try { console.log('normales compactas, MB menos', compacta(scene, THREE, [car])); } catch (e) { console.warn('normales', e); }
 try {
   if (LIGERO) { const luz = (o) => { let l = false; o.traverse((q) => { if (q.isLight) l = true; }); return l; }, C = scene.children.filter((o) => !luz(o)), YA = new Set(); let P = []; // en el móvil, por tandas: todos a la vez es un pico que el teléfono puede no aguantar
     for (let i = 0; i < C.length; i++) { let nuevo = false; C[i].traverse((o) => { for (const m of [].concat(o.material || [])) if (!YA.has(m)) { YA.add(m); nuevo = true; } }); if (nuevo) P.push(renderer.compileAsync(C[i], cam, scene)); if (P.length >= 10) { await Promise.all(P); P = []; await respira(86 + 4.9 * i / C.length, 'Preparando los materiales'); } } await Promise.all(P); }

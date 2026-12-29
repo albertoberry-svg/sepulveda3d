@@ -1,7 +1,7 @@
 // Aficionados sentados en la peña de Los Arcos viendo pasar el rally (Alberto, 26-12-2026). La gente se modela en taller_blender/rocas_gente/.
 import * as THREE from 'three';
 import { LIGERO } from './ligero.js?v=2';
-import { cuadrilla } from './fiesta.js?v=6';
+import { cuadrilla } from './fiesta.js?v=16';
 const A = [0.395, -0.918], N = [-0.918, -0.395], EN = (t, d) => [135.2 + A[0] * t - N[0] * d, 100.2 + A[1] * t - N[1] * d], CARA = Math.atan2(N[0], N[1]); // t a lo largo de la calle, d hacia dentro de la peña
 // [modelo, t, d, altura del asiento, giro, ritmo, qué lleva, piedra debajo]
 const GENTE = [['anima', -4.25, 1.50, -5.52, -0.30, 5.2, '', 1], ['cerveza', -3.42, 1.72, -5.40, 0.12, 0.7, 'caña', 1], ['saluda', -0.55, 1.42, -4.78, -0.22, 4.6, '', 1], ['palmas', 0.78, 1.02, -5.69, -0.10, 7.5, '', 0], ['graba', 1.50, 1.02, -5.67, 0.16, 0.6, 'movil', 0], ['mira', 2.28, 1.42, -4.20, 0.10, 0.55, '', 1], ['senala', 3.05, 1.48, -4.32, -0.32, 0.9, '', 1], ['atras', 3.80, 1.50, -5.30, 0.05, 0.6, '', 1]];

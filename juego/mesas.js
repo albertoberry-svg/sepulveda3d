@@ -1,7 +1,7 @@
 // Mesas, sillas, taburetes, sombrillas y vasos de las terrazas (Alberto, 26-12-2026: «las mesas que salgan volando»). Cada mueble es una pieza suelta con la misma física que los cacharros
 // de las tiendas (enseres.js): todo el bar sigue siendo una sola malla, así que quieto no cuesta más que antes. Ya no son topes: el coche se los lleva por delante.
 import { tienda, sueloPlazuela } from './enseres.js?v=5';
-import { vaso } from './fiesta.js?v=6';
+import { vaso } from './fiesta.js?v=16';
 export function sueltos() {
   const L = []; let A = null;
   return { L, get destino() { return A; },

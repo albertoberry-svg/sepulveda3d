@@ -2,7 +2,7 @@
 // se levanta la tierra y saltan los trozos. La física está en vuelco-fisica.js. El coche no se estropea. Un golpe de frente no cuenta como accidente.
 import * as THREE from 'three';
 import { crearFisica } from './vuelco-fisica.js?v=5';
-import { COCHE_INV } from './cine.js?v=17';
+import { COCHE_INV } from './cine.js?v=27';
 export const PENA = 5; // segundos que se suman al terminar; además, el reloj no se para durante el vídeo
 const V3 = THREE.Vector3, Q4 = THREE.Quaternion, cl = (x, a, b) => (x < a ? a : x > b ? b : x), R = Math.random, NPO = 260, NTR = 300;
 const RAY = 1.0; // altura de los muros de piedra sobre la calzada

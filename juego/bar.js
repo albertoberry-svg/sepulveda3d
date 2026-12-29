@@ -2,8 +2,8 @@
 // mesa alta y ocho vecinos bebiendo y animando. La gente se modela en taller_blender/bar/. Sustituye a las dos sombrillas cerradas del pueblo dibujado.
 import * as THREE from 'three';
 import { LIGERO } from './ligero.js?v=2';
-import { cuadrilla } from './fiesta.js?v=6';
-import { sueltos } from './mesas.js?v=4';
+import { cuadrilla } from './fiesta.js?v=16';
+import { sueltos } from './mesas.js?v=14';
 import { vacia } from './reloj.js?v=4';
 const PI = Math.PI, X0 = -70, MURO = 23.66, MESA = [-72.25, 24.72], CERRADA = [-73.95, 24.12]; // la pared va casi recta en x; la calle queda hacia +z
 // [modelo, x, z, giro (0 mira a la calle), ritmo, lo que lleva: caña, vino o bandeja]

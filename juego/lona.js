@@ -1,7 +1,7 @@
 // La lona de «Luminaria» en el piñón junto al Ayuntamiento (Alberto, 26-12-2026: propaganda de un grupo de teatro sin ánimo de lucro). El cartel es el suyo, tal cual.
 import * as THREE from 'three';
 import { MAT, LIGERO } from './ligero.js?v=2';
-import { T } from './cine.js?v=17';
+import { T } from './cine.js?v=27';
 const RAZON = 518 / 386, SITIOS = [ // centro del borde de arriba, normal hacia la calle, ancho; balcon: cuelga suelta de la barandilla
   { x: 25.72 - 0.208 * 3.04 - 0.978 * 0.22, z: 16.3 + 0.978 * 3.04 - 0.208 * 0.22, y: 5.15, n: [-0.978, -0.208], an: 3.5, giro: 0.0098, focos: true } /* a 10 cm del muro y paralela a él: las esquinas se metían dentro; con dos focos (Alberto, 26-12-2026) */,
   { x: 16.45 * 0.7431 + 17.27 * 0.6691, z: -16.45 * 0.6691 + 17.27 * 0.7431, y: 3.20, n: [0.6691, 0.7431], an: 2.3, balcon: true }];

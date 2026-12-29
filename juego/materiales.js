@@ -1,7 +1,7 @@
 // Materiales del nivel «Cine»: fotografías CC0 de Poly Haven aplicadas en coordenadas del mundo, con suelo mojado y charcos.
 import * as THREE from 'three';
 import { MAT } from './ligero.js?v=2';
-import { T, SOL, COCHE_INV } from './cine.js?v=17';
+import { T, SOL, COCHE_INV } from './cine.js?v=27';
 import { RT, rj, esc, GLSL as FIRME, PUEBLO_T, MANTO } from './firme.js?v=7';
 import { PIN, GLSL as PINTADA } from './pintadas.js?v=12';
 const carga = (u) => new Promise((ok, ko) => new THREE.TextureLoader().load(new URL(u.replace('mat/', MAT), import.meta.url).href, ok, undefined, ko));
@@ -85,14 +85,14 @@ as *= mix(0.80, 0.42, humedo); as = mix(as, as * 0.42 + vec3(0.006, 0.005, 0.003
 float lat = abs(X - 0.5) * 7.4, co1 = fr(w * 1.3), co2 = fr(w * 7.0), come = smoothstep(3.34, 3.62, lat + (co1 - 0.5) * 1.15 + (co2 - 0.5) * 0.42), verde = smoothstep(0.40, 0.62, fr(w * 2.3 + 17.0)); vec3 tie = mix(texture2D(monC, w / 1.7).rgb * vec3(0.55, 0.50, 0.42), texture2D(hieC, w / 1.3).rgb * vec3(0.40, 0.58, 0.27), verde); float mus = smoothstep(2.6, 3.5, lat) * smoothstep(0.56, 0.74, fr(w * 3.1 + 40.0)) * 0.6; as = mix(as, vec3(0.055, 0.078, 0.026), mus * (1.0 - limpio) * (1.0 - charco)); come *= (1.0 - charco * 0.75) * (1.0 - limpio); as = mix(as, tie * (0.65 + 0.7 * co2), come);
 if (terr > 0.5) { float a2, bo = (fj(w * 1.6) - 0.5) * 0.62 + (co2 - 0.5) * 0.30, tapado = smoothstep(0.40, 0.66, vMan.x * 1.12 + bo * (1.0 - smoothstep(0.86, 1.0, vMan.x))); vec3 ts = tierras(w, 1.0 - 0.75 * smoothstep(0.55, 0.9, rod), a2); float fina = smoothstep(0.02, 0.5, vMan.x + bo * 0.7) * (1.0 - tapado); /* polvo fino en el borde */ as = mix(as, ts * 0.62, fina * 0.55); as = mix(as, ts * mix(0.70, 1.0, smoothstep(0.5, 1.0, tapado)) * (0.86 + 1.6 * clamp(vMan.y, 0.0, 0.12)), tapado);
   al = al * (1.0 - tapado) + a2 * tapado + 0.012 * tapado; an.rg = mix(an.rg, vec2(0.5), tapado); charco *= 1.0 - max(tapado, fina); humedo *= 1.0 - 0.92 * tapado; hierro *= 1.0 - tapado; junta *= 1.0 - tapado; hoyo *= 1.0 - tapado; come = max(come * (1.0 - fina), tapado); } diffuseColor.rgb = as;`,
-  luz: 'reflectedLight.indirectSpecular *= 0.5;',
+  luz: 'reflectedLight.indirectSpecular *= 0.5; reflectedLight.directSpecular *= 0.6;',
   rug: 'roughnessFactor = mix(mix(0.62, 0.30, humedo) + (1.0 - an.b) * 0.12, 0.035, charco); roughnessFactor = mix(roughnessFactor, 0.93, come); roughnessFactor = mix(roughnessFactor, 0.30, max(junta * 0.6, hierro * 0.8) * (1.0 - charco));',
   normal: `{ vec2 n = (an.rg * 2.0 - 1.0) * mix(0.9, 0.35, humedo) * (1.0 - charco); { vec3 px = dFdx(vMun), py = dFdy(vMun); float hx = dFdx(al), hy = dFdy(al), de = px.x * py.z - px.z * py.x; de = abs(de) < 1e-9 ? 1e-9 : de; vec2 gr = vec2(hx * py.z - hy * px.z, hy * px.x - hx * py.x) / de; gr *= min(1.0, 0.9 / (length(gr) + 1e-4)); n += vec2(-gr.x, gr.y) * 1.7 * (1.0 - charco) * (1.0 - smoothstep(0.35, 1.0, lejos)); } 
 #ifndef BASICO
 if (lejos < 1.0) n += ondas(w) * charco * 0.10 * (1.0 - lejos);
 #endif
  vec3 ar = (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz; if (dot(normal, ar) < 0.0) normal = -normal; normal = normalize((viewMatrix * vec4(normalize(vec3(n.x, 1.0, -n.y)), 0.0)).xyz + normal - ar); }`,
-  alfa: '1.0 - mix((0.30 * humedo + 0.06) * (1.0 - 0.55 * seco), 0.96, charco) * (1.0 - come)' });
+  alfa: '1.0 - mix((0.30 * humedo + 0.06) * (1.0 - 0.20 * seco), 0.96, charco) * (1.0 - come)' });
 // arcén: tierra, gravilla y musgo
 export const matArcen = () => base(new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 'arcen', { hieC: TX.hierba_c, monC: TX.monte_c, asfC: TX.asfalto_c }, { tierras: 1, suelo: true, color: `vec2 w = vMun.xz; float c2 = fb(w * 7.0), ve = smoothstep(0.36, 0.60, fb(w * 1.7 + 17.0)); vec3 gr = texture2D(asfC, w / 1.1).rgb * vec3(0.62, 0.55, 0.43), ti = texture2D(monC, w / 1.7).rgb * vec3(0.42, 0.37, 0.28), hi = texture2D(hieC, w / 1.3).rgb * vec3(0.42, 0.60, 0.26); diffuseColor.rgb = mix(mix(mix(ti, gr, smoothstep(0.45, 0.65, fb(w * 3.7 + 5.0))), hi, ve) * (0.65 + 0.7 * c2), vec3(0.060, 0.053, 0.048) * (0.7 + 0.6 * c2), max(step(16.0, w.x) * step(w.y, 25.4) * step(-60.0, w.y), step(108.5, w.x) * step(w.x, 130.5) * step(95.0, w.y) * step(w.y, 114.0))); if (terr > 0.5) { float a2; vec3 ts = tierras(w, 0.3, a2); diffuseColor.rgb = mix(diffuseColor.rgb, ts * 0.85, smoothstep(0.30, 0.52, fj(w * 0.9 + 3.0) + (c2 - 0.5) * 0.4 + 0.10 + (terr > 1.5 && terr < 2.5 ? 0.24 : 0.0))); }`, rug: 'roughnessFactor = 0.92;' });
 // campo: pasto seco y monte, teñidos por el mapa original; calles del pueblo mojadas

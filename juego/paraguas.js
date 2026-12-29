@@ -2,7 +2,7 @@
 // La persona es una foto que gira de 45 en 45 grados (publico.js): el paraguas usa el mismo giro y sale siempre de su mano cerrada. De cerca, completo; de lejos, sencillo.
 import * as THREE from 'three';
 import { LIGERO } from './ligero.js?v=2';
-import { SOL, T } from './cine.js?v=17';
+import { SOL, T } from './cine.js?v=27';
 const h = (i, k) => { const s = Math.sin(i * 91.7 + k * 213.3) * 43758.5453; return s - Math.floor(s); };
 const R = 0.56, H = 0.25, ALTO = 0.86, Q = 1.22; // radio, fondo de la copa y altura sobre la mano
 // el puño de cada persona en sus dos posturas (lo escribe taller_blender/paraguas/gente_mano.py): x derecha, y atrás, z arriba
