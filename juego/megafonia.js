@@ -24,23 +24,28 @@ export function crearMegafonia({ snd, centro }) {
     if (hechas.has(id) || ctx.currentTime < fin) return; const c = cola && cola.id === id ? cola : (cola = { id, n: uno(l), t: ctx.currentTime }), b = trae(ctx, c.n); if (!b || (copiloto() && ctx.currentTime - c.t < 1.2)) return; // al copiloto se le espera como mucho 1,2 s: hay navegadores que dejan «hablando» encendido
     hechas.add(id); cola = null; voz = ctx.createBufferSource(); voz.buffer = b; voz.connect(N.voz.vol); voz.start(); fin = ctx.currentTime + b.duration + 0.25; M.dicho.push(c.n); if (M.dicho.length > 20) M.dicho.shift();
   }
+  // Aitor va en el Hyundai (lo pone en el cristal): casi en la mitad de las pasadas el speaker lo nombra, una vez por pasada y sin repetir frase en la misma carrera
+  const AITOR = { llega: ['aitor_llega1', 'aitor_llega2'], vuelve: ['aitor_vuelve1', 'aitor_vuelve2'], frena: ['aitor_frena'], sale: ['aitor_sale1', 'aitor_sale2'] }; let plan = {}, dichas = new Set();
+  function deAitor(id, lap, donde) { if (id !== 'utilitario') return null; if (!(lap in plan)) { const q = Math.random() < 0.45 ? uno(['llega', 'llega', 'frena', 'sale']) : '', L = q ? AITOR[q === 'llega' && lap > 1 ? 'vuelve' : q].filter((n) => !dichas.has(n)) : []; plan[lap] = L.length ? [q, uno(L)] : ['', '']; if (L.length) dichas.add(plan[lap][1]); } return plan[lap][0] === donde ? plan[lap][1] : null; }
+  const llega = (id, lap) => deAitor(id, lap, 'llega') || (lap === 1 ? 'llega_' + id : lap === 2 ? 'vuelta2' : 'vuelta3');
   function guion(ctx, { k, v, lap, id, difer: d, modo, parado }) {
     const km = v * 3.6, L = lap + ':';
     if (modo === 'repite') return habla(ctx, L + 'rep', ['repe1', 'repe2']);
     if (modo === 'anuncio') return habla(ctx, L + 'anu', ['peri']);
     if (parado > 14) return habla(ctx, L + 'para', ['parado1', 'parado2']);
     if (v < 6) return;
-    if (k >= 252 && k < 270 && !(id === 'kart' && lap === 1)) return habla(ctx, L + 'llega', [lap === 1 ? 'llega_' + id : lap === 2 ? 'vuelta2' : 'vuelta3']);
+    if (k >= 252 && k < 270 && !(id === 'kart' && lap === 1)) return habla(ctx, L + 'llega', [llega(id, lap)]);
     if (k >= 282 && k < 300) return habla(ctx, L + 'vel', [km < 97 ? 'aplauso' : 'v' + Math.min(160, Math.round(km / 10) * 10)]);
-    if (k >= 319 && k < 336) return habla(ctx, L + 'frena', ['horquilla1', 'horquilla2', 'horquilla3']);
+    if (k >= 319 && k < 336) { const a = deAitor(id, lap, 'frena'); return habla(ctx, L + 'frena', a ? [a] : ['horquilla1', 'horquilla2', 'horquilla3']); }
+    if (k >= 341 && k < 366 && deAitor(id, lap, 'sale')) return habla(ctx, L + 'sale', [deAitor(id, lap, 'sale')]);
     if (k >= 341 && k < 366) return habla(ctx, L + 'sale', d === null || d === undefined ? ['sale1', 'sale2'] : d < -0.6 ? ['delante1', 'delante2'] : d < 0.6 ? ['cerca'] : d < 8 ? ['detras1', 'detras2'] : ['lejos']);
   }
 
   return { M, para, get nodos() { return N; }, get suena() { return !!src; }, get hablando() { return !!snd.ctx && snd.ctx.currentTime < fin; },
     paso({ cam, dentro, corre, carrera, k, v, lap, id, difer, modo, parado, dt }) {
       const ctx = snd.ctx, d = cam.position.distanceTo(centro); M.dist = d; if (!ctx || !snd.salida) return; const t = ctx.currentTime;
-      if (!carrera && (hechas.size || voz)) { hechas = new Set(); callaVoz(); } // carrera nueva, frases nuevas
-      if (carrera && d < 700) { if (!pide) pide = abre(ctx, 'mat/tele_musica.m4a?v=1').then((b) => { buf = b; }).catch((e) => console.warn('megafonía', e)); if (d > ALCANCE && !(id === 'kart' && lap === 1)) trae(ctx, lap === 1 ? 'llega_' + id : lap === 2 ? 'vuelta2' : 'vuelta3'); } // se descarga un poco antes de llegar
+      if (!carrera && (hechas.size || voz)) { hechas = new Set(); plan = {}; dichas = new Set(); callaVoz(); } // carrera nueva, frases nuevas
+      if (carrera && d < 700) { if (!pide) pide = abre(ctx, 'mat/tele_musica.m4a?v=1').then((b) => { buf = b; }).catch((e) => console.warn('megafonía', e)); if (d > ALCANCE && !(id === 'kart' && lap === 1)) trae(ctx, llega(id, lap)); } // se descarga un poco antes de llegar
       if (d > ALCANCE + 40 || !carrera) { if (N) { N.mus.vol.gain.setTargetAtTime(0, t, 0.15); N.voz.vol.gain.setTargetAtTime(0, t, 0.15); } fuerza = 0; M.vol = 0; if (src && (calla += dt) > 1.5) para(); dAnt = null; return; }
       calla = 0; if (!N) monta(ctx); if (buf && !src && M.musica) suena(ctx);
       const q = lim(1 - (d - 18) / (ALCANCE - 18), 0, 1); fuerza = q ** 1.35; const e = cam.matrixWorld.elements, lado = ((centro.x - cam.position.x) * e[0] + (centro.y - cam.position.y) * e[1] + (centro.z - cam.position.z) * e[2]) / d;

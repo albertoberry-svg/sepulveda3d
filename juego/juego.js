@@ -9,7 +9,7 @@ import { rank } from './ranking.js?v=75';
 import { RECO } from './recorrido.js?v=4';
 import { crearFX } from './fx.js?v=76';
 import { crearFuegos } from './fuegos.js?v=54';
-import { crearSonido } from './sound.js?v=55';
+import { crearSonido } from './sound.js?v=56';
 import { CARS, STAT_NAMES, buildCar } from './cars.js?v=77';
 import { REAL, lamb, filtros } from './estilo.js?v=54';
 import { buildAmbiente } from './ambiente.js?v=124';
@@ -25,7 +25,7 @@ import * as MA from './materiales.js?v=41';
 import * as BO from './bosque.js?v=16';
 import { crearMando } from './mando.js?v=8';
 import { crearFisica } from './fisica.js?v=106';
-import { crearSonidoCine } from './sonido.js?v=49';
+import { crearSonidoCine } from './sonido.js?v=50';
 import { crearPublico, FLASH } from './publico.js?v=19';
 import { crearSalpica, HUELLA } from './salpica.js?v=45';
 import { crearCosas } from './cosas.js?v=2';
@@ -37,7 +37,7 @@ import { crearAverias } from './averias.js?v=13';
 import { crearRestos } from './restos.js?v=5';
 import { crearHud } from './hud.js?v=17';
 import { crearTiempos, MORADO, VERDE } from './tiempos.js?v=4';
-import { crearRally2 } from './rally2/fisica.js?v=107';
+import { crearRally2 } from './rally2/fisica.js?v=108';
 import { crearTelemetria } from './rally2/telemetria.js?v=7';
 import { crearSierra } from './sierra/fisica.js?v=108';
 import { crearTelemetria as telemetriaSierra } from './sierra/telemetria.js?v=7';
@@ -58,7 +58,7 @@ import { crearManto } from './manto.js?v=4';
 import { crearLiebre } from './liebre.js?v=5';
 import { crearRocas } from './rocas.js?v=5';
 import { adelanta } from './adelanta.js?v=7';
-import { CADA as COCHES_CADA, LIVIANO, cargaCoche, crearAparcados, archivoCoche, archivosCoche } from './coche3d.js?v=112';
+import { CADA as COCHES_CADA, LIVIANO, cargaCoche, crearAparcados, archivoCoche, archivosCoche } from './coche3d.js?v=113';
 document.body.classList.add(REAL ? 'real' : 'pixel');
 
 const $ = (id) => document.getElementById(id);
@@ -453,7 +453,7 @@ var ENSERES = null; if (PLAZUELA && ARCADAS) try { ENSERES = await (await import
   var SEMF = null; if (CINE && !VISTA) try { SEMF = (await import('./semaforo.js?v=2')).crearSemaforo(); } catch (e) { console.error('semáforo', e); } // el de cinco focos, arriba, en la salida
   var SALIDA = null, SALIDAS = null; if (NC === 891) try { const { crearSalida: crearS } = await import('./salida.js?v=4'); SALIDA = crearS({ scene, CIR, NC, ground: PL.ground }); SALIDAS = [SALIDA, crearS({ scene, CIR: CRI, NC, ground: PL.ground })]; SALIDAS[1].grupo.visible = false; } catch (e) { console.error('salida', e); } // línea de salida: el piloto se coloca y pide la cuenta atrás
   posaTodo(); var ONL = null; // juego en línea: se crea al final de la carga
-  var TELE = null, MEGA = null, libreTele = () => true; if (NC === 891) try { const tl = await import('./pantalla.js?v=6'); TELE = await tl.crearPantalla({ scene, ground, renderer, CIR, NC, H: PL.H, addSeg }); libreTele = tl.librePantalla; if (CINE) MEGA = (await import('./megafonia.js?v=5')).crearMegafonia({ snd, centro: TELE.centro }); } catch (e) { console.error('pantalla', e); } // pantalla gigante de la horquilla
+  var TELE = null, MEGA = null, libreTele = () => true; if (NC === 891) try { const tl = await import('./pantalla.js?v=6'); TELE = await tl.crearPantalla({ scene, ground, renderer, CIR, NC, H: PL.H, addSeg }); libreTele = tl.librePantalla; if (CINE) MEGA = (await import('./megafonia.js?v=6')).crearMegafonia({ snd, centro: TELE.centro }); } catch (e) { console.error('pantalla', e); } // pantalla gigante de la horquilla
   var APARC = await crearAparcados(scene, AMB.aparcados3d); var ROCAS = null; const M2 = [], libre = (x, z, d) => !onRoad(x, z) && EXTRAS.dSeg(x, z) > d;
   for (let i = 0; i < NC; i++) { const k2 = (i + 1) % NC, tx = CIR[k2 * 2] - CIR[i * 2], tz = CIR[k2 * 2 + 1] - CIR[i * 2 + 1], l = Math.hypot(tx, tz) || 1, nx = -tz / l, nz = tx / l;
     for (const s of [-1, 1]) {
@@ -952,7 +952,7 @@ function frame(now) {
   if (st.phase === 'race' || st.phase === 'done') { if (ONL?.corre || IA) LIEBRE.oculta(); else if (!st.paused && !frame.solo) { if (st.phase === 'done') st.tLie = (st.tLie || st.finTime) + dt; LIEBRE.paso(st.phase === 'race' ? st.time : st.tLie, st.prog, car, st.phase === 'race'); } } else LIEBRE.oculta();
   pintaLiebre();
   if (SALPICA) { SALPICA.terreno = st.terreno = MANTO.t; SALPICA.gas = st.fx && st.fx.thr ? 1 : 0; } const sx = AC ? { ...st, vx: 0, vz: 0, fx: null, slide: false, tHuella: 0 } : st; if (SALPICA) SALPICA.update(st.paused || st.phase !== 'race' ? 0 : AC ? AC.dt : dt, sx, car.position.y, CAMARA === 'cabina'); if (SALPICA && !acc) pisaCampo(st.paused || st.phase !== 'race' ? 0 : dt); if (AC) COCHE3D.ensucia(AC.parado ? 0 : AC.dt, 0.8, 12, 0); if (KZ && VUELCO && esKart() && !VISTA) { HUK ||= KZ.crearHumos({ TI: VUELCO.TI, fx, ground, LIGERO }); if (!AC && !st.paused) { HUK.paso(Math.min(dt, 0.05), { car, st, X: KZ.VIVO.X, golpe: COCHE3D.golpe }); COCHE3D.golpe = 0; if (IA) HUK.rivales(dt, RVK.L); } } if (VUELCO) VUELCO.polvo(st.paused ? 0 : AC ? AC.dt : dt, cam, renderer.domElement.height);
-  pasoDanos(dt, acc, AC); const fr = fx.update(st.paused ? 0 : AC ? AC.dt : dt, sx, cam, renderer.domElement.height); if (CINE && SALPICA.campo > 0.02) fr.shake *= 0.25; if (st.tiembla > 0) { fr.shake = Math.max(fr.shake, st.tiembla); st.tiembla = Math.max(0, st.tiembla - dt * 0.9); } snd.update(AC ? 0 : Math.hypot(st.vx, st.vz), !AC && st.fx && st.fx.thr ? 1 : 0, st.fx ? st.fx.slip : 0, st.fx ? st.fx.road === false : false, (st.phase === 'race' || (CINE && (st.phase === 'count' || st.phase === 'sale'))) && !st.paused, st.rpm || 0.2, CINE ? { fis: FIS, campo: SALPICA.campo, vel: Math.hypot(st.vx, st.vz), goma: SALPICA.goma, muerto: DANO.abandono, terreno: st.terreno, peta: st.peta, aire: AC ? true : st.fly, camara: st.phase === 'ready' || (AC && !acc.libre && !acc.dentro) ? 'fuera' : AC && acc.dentro ? 'cabina' : CAMARA, limpia: COCHE3D.vuelta } : undefined); if (CINE && !acc) copiloto();
+  pasoDanos(dt, acc, AC); const fr = fx.update(st.paused ? 0 : AC ? AC.dt : dt, sx, cam, renderer.domElement.height); if (CINE && SALPICA.campo > 0.02) fr.shake *= 0.25; if (st.tiembla > 0) { fr.shake = Math.max(fr.shake, st.tiembla); st.tiembla = Math.max(0, st.tiembla - dt * 0.9); } snd.menu(st.phase === 'ready' || st.phase === 'load', !VISTA, !!ONL?.voz && [0, 1, 2, 3].some((s) => ONL.voz.de(s) === 1)); snd.update(AC ? 0 : Math.hypot(st.vx, st.vz), !AC && st.fx && st.fx.thr ? 1 : 0, st.fx ? st.fx.slip : 0, st.fx ? st.fx.road === false : false, (st.phase === 'race' || (CINE && (st.phase === 'count' || st.phase === 'sale'))) && !st.paused, st.rpm || 0.2, CINE ? { fis: FIS, campo: SALPICA.campo, vel: Math.hypot(st.vx, st.vz), goma: SALPICA.goma, muerto: DANO.abandono, terreno: st.terreno, peta: st.peta, aire: AC ? true : st.fly, camara: st.phase === 'ready' || (AC && !acc.libre && !acc.dentro) ? 'fuera' : AC && acc.dentro ? 'cabina' : CAMARA, limpia: COCHE3D.vuelta } : undefined); if (CINE && !acc) copiloto();
   if (VISTA) {
     if (!V.init) { V.x = CIR[0]; V.z = CIR[1]; V.init = true; }
     const sp2 = 40 * dt * (1 + V.r / 60), fw = [-Math.cos(V.ang), -Math.sin(V.ang)], rt = [-fw[1], fw[0]];
@@ -986,7 +986,7 @@ function frame(now) {
   if (ENSERES && !st.paused && st.phase !== 'load') { const en = st.phase === 'race', g = ENSERES.paso(dt, st.x, st.z, st.th, en ? st.vx : 0, en ? st.vz : 0, (f, n) => snd.graba?.('cristal', 0.22 + 0.55 * f, n ? 0.62 + 0.16 * Math.random() : 0.80)); if (g > 0) snd.thump(g * 1.5); for (const t of ENSERES.L) { for (const [a, b, v] of t.pisa) if (conDanos() && DANO.pisa((a > 0 ? 0 : 2) + (b > 0 ? 1 : 0), Math.random() < RIESGO * Math.min(1.3, 0.5 + v / 22))) break; t.pisa.length = 0; } } // cacharros por los aires, y riesgo de pinchazo al pisarlos
   if (!st.paused && st.phase !== 'load') for (const m of MESAS || []) { m.mira(cam.position.x, cam.position.z); const en = st.phase === 'race', g = m.paso(dt, st.x, st.z, st.th, en ? st.vx : 0, en ? st.vz : 0, (f, n) => { if (n) snd.graba?.('cristal', 0.25 + 0.5 * f, 0.95 + 0.2 * Math.random()); }); m.pisa.length = 0; if (g > 0 && performance.now() - (st.tMesa || 0) > 220) { st.tMesa = performance.now(); const v = Math.hypot(st.vx, st.vz), c = Math.cos(st.th), s = Math.sin(st.th); snd.thump(0.8 + g); snd.graba?.(CHOCA, 0.25 + 0.4 * g, 1.15 + 0.2 * Math.random()); st.vx *= 1 - 0.05 * g; st.vz *= 1 - 0.05 * g; if (conDanos()) { const z = m.lado || 0, q = { x: (st.vx * c + st.vz * s > 0 ? 1 : -1) * cajaDe(CFG.id)[1] * 0.95, z: z * 0.7, y: 0.55, v: v * 0.35, tipo: 'chapa' }; if (DANO.golpe(q) > 0) DES.golpe(q); } } } // las mesas de los bares salen volando
   if (COSAS && !st.paused && st.phase !== 'load') { const g = COSAS.paso(dt, st.x, st.z, st.th, st.phase === 'race' ? st.vx : 0, st.phase === 'race' ? st.vz : 0); if (g > 0) { snd.thump(g); if (g > 0.2) { st.vx *= 0.99; st.vz *= 0.99; } } }
-  AMB.update(now / 1000); if (NAVI) NAVI.paso(now / 1000); if (ACC) ACC.mira(cam.position.x, cam.position.z); if (SOS) { const d = SOS.mira(st.x, st.z); if (CINE && snd.sirena) snd.sirena(st.paused || st.phase === 'load' ? 0 : 0.045 * Math.max(0, 1 - d / 95) ** 2); } if (PUBLICO && !st.paused) PUBLICO.aparta(st.x, st.z, st.vx, st.vz, dt);
+  AMB.update(now / 1000); if (NAVI) NAVI.paso(now / 1000); if (ACC) ACC.mira(cam.position.x, cam.position.z); if (SOS) { const d = SOS.mira(st.x, st.z); if (CINE && snd.sirena) snd.sirena(st.paused || st.phase === 'load' || st.phase === 'ready' ? 0 : 0.045 * Math.max(0, 1 - d / 95) ** 2); } if (PUBLICO && !st.paused) PUBLICO.aparta(st.x, st.z, st.vx, st.vz, dt);
   if (st.phase === 'race' && !st.paused) { const hits = AMB.golpea(st.x, st.z, st.vx, st.vz, Math.hypot(st.vx, st.vz)); if (hits.length) { st.golpes = (st.golpes || 0) + hits.length; hits.forEach(([hx, hz]) => fx.puff(hx, ground(hx, hz), hz)); snd.thump(1.4); st.vx *= 0.94; st.vz *= 0.94; } }
   { const nb = fuegos.update(st.paused ? 0 : dt, cam, renderer.domElement.height); if (nb) snd.boom(Math.min(0.4, 0.14 + nb * 0.08)); const ds = fuegos.destello, fl = $('flash'); if (fl) { fl.style.opacity = Math.min(0.55, ds.v * 0.6).toFixed(3); if (ds.v > 0.02) fl.style.background = 'radial-gradient(ellipse at 50% 30%, #' + ds.c.toString(16).padStart(6, '0') + ' 0%, transparent 70%)'; } }
   if (REAL && !DENTRO && !acc && st.phase !== 'ready') cam.rotateZ(-st.steer * Math.min(1, sp / 30) * 0.075); // inclina la cámara en las curvas
