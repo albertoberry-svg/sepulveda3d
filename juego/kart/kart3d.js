@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from '../../vendor/jsm/GLTFLoader.js';
 import { leeGlb } from '../glb.js?v=5';
 import { marca } from '../piezas.js?v=4';
-import { COCHE_INV } from '../cine.js?v=17';
+import { COCHE_INV } from '../cine.js?v=27';
 import { crearCaida } from '../raptor/caida.js?v=3';
 import { CONFIG } from './config.js?v=5';
 import { BOCA } from './humos.js?v=3';
@@ -44,7 +44,7 @@ export async function monta(E, { prepara, comun }) {
   // ruedas: la mangueta gira con la dirección pero no rueda; «tuerce» es lo que se dobla con un golpe
   const rD = junta(nodo('ruedaD'), new THREE.Group()), rT = junta(nodo('ruedaT'), new THREE.Group()), wheels = [[E.XF, -E.VD, rD, 'manguetaI', E.RADD], [E.XF, E.VD, rD, 'manguetaD', E.RADD], [E.XR, -E.VT, rT, '', E.RAD], [E.XR, E.VT, rT, '', E.RAD]].map(([x, z, r, mg, R]) => { const piv = new THREE.Group(), tuerce = new THREE.Group(), spin = new THREE.Group(), v = r.clone(); if (z > 0) v.rotation.y = Math.PI; spin.add(v); tuerce.add(spin); piv.add(tuerce); if (mg) junta(nodo(mg), tuerce); piv.position.set(x, R, z); grupo.add(piv); return { piv, spin, tuerce, front: x > 0, R, a: 0 }; });
   // pantalla del volante: luces de cambio, marcha, vueltas, agua, tiempo de vuelta y diferencia
-  const cv = document.createElement('canvas'); cv.width = 384; cv.height = 192; const px = cv.getContext('2d'), tx = new THREE.CanvasTexture(cv); tx.flipY = false; tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; { const m = prepara(Object.assign(new THREE.MeshStandardMaterial({ color: 0, emissive: 0xffffff, emissiveMap: tx, emissiveIntensity: 1.05, roughness: 0.3 }), { name: 'int_pantalla' })); mv.volante.traverse((o) => { if (o.isMesh && o.material.name === 'pantalla_volante') o.material = m; }); }
+  const cv = document.createElement('canvas'); cv.width = 384; cv.height = 192; const px = cv.getContext('2d'), tx = new THREE.CanvasTexture(cv); tx.userData.vivo = true; tx.flipY = false; tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; { const m = prepara(Object.assign(new THREE.MeshStandardMaterial({ color: 0, emissive: 0xffffff, emissiveMap: tx, emissiveIntensity: 1.05, roughness: 0.3 }), { name: 'int_pantalla' })); mv.volante.traverse((o) => { if (o.isMesh && o.material.name === 'pantalla_volante') o.material = m; }); }
   const LT = '"Avenir Next Condensed","Arial Narrow",sans-serif'; let clave = '', tP = 0;
   function pantalla(ahora) { if (ahora - tP < 0.05) return; const X = VIVO.X; if (!X) return; const M = X.motor, T = VIVO.tv, r = Math.round(M.rpm / 100) * 100, n = M.marcha, ag = Math.round(M.temp), al = C.motor.temperatura, luz = lim((M.rpm - 11200) / 3200, 0, 1.2), par = luz > 1.02 && Math.floor(ahora * 14) % 2, k = [r, n, ag, tiempo(T.t), T.dif && T.dif.toFixed(1), par].join(); if (k === clave) return; clave = k; tP = ahora;
     px.fillStyle = '#05080c'; px.fillRect(0, 0, 384, 192); for (let i = 0; i < 10; i++) { const on = luz * 10 > i && !par; px.fillStyle = on ? (i < 4 ? '#38e06a' : i < 7 ? '#ffd23a' : '#ff3a2a') : '#141c22'; px.beginPath(); px.arc(22 + i * 37.8, 20, 13, 0, 7); px.fill(); }
