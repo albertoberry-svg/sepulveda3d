@@ -1,6 +1,7 @@
 // Emblemas y pegatinas del Hyundai i20 N Rally2: rótulo del alerón, emblema del capó, insignia trasera y adhesivos de rally en los cristales.
 // Los textos se cambian en config.js, apartado «imagen».
 import * as THREE from 'three';
+import { VIVO, GLSL, ponUniformes } from '../reflejo.js?v=7';
 const F = '"Avenir Next Condensed","Arial Narrow",system-ui,sans-serif', AZ = '#12244f', CO = '#c0703a', TAU = Math.PI * 2;
 const MEZCLA = { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }; // el alfa del búfer marca «coche del jugador»: no se toca
 function lienzo(w, h, pinta) { const c = document.createElement('canvas'); c.width = w; c.height = h; pinta(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
@@ -100,10 +101,10 @@ export function ponPegatinas(cuerpo, cristales, IM, S = SITIOS) {
 // cristal por fuera: refleja cielo, horizonte y arbolado, que se deslizan al avanzar; de canto refleja más que de frente
 export function reflejaCristal(m, inv, lodo) {
   Object.assign(m, { blendSrc: THREE.OneFactor, opacity: 1 });
-  m.onBeforeCompile = (sh) => { sh.uniforms.inv = inv; sh.uniforms.lodo = lodo;
+  m.onBeforeCompile = (sh) => { sh.uniforms.inv = inv; sh.uniforms.lodo = lodo; ponUniformes(sh.uniforms);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 inv; varying vec3 rP, rC;').replace('#include <project_vertex>', '#include <project_vertex>\nrP = (modelMatrix * vec4(transformed, 1.0)).xyz; rC = (inv * vec4(rP, 1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-uniform float lodo; varying vec3 rP, rC;
+uniform float lodo; varying vec3 rP, rC; ${GLSL}
 float hR(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float nR(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hR(i), hR(i + vec2(1.0, 0.0)), f.x), mix(hR(i + vec2(0.0, 1.0)), hR(i + 1.0), f.x), f.y); }`)
       .replace('#include <opaque_fragment>', `
@@ -111,7 +112,7 @@ vec3 V = normalize(cameraPosition - rP), N = normalize(cross(dFdx(rP), dFdy(rP))
 vec3 Rr = reflect(-V, N); vec2 hz = normalize(Rr.xz + 1e-4), q = hz * 7.0 + rP.xz * 0.11;
 float copa = 0.05 + 0.30 * nR(q) * nR(q * 0.45 + 9.0) + 0.07 * nR(q * 5.0), cielo = smoothstep(copa - 0.015, copa + 0.05, Rr.y);
 vec3 nube = mix(vec3(0.66, 0.71, 0.77), vec3(0.98, 1.02, 1.08), nR(Rr.xz / max(0.25, Rr.y + 0.35) * 1.8 + rP.xz * 0.03));
-vec3 refl = mix(mix(vec3(0.05, 0.06, 0.05), vec3(0.12, 0.15, 0.10), nR(q * 3.0)), nube, cielo);
+vec3 refl = mix(mix(vec3(0.05, 0.06, 0.05), vec3(0.12, 0.15, 0.10), nR(q * 3.0)), nube, cielo);${VIVO ? ' if (cuboF > 0.0) refl = mix(refl, vivo(rP, Rr, 0.02), cuboF);' : ''}
 float Fr = 0.20 + 0.70 * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 3.0), base = 0.34;
 gl_FragColor = vec4(vec3(0.016, 0.022, 0.026) * base * (1.0 - Fr) + refl * Fr, 1.0 - (1.0 - base) * (1.0 - Fr));
 { vec2 pq = vec2(rC.x + rC.z, rC.y); pq += (vec2(nR(pq * 90.0), nR(pq * 90.0 + 7.0)) - 0.5) * 0.012; float ba = smoothstep(1.36, 0.96, rC.y), g = nR(pq * 75.0) * 0.55 + nR(pq * 190.0) * 0.20 + nR(pq * 17.0) * 0.25, u = 0.99 - lodo * (0.10 + 0.20 * ba), k = max(smoothstep(u, u + 0.05, g + 0.10) , 0.22 * lodo * ba * nR(pq * 9.0)) * step(0.02, lodo); gl_FragColor = mix(gl_FragColor, vec4(0.150, 0.107, 0.064, 1.0), k * 0.94); }`);
