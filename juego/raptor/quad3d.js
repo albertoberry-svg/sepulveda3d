@@ -1,5 +1,5 @@
 // Yamaha Raptor 700R del Dakar en 3D: ruedas, trapecios, basculante, amortiguadores y manillar articulados; piloto que se mueve de verdad (cinemática inversa) y pantallas vivas.
-import { marca } from '../piezas.js?v=4';
+import { marca } from '../piezas.js?v=5';
 import * as THREE from 'three';
 import { GLTFLoader } from '../../vendor/jsm/GLTFLoader.js';
 import { leeGlb } from '../glb.js?v=5';
