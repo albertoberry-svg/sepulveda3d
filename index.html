@@ -376,7 +376,7 @@ map.on('move',coloca);coloca();
 el.addEventListener('click',function(ev){ev.stopPropagation();records()});
 }
 // una sola lista con los 7 récords más nuevos de todas las tablas: coche, sentido (_inv) y daños (_d); solo se guarda el día, así que dentro del mismo día va antes el mejor tiempo
-var COCHES=[['i20 N',['utilitario_rally2']],['Sierra',['sierra_grupoa']],['GR Yaris',['yaris_rally1','yaris_rally1t']],['Mini',['mini_monte','mini_montet','mini_monten']],['205 T16',['raid_dakar','raid_dakard']],['Raptor',['raptor_quad']]],TERRENO=['','arena','dunas','pedregal'],rec=document.getElementById('records'),vez=0;
+var COCHES=[['i20 N',['utilitario_rally2']],['Sierra',['sierra_grupoa']],['GR Yaris',['yaris_rally1','yaris_rally1t']],['Mini',['mini_monte','mini_montet','mini_monten']],['C15',['c15_correos','c15_correost','c15_correosn']],['205 T16',['raid_dakar','raid_dakard']],['Raptor',['raptor_quad']],['Kart',['kart_kz2']]],TERRENO=['','arena','dunas','pedregal'],rec=document.getElementById('records'),vez=0;
 function tiempo(cs){var t=Math.floor(cs+1e-3)/100,m=Math.floor(t/60),s=(t-m*60).toFixed(2);return m+':'+(s<10?'0':'')+s}
 function pinta(L){
 var tb=document.getElementById('rectabla');tb.textContent='';
