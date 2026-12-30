@@ -6,6 +6,7 @@ export const CORTES = {
   utilitario: { puerta: [[-0.30, 0.275], [0.77, 0.275], [0.80, 0.72], [0.74, 0.985], [-0.355, 0.985]], zaga: [-1.86, 0.605], morro: 1.70, ala: (x, y) => x < -1.27 && y > 1.24, espejo: 0.88 },
   sierra: { puerta: [[-0.52, 0.30], [0.70, 0.30], [0.745, 0.50], [0.745, 0.80], [0.69, 0.965], [-0.555, 0.965]], zaga: [-2.10, 0.555], esquina: -1.74, morro: 1.86, ala: (x, y) => x < -1.68 && y > 1.035, espejo: 0.80 },
   yaris: { puerta: [[-0.62, 0.34], [0.70, 0.34], [0.735, 0.53], [0.745, 0.80], [0.69, 0.965], [-0.52, 0.965]], zaga: [-1.92, 0.60], morro: 1.86, ala: (x, y) => (x < -1.36 && y > 1.27) || (x < -1.66 && y > 1.03), espejo: 0.86 },
+  c15: { puerta: [[-0.500, 0.335], [0.560, 0.335], [0.590, 0.60], [0.590, 0.945], [-0.500, 0.945]], zaga: [-2.05, 1.60], morro: 1.45, ala: () => false, espejo: 0.735 },
   mini: { puerta: [[-0.525, 0.255], [0.23, 0.235], [0.265, 0.27], [0.265, 0.905], [-0.525, 0.905]], zaga: [-1.62, 0.44], morro: 1.07, ala: (x, y) => x < -0.30 && x > -1.10 && y > 1.355, espejo: 0.655 },
   raid: { puerta: [[-0.50, 0.445], [0.74, 0.445], [0.785, 0.72], [0.70, 0.99], [-0.535, 0.99], [-0.545, 0.64]], zaga: [-2.02, 0.595], morro: 1.84, ala: (x, y) => x < -1.40 && y > 1.44 || (x < -1.72 && x > -2 && y > 1.12), espejo: 0.80 },
 };
@@ -36,7 +37,7 @@ export function crearCortes(id, capo) { // capo: puntos de la chapa del capó, p
     if (!/^(cowl|limpia|marco|cristal|canto)/.test(nom) && !/^int_/.test(mat) && x > 0.3 && b.min.x > xs.reduce((q, v) => Math.max(q, v)) - 0.45 && s.z < 1.7 && encima(x, y, z)) return 'capo';
     if (b.max.x < C.zaga[0] + 0.14 && y < C.zaga[1] && !/^(escape|bajos|lado)/.test(nom)) return 'zaga'; return null; };
   return (nom, mat, g) => { const inte = /^int_/.test(mat); b.setFromBufferAttribute(g.attributes.position); const L = b.min.z > 0.36 ? 'D' : b.max.z < -0.36 ? 'I' : null;
-    if (inte) { if (!L || !/^(puerta|palf|pneg|pbolsa|pcro|pcarb|pmold|ptela|bolsa|tirador|cost|cordon)/.test(nom) || b.max.x < px0 || b.min.x > px1) return [[g, null]]; const [d, f] = corta(g, pi); return [[d, 'puerta' + L], [f, null]].filter((q) => q[0]); } // el panel de dentro se va con la puerta
+    if (/^puerta_tras_forro/.test(nom)) return [[g, 'zaga']]; if (inte) { if (!L || !/^(puerta|palf|pneg|pbolsa|pcro|pcarb|pmold|ptela|bolsa|tirador|cost|cordon)/.test(nom) || b.max.x < px0 || b.min.x > px1) return [[g, null]]; const [d, f] = corta(g, pi); return [[d, 'puerta' + L], [f, null]].filter((q) => q[0]); } // el panel de dentro se va con la puerta
     const cr = mat === 'cristal'; if (cr) return [[g, null]]; if (nom === 'zaga') { const [d, f] = corta(g, pz); return [[d, 'zaga'], [f, null]].filter((q) => q[0]); }
     if (pq && /^lado/.test(nom) && b.min.x < C.esquina && b.min.y < C.zaga[1]) { const [d, f] = corta(g, pq), sigue = f ? resto(nom, mat, f) : []; return [[d, 'zaga'], ...sigue].filter((q) => q[0]); } return resto(nom, mat, g); };
   function resto(nom, mat, g) { b.setFromBufferAttribute(g.attributes.position); const L = b.min.z > 0.36 ? 'D' : b.max.z < -0.36 ? 'I' : null;

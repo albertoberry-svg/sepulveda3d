@@ -1,7 +1,7 @@
 // Ambiente del circuito: espectadores tras las vallas, coches aparcados, coches de la Guardia Civil, hierba y rocas.
 import * as THREE from 'three';
 import { REAL, lamb } from './estilo.js?v=54';
-import { buildCar } from './cars.js?v=77';
+import { buildCar } from './cars.js?v=78';
 import { texturaDeImagen } from './extras.js?v=97';
 import { crearBiondas } from './senales.js?v=18';
 import { juntaQuietos } from './junta.js?v=1';

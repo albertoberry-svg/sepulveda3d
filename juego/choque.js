@@ -2,7 +2,7 @@
 // Antes todos chocaban con el mismo: dos círculos de 1,25 m que sumaban 4,7 × 2,5 m, así que el quad se paraba a más de un metro de la pared.
 export const REDONDEO = 0.16; // las esquinas, un poco redondeadas: así no se engancha en las juntas entre paredes
 // [atrás, delante, medio ancho] en metros desde el centro; sin espejos
-const CAJAS = { raptor: [-0.96, 0.95, 0.63], kart: [-0.82, 1.00, 0.70], utilitario: [-2.04, 2.08, 0.92], sierra: [-2.35, 2.21, 0.90], yaris: [-2.17, 2.20, 0.94], mini: [-1.81, 1.43, 0.77], raid: [-2.34, 2.18, 0.91] };
+const CAJAS = { raptor: [-0.96, 0.95, 0.63], kart: [-0.82, 1.00, 0.70], utilitario: [-2.04, 2.08, 0.92], sierra: [-2.35, 2.21, 0.90], yaris: [-2.17, 2.20, 0.94], mini: [-1.81, 1.43, 0.77], c15: [-2.28, 1.72, 0.80], raid: [-2.34, 2.18, 0.91] };
 export const cajaDe = (id) => CAJAS[id] || [-2.1, 2.1, 0.92];
 
 const S = { nx: 0, nz: 0, d: 0 };

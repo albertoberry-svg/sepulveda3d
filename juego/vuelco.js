@@ -1,7 +1,7 @@
 // Accidentes (Alberto, 25-12-2026): el coche se sale sin control y vuelca. Aquí se decide cuándo pasa, se dirige el vídeo (cámaras de acción, cámara lenta),
 // se levanta la tierra y saltan los trozos. La física está en vuelco-fisica.js. El coche no se estropea. Un golpe de frente no cuenta como accidente.
 import * as THREE from 'three';
-import { crearFisica } from './vuelco-fisica.js?v=5';
+import { crearFisica } from './vuelco-fisica.js?v=6';
 import { COCHE_INV } from './cine.js?v=27';
 export const PENA = 5; // segundos que se suman al terminar; además, el reloj no se para durante el vídeo
 const V3 = THREE.Vector3, Q4 = THREE.Quaternion, cl = (x, a, b) => (x < a ? a : x > b ? b : x), R = Math.random, NPO = 260, NTR = 300;
