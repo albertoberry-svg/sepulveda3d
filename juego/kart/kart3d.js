@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from '../../vendor/jsm/GLTFLoader.js';
 import { leeGlb } from '../glb.js?v=5';
-import { marca } from '../piezas.js?v=5';
+import { marca } from '../piezas.js?v=6';
 import { COCHE_INV } from '../cine.js?v=27';
 import { crearCaida } from '../raptor/caida.js?v=3';
 import { CONFIG } from './config.js?v=5';
