@@ -43,8 +43,8 @@ import { crearTelemetria } from './rally2/telemetria.js?v=7';
 import { crearSierra } from './sierra/fisica.js?v=108';
 import { crearTelemetria as telemetriaSierra } from './sierra/telemetria.js?v=7';
 import { crearMini } from './mini/fisica.js?v=108';
-import { crearC15 } from './c15/fisica.js?v=175285';
-import { crearTelemetria as telemetriaC15 } from './c15/telemetria.js?v=175285';
+import { crearC15 } from './c15/fisica.js?v=676540';
+import { crearTelemetria as telemetriaC15 } from './c15/telemetria.js?v=676540';
 import { crearTelemetria as telemetriaMini } from './mini/telemetria.js?v=7';
 import { crearRaid } from './raid/fisica.js?v=108';
 import { crearTelemetria as telemetriaRaid } from './raid/telemetria.js?v=7';
@@ -61,7 +61,7 @@ import { crearManto } from './manto.js?v=4';
 import { crearLiebre } from './liebre.js?v=5';
 import { crearRocas } from './rocas.js?v=5';
 import { adelanta } from './adelanta.js?v=7';
-import { CADA as COCHES_CADA, LIVIANO, MONTADO, cargaCoche, crearAparcados, archivoCoche, archivosCoche } from './coche3d.js?v=125';
+import { CADA as COCHES_CADA, LIVIANO, MONTADO, cargaCoche, crearAparcados, archivoCoche, archivosCoche } from './coche3d.js?v=126';
 document.body.classList.add(REAL ? 'real' : 'pixel');
 
 const $ = (id) => document.getElementById(id);
@@ -483,7 +483,7 @@ if (POST) for (const k of ['compile', 'compileAsync']) { const f = renderer[k].b
 // ---------------------------------------------------------------- estado de carrera
 const st = { x: 0, z: 0, th: 0, vx: 0, vz: 0, steer: 0, pitchUp: new THREE.Vector3(0, 1, 0), phase: 'load', t0: 0, time: 0, prog: 0, idx: 0, lap: 1, laps: [], wrong: 0, count: 0, camInit: false };
 let VUELCO = null; // accidentes: se crea al final de la carga
-let EFC15 = null; const traeEF = () => { if (traeEF.p || VISTA) return; traeEF.p = import('./c15/efectos.js?v=175286').then((m) => m.crearEfectos({ scene, suelo: (x, z) => { const p = PL.proj(x, z); return p && p.d < 3.95 ? p.h + 0.080 + (MANTO.t ? altoManto(p) : 0) : ground(x, z) + 0.035; }, humo: fx.humo, chispa: fx.chispa, suena: (q, p) => snd.graba?.('medio', 0.30 * q * Math.exp(-Math.hypot(p.x - st.x, p.z - st.z) / 25), 0.62), cuanta: LIGERO ? 0.4 : 0.4 + 0.6 * Q.plantas })).then((e) => { EFC15 = e; }).catch((e) => console.error('efectos C15', e)); }; // humo, llamas y cartas de la C15
+let EFC15 = null; const traeEF = () => { if (traeEF.p || VISTA) return; traeEF.p = import('./c15/efectos.js?v=676541').then((m) => m.crearEfectos({ scene, suelo: (x, z) => { const p = PL.proj(x, z); return p && p.d < 3.95 ? p.h + 0.080 + (MANTO.t ? altoManto(p) : 0) : ground(x, z) + 0.035; }, humo: fx.humo, chispa: fx.chispa, suena: (q, p) => snd.graba?.('medio', 0.30 * q * Math.exp(-Math.hypot(p.x - st.x, p.z - st.z) / 25), 0.62), cuanta: LIGERO ? 0.4 : 0.4 + 0.6 * Q.plantas })).then((e) => { EFC15 = e; }).catch((e) => console.error('efectos C15', e)); }; // humo, llamas y cartas de la C15
 let ARCEN = null; // hojas y polvo al pisar el arcén: también al final
 // ---- daños (danos.js decide, destrozo.js los enseña, panel-danos.js es la radiografía del coche)
 let quiereDanos = CINE; try { quiereDanos = CINE && localStorage.getItem('sep3d_juego_danos') !== 'no'; } catch (e) { /* sin almacenamiento */ }
