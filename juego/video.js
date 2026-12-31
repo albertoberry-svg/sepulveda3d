@@ -1,6 +1,6 @@
 // Vídeo «Feliz Rally 2027» al abrir el juego (Alberto, 31-12-2026): sale una vez al día, antes de las instrucciones, y se cierra con la X, Esc o tocando fuera. En el menú, el botón VÍDEO lo repite.
 // Apaisado en el ordenador y vertical en el móvil (con el móvil tumbado, el apaisado). Solo se baja el que se va a ver, y cuando el juego ya ha cargado.
-const V = 1, K = 'sep3d_juego_video', url = (n) => new URL(`mat/video/${n}?v=${V}`, import.meta.url).href;
+const V = 1, K = 'sep3d_juego_video2', url = (n) => new URL(`mat/video/${n}?v=${V}`, import.meta.url).href;
 const hoy = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 const CSS = `#video{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(3,4,7,.93);font-family:'Avenir Next Condensed','Arial Narrow',system-ui,sans-serif;color:#fff;transition:opacity .35s;touch-action:manipulation}#video[hidden]{display:none}#video.fuera{opacity:0}
 #video .m{position:relative;aspect-ratio:16/9;width:min(94vw,calc((100vh - 48px)*16/9));width:min(94vw,calc((100dvh - 48px)*16/9));background:#000 center/cover;border-radius:12px;overflow:hidden;box-shadow:0 24px 90px rgba(0,0,0,.8)}#video.ver .m{aspect-ratio:9/16;width:min(100vw,calc(100vh*9/16));width:min(100vw,calc(100dvh*9/16));border-radius:0}
@@ -17,7 +17,8 @@ export function crearVideo({ snd } = {}) {
   document.body.appendChild(el); const q = (s) => el.querySelector(s), m = q('.m'), bar = q('.b i'), S = q('.s'); let v = null, fin = null, reloj = 0;
   const mudo = (si) => { v.muted = si; S.classList.toggle('mudo', si); };
   const corre = () => { const w = v; el.classList.add('esp'); w.play().then(() => { if (w === v) { el.classList.remove('toca'); el.classList.add('va'); } }).catch((e) => { if (w !== v) return; el.classList.remove('esp'); if (e.name === 'NotAllowedError') { el.classList.add('toca'); q('.p').focus({ preventScroll: true }); } else if (e.name !== 'AbortError') falla(e); }); };
-  const falla = (e) => { console.warn('vídeo', e?.message || e); A.cierra(); }; // si no se puede ver, se sigue con el juego
+  const falla = (e) => { console.warn('vídeo', e?.message || e); try { localStorage.removeItem(K); } catch (x) { /* sin permiso */ } A.cierra(); }; // y no cuenta como visto: volverá a salir
+  // // si no se puede ver, se sigue con el juego
   const A = { el, get abierta() { return !el.hidden; }, get v() { return v; },
     // true si hoy aún no se ha visto en este aparato
     get toca() { try { return localStorage.getItem(K) !== hoy(); } catch (e) { return true; } },
