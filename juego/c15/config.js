@@ -41,6 +41,15 @@ export const CONFIG = {
       duna:    { muX: 0.58, muY: 0.51, picoX: 0.44, picoY: 21, C: 1.05, rodadura: 0.072, hunde: 0.9, flota: 9, cava: 0.11 } } },
   },
   imagen: { dorsal: '15', tripulacion: ['SEBASTIÁN GIL', 'COPILOTO'], luneta: '', aleron: '', emblema: false, modelo: '' },
+  // pegatinas de época en los cristales (lámina pegas.webp, hecha con taller_blender/c15/pegas.py). recorte: [x0, y0, x1, y1] en píxeles · sitio: [alto, lado, ancho en metros, giro en grados]; lado negativo = izquierda del coche
+  pegatinas: { img: new URL('./pegas.webp?v=676540', import.meta.url).href, lado: 1024, grupos: [
+    { cara: 'atras', lista: [ // cristal izquierdo del portón
+      [[0, 0, 228, 330], [1.135, -0.505, 0.140, 3]], [[236, 0, 656, 124], [1.062, -0.285, 0.228, -2]], [[664, 0, 914, 250], [1.166, -0.232, 0.124, 4]], [[840, 270, 1016, 390], [1.402, -0.440, 0.104, -3]] ] },
+    { cara: 'atras', lista: [ // cristal derecho
+      [[0, 412, 236, 648], [1.176, 0.500, 0.150, 2]], [[236, 134, 536, 330], [1.130, 0.246, 0.156, -4]], [[244, 412, 544, 562], [1.118, 0.386, 0.116, 3]], [[0, 340, 620, 402], [1.052, 0.375, 0.330, 0]], [[556, 412, 746, 674], [1.352, 0.222, 0.098, -5]] ] },
+    { cara: 'delante', dentro: true, lista: [ // ITV: arriba a la derecha según se mira desde el volante, una de cada año
+      [[756, 412, 956, 648], [1.306, 0.462, 0.066, 2]], [[0, 684, 200, 920], [1.303, 0.384, 0.066, -3]] ] },
+  ] },
   chasis: {
     masa: 945, tripulacion: 150, repartoDelantero: 0.62, alturaCG: 0.68,
     batalla: 2.740, via: 1.350, viaDelantera: 1.360, viaTrasera: 1.340,   // «via» es la media: la usa el cálculo común de ruedas

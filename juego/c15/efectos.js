@@ -9,7 +9,7 @@ const R = Math.random, V3 = THREE.Vector3, lim = (x, a, b) => Math.max(a, Math.m
 const SUMA = { transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
 // suelo(x, z): altura de lo que se ve (calzada incluida)  ·  humo y chispa: los de fx.js  ·  suena(fuerza, sitio): golpe de la saca
 export async function crearEfectos({ scene, suelo, humo, chispa, suena = () => {}, cuanta = 1 }) {
-  const G = await leeGlb(new GLTFLoader(), new URL('../mat/saca.glb?v=175285', import.meta.url).href); let saca = null; G.scene.traverse((o) => { if (o.isMesh) saca = o; }); saca.removeFromParent(); saca.name = 'saca'; saca.material.side = THREE.DoubleSide; saca.material.map.anisotropy = 4;
+  const G = await leeGlb(new GLTFLoader(), new URL('../mat/saca.glb?v=676540', import.meta.url).href); let saca = null; G.scene.traverse((o) => { if (o.isMesh) saca = o; }); saca.removeFromParent(); saca.name = 'saca'; saca.material.side = THREE.DoubleSide; saca.material.map.anisotropy = 4;
   // ---- cartas
   const N = Math.round(1500 * cuanta), geo = new THREE.PlaneGeometry(0.27, 0.155, 4, 1).rotateX(-Math.PI / 2), cel = new Float32Array(N), P = Array.from({ length: N }, () => ({ e: 0, p: new V3(), v: new V3(), w: new V3(), q: new THREE.Quaternion(), f: 0, y: 0 })); // e: 0 nada, 1 posada, 2 volando
   { const a = geo.attributes.position; for (let i = 0; i < a.count; i++) a.setY(i, 0.014 * (1 - (a.getX(i) / 0.135) ** 2)); geo.computeVertexNormals(); geo.setAttribute('cel', new THREE.InstancedBufferAttribute(cel, 1)); }

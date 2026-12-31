@@ -1,9 +1,9 @@
 // Chasis de la C15: tracción delantera con diferencial libre, caja alta y suspensión blanda. Subvira, se tumba y levanta la trasera interior.
 // Motor (motor.js), suspensión (suspension.js), neumático compartido (rally2/ruedas.js), valores (config.js). Bucle heredado de mini/fisica.js.
-import { CONFIG } from './config.js?v=175285';
-import { crearMotor } from './motor.js?v=175285';
+import { CONFIG } from './config.js?v=676540';
+import { crearMotor } from './motor.js?v=676540';
 import { crearFrenada } from '../mini/frenada.js?v=1';
-import { montaSuspension } from './suspension.js?v=175285';
+import { montaSuspension } from './suspension.js?v=676540';
 import { crearRuedas } from '../rally2/ruedas.js?v=4';
 import { crearSuelo } from '../raid/superficie.js?v=1';
 import { pisaFirme } from '../firme.js?v=7';
